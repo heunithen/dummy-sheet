@@ -2432,7 +2432,7 @@
                     <label for="gm-effort-{player.id}">Monedas de esfuerzo</label>
                     <input id="gm-effort-{player.id}" type="number" min="0" step="1" value={resourceDrafts[player.id]?.effortCoins ?? String(playerTracker(player.id).effortCoins)} on:input={(event) => setResourceDraft(player.id, 'effortCoins', event)} aria-label="Monedas de esfuerzo para {getPlayerCharacter(player)?.name || player.name}">
                   </div>
-                  <button class="gm-resource-send" title="Enviar recursos a la hoja del jugador" aria-label="Enviar recursos a la hoja de {getPlayerCharacter(player)?.name || player.name}" on:click={() => sendResourceUpdate(player.id)} disabled={!resourceDraftChanged(player.id)}>↥</button>
+                  <button class="gm-resource-send" title="Actualizar recursos en la hoja del jugador" aria-label="Actualizar recursos de {getPlayerCharacter(player)?.name || player.name}" on:click={() => sendResourceUpdate(player.id)}>Actualizar recursos</button>
                   <small class="muted">Las monedas permiten añadir 1d6 o repetir todos los dados ignorando Estados o Desventajas que resten dados. Gastarlas no genera Estados y el descanso no las recupera.</small>
                 </section>
 
