@@ -2748,7 +2748,7 @@
   .conflict-toggle-button.conflict-running { background:#a52b32; border-color:#e0525b; color:#fff; }
   .conflict-roll-progress { color:#f2c879; font-weight:700; margin-left:.3rem; }
   .gm-characters-section { margin-top:1.4rem; }
-  .gm-character-list { display:grid; gap:.55rem; width:min(100%, 440px); margin-left:auto; }
+  .gm-character-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; width:100%; margin:0; align-items:start; }
   .gm-character-list .gm-player { min-width:0; border:1px solid #484b50; border-radius:7px; background:#222427; overflow:hidden; }
   .gm-character-list .gm-player[open] { border-color:#8d7040; }
   .gm-character-list .gm-player-head { display:flex; align-items:center; justify-content:space-between; gap:.8rem; min-height:3.4rem; padding:.65rem .85rem; cursor:pointer; list-style:none; }
