@@ -24,6 +24,7 @@
   const SESSION_RESET_CHANNEL = 'com.heunithen.dummysheet-mimprov/session-reset';
   const DICE_PLUS_SOURCE = 'com.heunithen.dummysheet-mimprov';
   const ROLL_NOTICE_CHANNEL = 'com.heunithen.dummysheet-mimprov/roll-notification';
+  const SESSION_LOG_CHANNEL = 'com.heunithen.dummysheet-mimprov/session-log';
   const CONFLICT_RESULT_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-result';
   const CONFLICT_ROLL_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-roll';
   const SINGLE_RISK_ROLL_CHANNEL = 'com.heunithen.dummysheet-mimprov/single-risk-roll';
@@ -568,6 +569,9 @@
   let conflictToastTimer: ReturnType<typeof setTimeout> | null = null;
   let rollHistory: Array<{ id: string; timestamp: number; approach: string; dice: number[]; kept: number; result: string; critical: boolean; notation: string }> = [];
   let rollHistoryKey = '';
+  let sessionLog: Array<{ id: string; timestamp: number; playerId: string; playerName: string; type: string; title: string; detail: string; result?: string; dice?: number[]; kept?: number }> = [];
+  let sessionLogKey = '';
+  let pendingRerollWillRecovery = 0;
   let dicePlusError = '';
   let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; singleRiskId?: string; spellCost?: number; spellName?: string } | null = null;
 
@@ -596,7 +600,7 @@
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
-  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj') activeTab = 'gm';
+  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj' && activeTab !== 'registro') activeTab = 'gm';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
@@ -685,6 +689,17 @@
     };
     rollHistory = [entry, ...rollHistory].slice(0, 50);
     saveRollHistory();
+  }
+  function appendSessionLog(entry: any, broadcast = true) {
+    const normalized = { id: entry.id || `log_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`, timestamp: Number(entry.timestamp) || Date.now(), playerId: String(entry.playerId || $currentPlayerId || ''), playerName: String(entry.playerName || character.name || 'Jugador'), type: String(entry.type || 'roll'), title: String(entry.title || 'Actividad'), detail: String(entry.detail || ''), result: entry.result, dice: Array.isArray(entry.dice) ? [...entry.dice] : undefined, kept: Number.isFinite(Number(entry.kept)) ? Number(entry.kept) : undefined };
+    if (sessionLog.some(item => item.id === normalized.id)) return;
+    sessionLog = [normalized, ...sessionLog].slice(0, 250);
+    if (sessionLogKey) { try { localStorage.setItem(sessionLogKey, JSON.stringify(sessionLog)); } catch (error) { console.error('No se pudo guardar el registro de sesión', error); } }
+    if (broadcast && OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(SESSION_LOG_CHANNEL, normalized, { destination: 'ALL' }).catch(error => console.error('No se pudo compartir el registro de sesión', error));
+  }
+  function loadSessionLog() {
+    if (!sessionLogKey) return;
+    try { const saved = JSON.parse(localStorage.getItem(sessionLogKey) || '[]'); sessionLog = Array.isArray(saved) ? saved.slice(0, 250) : []; } catch { sessionLog = []; }
   }
   function clearRollHistory() {
     if (!rollHistory.length) return;
@@ -945,6 +960,7 @@
         playerId: await OBR.player.getId(), mode, requestedAt: Date.now()
       }, { destination: 'ALL' });
       visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
+      appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: mode === 'reroll' ? 'Gastaste 1 moneda para repetir la tirada.' : 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
       if (mode === 'extra-die') {
         effortDiceBonus = 1;
         dicePlusError = '';
@@ -961,10 +977,12 @@
   }
 
   function applyConflictFailure(active: boolean, danger: string) {
-    if (!active) return;
+    if (!active) return 0;
     const willLoss: Record<string, number> = { Bajo: 1, Medio: 2, Alto: 3 };
-    const loss = willLoss[danger] ?? 1;
-    adjustWill(-loss);
+    const requestedLoss = willLoss[danger] ?? 1;
+    const actualLoss = Math.min(Number(character.will) || 0, requestedLoss);
+    if (actualLoss > 0) adjustWill(-actualLoss);
+    return actualLoss;
   }
 
   function showRollNotification(result: string) {
@@ -996,6 +1014,7 @@
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool
     };
+    appendSessionLog({ type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El resultado se anuncia a toda la sala mediante un mensaje visual de sistema.
     if (roll.spellCost > 0) { character.will = Math.max(0, Number(character.will || 0) - roll.spellCost); updateCharacter(); dicePlusError = `Has gastado ${roll.spellCost} Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`; }
     pendingDiceRoll = null;
@@ -1006,12 +1025,24 @@
     resetSheetRollSelection();
     OBR.broadcast.sendMessage(ROLL_NOTICE_CHANNEL, { rollId: roll.rollId, result: finalResult }, { destination: 'ALL' }).catch((error) => console.error('No se pudo anunciar el resultado de la tirada', error));
     OBR.broadcast.sendMessage(CONFLICT_ROLL_CHANNEL, { rollId: roll.rollId, playerId: $currentPlayerId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo registrar la tirada del conflicto', error));
+    if (roll.effortReroll && !failed && pendingRerollWillRecovery > 0) {
+      const recovered = pendingRerollWillRecovery;
+      pendingRerollWillRecovery = 0;
+      adjustWill(recovered);
+      appendSessionLog({ type: 'will-recovered', title: 'Voluntad recuperada', detail: `Recuperas ${recovered} punto(s) de Voluntad por el éxito de la repetición.`, timestamp: Date.now() });
+    }
     if (critical) {
       adjustWill(1);
+      appendSessionLog({ type: 'will-gained', title: 'Voluntad recuperada', detail: 'Éxito crítico: +1 Voluntad.', timestamp: Date.now() });
       return;
     }
     if (!failed) return;
-    applyConflictFailure(roll.conflictActive, roll.danger);
+    if (roll.effortReroll) return;
+    const lost = applyConflictFailure(roll.conflictActive, roll.danger);
+    if (lost > 0) {
+      pendingRerollWillRecovery = lost;
+      appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida', detail: `Pierdes ${lost} punto(s) de Voluntad por el fracaso en un conflicto (${roll.danger}).`, timestamp: Date.now() });
+    }
   }
 
   function handleDicePlusError(event: any) {
@@ -1031,6 +1062,8 @@
           const roomId = OBR.room.id || 'default';
           const playerId = await OBR.player.getId();
           rollHistoryKey = `mimprov-roll-history-v1-${roomId}-${playerId}`;
+          sessionLogKey = `mimprov-session-log-v1-${roomId}-${playerId}`;
+          loadSessionLog();
           playerNotesStorageKey = `mimprov-player-notes-v1-${roomId}-${playerId}`;
           loadRollHistory();
           const savedNotes = localStorage.getItem(playerNotesStorageKey);
@@ -1146,6 +1179,17 @@
               if (update?.playerId === $currentPlayerId && ['normal', 'advantage', 'disadvantage'].includes(update.modifier)) rollModifier = update.modifier;
             });
           }
+          OBR.broadcast.onMessage(SESSION_LOG_CHANNEL, async (event) => {
+            if (role !== 'GM') return;
+            const data = event.data as any;
+            if (!data?.id || !data?.playerId) return;
+            try {
+              const party = await OBR.party.getPlayers();
+              const sender = party.find((player: any) => player.connectionId === event.connectionId);
+              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
+              appendSessionLog({ ...data, playerName: sender.name || data.playerName }, false);
+            } catch (error) { console.error('No se pudo recibir el registro del jugador', error); }
+          });
           OBR.broadcast.onMessage(EFFORT_REQUEST_CHANNEL, async (event) => {
             if (role !== 'GM') return;
             const data = event.data as any;
@@ -1915,6 +1959,7 @@
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'notas'} on:click={() => { activeTab = 'notas'; }}>Notas</button>
       <button class:active={activeTab === 'pnj-importantes'} on:click={() => { activeTab = 'pnj-importantes'; }}>PNJ importantes</button>
+      <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
     </nav>
   {:else if $isGM}
     <nav class="main-tabs">
@@ -1922,6 +1967,7 @@
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>PNJ</button>
+      <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
     </nav>
   {/if}
 
@@ -2471,6 +2517,24 @@
       </section>
       <p class="sync-note">Los cambios se comparten con todos los participantes de la sala y cualquiera puede editarlos o eliminarlos.</p>
     </main>
+  {:else if activeTab === 'registro'}
+    <main class="content session-log-content">
+      <div class="eyebrow">HISTORIAL DE PARTIDA</div><h1>Registro</h1>
+      <p class="muted">Consulta las tiradas y los cambios de recursos registrados durante la sesión.</p>
+      {#if sessionLog.filter(entry => !$isGM ? entry.playerId === $currentPlayerId : true).length}
+        <div class="session-log-list">
+          {#each sessionLog.filter(entry => !$isGM ? entry.playerId === $currentPlayerId : true) as entry (entry.id)}
+            <article class="session-log-entry log-{entry.type}">
+              <div class="session-log-heading"><strong>{entry.title}</strong><time>{new Date(entry.timestamp).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time></div>
+              {#if $isGM}<small class="session-log-player">{entry.playerName}</small>{/if}
+              <p>{entry.detail}</p>
+              {#if entry.result}<span class="session-log-result">{entry.result}</span>{/if}
+              {#if entry.dice?.length}<div class="history-dice">{#each entry.dice as die}<span class="die small-die">{die}</span>{/each}<span class="history-kept">Conservado: {entry.kept}</span></div>{/if}
+            </article>
+          {/each}
+        </div>
+      {:else}<section class="card"><p class="muted">Todavía no hay actividad registrada en esta sesión.</p></section>{/if}
+    </main>
   {:else if activeTab === 'reglamento'}
     <main class="content rules-content">
       <div class="eyebrow">SISTEMA DE JUEGO</div>
@@ -2912,4 +2976,19 @@
   .system-roll-toast.failure { color: #171717; background: #d93636; border-color: #ff6666; }
   @keyframes roll-toast-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
+
+  .session-log-list { display:grid; gap:.6rem; }
+  .session-log-entry { padding:.8rem 1rem; border:1px solid #555; border-left:4px solid #888; border-radius:8px; background:#222427; }
+  .session-log-heading { display:flex; justify-content:space-between; align-items:center; gap:.8rem; }
+  .session-log-heading strong { color:#eee; }
+  .session-log-heading time,.session-log-player { color:#aaa; font-size:.78rem; }
+  .session-log-entry p { margin:.45rem 0; color:#ddd; line-height:1.45; }
+  .session-log-result { display:inline-block; margin-top:.2rem; padding:.2rem .5rem; border-radius:4px; font-size:.78rem; font-weight:700; background:#34383d; color:#eee; }
+  .session-log-entry.log-roll { border-left-color:#6b9bd2; }
+  .session-log-entry.log-effort-spent { border-left-color:#c49a45; }
+  .session-log-entry.log-will-lost { border-left-color:#d65353; background:#302124; }
+  .session-log-entry.log-will-recovered,.session-log-entry.log-will-gained { border-left-color:#5ab879; background:#202c24; }
+  .session-log-entry.log-roll .session-log-result { background:#24486c; }
+  .session-log-entry.log-will-lost .session-log-result { background:#762b32; }
+  .session-log-entry.log-will-recovered .session-log-result,.session-log-entry.log-will-gained .session-log-result { background:#245b36; }
 </style>
