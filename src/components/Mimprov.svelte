@@ -1850,7 +1850,7 @@
     conflict.exemptIds = exemptIds;
     conflict.rollCounts = rollCounts;
     const activeIds = conflict.participantIds.filter((playerId: string) => !conflict.exemptIds.includes(playerId));
-    appendSessionLog({ playerId: id, playerName, type: 'gm-conflict', title: exempt ? 'Sale del conflicto' : 'Entra al conflicto', detail: exempt ? 'El narrador ha retirado a este personaje del conflicto.' : 'El narrador ha incorporado a este personaje al conflicto.' });
+    if (conflict.active) appendSessionLog({ playerId: id, playerName, type: 'gm-conflict', title: exempt ? 'Sale del conflicto' : 'Entra al conflicto', detail: exempt ? 'El narrador ha retirado a este personaje del conflicto.' : 'El narrador ha incorporado a este personaje al conflicto.' });
     if (conflict.active && activeIds.length > 0 && activeIds.every((playerId: string) => Number(conflict.rollCounts[playerId] || 0) >= 2)) resolveConflict('resistance');
     else saveGmTracker();
   }
@@ -1886,7 +1886,7 @@
     return (draft.will !== '' && Number(draft.will) !== current.will)
       || (draft.effortCoins !== '' && Number(draft.effortCoins) !== current.effortCoins);
   }
-  async async function sendResourceUpdate(id: string) {
+  async function sendResourceUpdate(id: string) {
     if (!OBR.isAvailable) return;
     const current = resourceValues(id);
     const draft = resourceDrafts[id] || { will: String(current.will), effortCoins: String(current.effortCoins) };
@@ -3028,6 +3028,9 @@
   .session-log-entry.log-effort-spent { border-left-color:#c49a45; }
   .session-log-entry.log-will-lost { border-left-color:#d65353; background:#302124; }
   .session-log-entry.log-will-recovered,.session-log-entry.log-will-gained { border-left-color:#5ab879; background:#202c24; }
+.session-log-entry.log-gm-state,.session-log-entry.log-gm-conflict { border-left-color:#b58d4c; background:#302a20; }
+  .session-log-entry.log-gm-modifier { border-left-color:#7c72c9; background:#29263a; }
+  .session-log-entry.log-gm-resource { border-left-color:#4caaa3; background:#202f30; }
   .session-log-entry.log-roll .session-log-result { background:#24486c; }
   .session-log-entry.log-will-lost .session-log-result { background:#762b32; }
   .session-log-entry.log-will-recovered .session-log-result,.session-log-entry.log-will-gained .session-log-result { background:#245b36; }
