@@ -571,6 +571,7 @@
   let rollHistoryKey = '';
   let sessionLog: Array<{ id: string; timestamp: number; playerId: string; playerName: string; type: string; title: string; detail: string; result?: string; dice?: number[]; kept?: number }> = [];
   let sessionLogKey = '';
+  let sessionLogCopyStatus = '';
   let pendingRerollWillRecovery = 0;
   let dicePlusError = '';
   let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; singleRiskId?: string; spellCost?: number; spellName?: string } | null = null;
@@ -696,6 +697,40 @@
     sessionLog = [normalized, ...sessionLog].slice(0, 250);
     if (sessionLogKey) { try { localStorage.setItem(sessionLogKey, JSON.stringify(sessionLog)); } catch (error) { console.error('No se pudo guardar el registro de sesión', error); } }
     if (broadcast && OBR.isAvailable) OBR.broadcast.sendMessage(SESSION_LOG_CHANNEL, normalized, { destination: 'ALL' }).catch(error => console.error('No se pudo compartir el registro de sesión', error));
+  }
+  async function copySessionLog() {
+    const entries = sessionLog.filter(entry => $isGM || entry.playerId === $currentPlayerId).slice().sort((a, b) => a.timestamp - b.timestamp);
+    if (!entries.length) return;
+    const lines = ['REGISTRO DE PARTIDA', ''];
+    entries.forEach(entry => {
+      const date = new Date(entry.timestamp).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+      lines.push(`[${date}] ${$isGM ? entry.playerName + ' — ' : ''}${entry.title}`);
+      if (entry.detail) lines.push(entry.detail);
+      if (entry.result) lines.push(`Resultado: ${entry.result}`);
+      if (entry.dice?.length) lines.push(`Dados: ${entry.dice.join(', ')} · Conservado: ${entry.kept ?? '—'}`);
+      lines.push('');
+    });
+    const text = lines.join('\n').trim();
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand('copy');
+        textarea.remove();
+        if (!copied) throw new Error('No se pudo copiar el registro');
+      }
+      sessionLogCopyStatus = 'Registro copiado';
+    } catch (error) {
+      console.error('No se pudo copiar el registro', error);
+      sessionLogCopyStatus = 'No se pudo copiar';
+    }
+    setTimeout(() => sessionLogCopyStatus = '', 2500);
   }
   function loadSessionLog() {
     if (!sessionLogKey) return;
@@ -2561,6 +2596,10 @@
     <main class="content session-log-content">
       <div class="eyebrow">HISTORIAL DE PARTIDA</div><h1>Registro</h1>
       <p class="muted">Consulta las tiradas y los cambios de recursos registrados durante la sesión.</p>
+      <div class="session-log-actions">
+        <button class="primary-button" on:click={copySessionLog} disabled={!sessionLog.some(entry => $isGM || entry.playerId === $currentPlayerId)}>Copiar registro</button>
+        {#if sessionLogCopyStatus}<span class="muted" role="status">{sessionLogCopyStatus}</span>{/if}
+      </div>
       {#if sessionLog.filter(entry => !$isGM ? entry.playerId === $currentPlayerId : true).length}
         <div class="session-log-list">
           {#each sessionLog.filter(entry => !$isGM ? entry.playerId === $currentPlayerId : true) as entry (entry.id)}
@@ -3024,6 +3063,7 @@
   .session-log-heading time,.session-log-player { color:#aaa; font-size:.78rem; }
   .session-log-entry p { margin:.45rem 0; color:#ddd; line-height:1.45; }
   .session-log-result { display:inline-block; margin-top:.2rem; padding:.2rem .5rem; border-radius:4px; font-size:.78rem; font-weight:700; background:#34383d; color:#eee; }
+  .session-log-actions { display:flex; align-items:center; gap:12px; margin:14px 0 18px; }
   .session-log-entry.log-roll { border-left-color:#6b9bd2; }
   .session-log-entry.log-effort-spent { border-left-color:#c49a45; }
   .session-log-entry.log-will-lost { border-left-color:#d65353; background:#302124; }
