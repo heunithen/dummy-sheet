@@ -1415,11 +1415,11 @@
 
   function loadGmNpcCharacters() {
     const room = OBR.isAvailable ? OBR.room.id : 'local';
-    const key = 'mimprov-gm-npcs-v1-' + room;
+    const key = 'mimprov-gm-npcs-v2-' + room;
     try {
       const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) as GmNpcGenre | null;
       selectedGmNpcGenre = GM_NPC_GENRES.some((genre) => genre.id === savedGenre) ? savedGenre! : 'fantasy';
-      const raw = localStorage.getItem(key);
+      const raw = localStorage.getItem(key) || localStorage.getItem('mimprov-gm-npcs-v1-' + room);
       const stored = raw ? JSON.parse(raw) : [];
       const valid = Array.isArray(stored) && stored.length === 5 && stored.every((npc: any) =>
         npc?.genre === selectedGmNpcGenre && npc.name && npc.appearance && npc.personality
