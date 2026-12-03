@@ -17,6 +17,7 @@
   const EFFORT_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/spend-effort';
   const REST_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/rest';
   const WILL_ADJUST_CHANNEL = 'com.heunithen.dummysheet-mimprov/will-adjust';
+  const RESOURCE_UPDATE_CHANNEL = 'com.heunithen.dummysheet-mimprov/resource-update';
   const WILL_SYNC_KEY = 'com.heunithen.dummysheet-mimprov/will-sync';
   const ROLL_MODIFIER_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/roll-modifier-sync';
   const ROLL_MODIFIER_KEY = 'com.heunithen.dummysheet-mimprov/roll-modifiers';
@@ -533,6 +534,7 @@
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
   let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null } };
+  let resourceDrafts: Record<string, { will: string; effortCoins: string }> = {};
   let conflictActive = false;
   let conflictDanger = 'Bajo';
   let singleRollRisk: { id: string; danger: string } | null = null;
@@ -1201,6 +1203,23 @@
               console.error('No se pudo ajustar la Voluntad', error);
             }
           });
+          OBR.broadcast.onMessage(RESOURCE_UPDATE_CHANNEL, async (event) => {
+            if (role !== 'PLAYER') return;
+            const data = event.data as any;
+            if (data?.playerId !== $currentPlayerId) return;
+            try {
+              const party = await OBR.party.getPlayers();
+              const sender = party.find((player: any) => player.connectionId === event.connectionId);
+              if (!sender || sender.role !== 'GM') return;
+              const will = Math.max(0, Math.floor(Number(data.will) || 0));
+              const effortCoins = Math.max(0, Math.floor(Number(data.effortCoins) || 0));
+              character = { ...character, will };
+              visibleEffortCoins = effortCoins;
+              updateCharacter();
+            } catch (error) {
+              console.error('No se pudieron actualizar los recursos desde el narrador', error);
+            }
+          });
           OBR.broadcast.onMessage(SESSION_RESET_CHANNEL, async (event) => {
             if (role !== 'PLAYER' || (event.data as any)?.action !== 'RESET_SESSION') return;
             try {
@@ -1787,25 +1806,41 @@
     saveGmTracker();
     OBR.broadcast.sendMessage(ROLL_MODIFIER_SYNC_CHANNEL, { playerId: id, modifier, updatedAt: Date.now() }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la ventaja o desventaja', error));
   }
-  function adjustEffortCoins(id: string, delta: number) {
-    const tracker = playerTracker(id);
-    tracker.effortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins || 0) + delta));
-    saveGmTracker();
+  function setResourceDraft(id: string, field: 'will' | 'effortCoins', event: Event) {
+    const value = (event.currentTarget as HTMLInputElement).value;
+    const current = resourceDrafts[id] || { will: '', effortCoins: '' };
+    resourceDrafts = { ...resourceDrafts, [id]: { ...current, [field]: value } };
   }
-  async function adjustPlayerWill(id: string, delta: number) {
-    if (!OBR.isAvailable || ![-1, 1].includes(delta)) return;
+  function resourceValues(id: string) {
     const player = partyMembers.find((member) => member.id === id);
-    const current = Number(getPlayerCharacter(player)?.will ?? 0);
-    const maximum = Number(getPlayerCharacter(player)?.maxWill) || 4;
-    const value = Math.max(0, Math.min(maximum, current + delta));
-    const requestId = `will_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const will = Number(getPlayerCharacter(player)?.will ?? 0);
+    const effortCoins = Number(playerTracker(id).effortCoins ?? 0);
+    return { will, effortCoins };
+  }
+  function resourceDraftChanged(id: string) {
+    const current = resourceValues(id);
+    const draft = resourceDrafts[id];
+    if (!draft) return false;
+    return (draft.will !== '' && Number(draft.will) !== current.will)
+      || (draft.effortCoins !== '' && Number(draft.effortCoins) !== current.effortCoins);
+  }
+  async function sendResourceUpdate(id: string) {
+    if (!OBR.isAvailable) return;
+    const current = resourceValues(id);
+    const draft = resourceDrafts[id] || { will: String(current.will), effortCoins: String(current.effortCoins) };
+    const will = Math.max(0, Math.floor(Number(draft.will === '' ? current.will : draft.will) || 0));
+    const effortCoins = Math.max(0, Math.floor(Number(draft.effortCoins === '' ? current.effortCoins : draft.effortCoins) || 0));
     try {
+      const requestId = `resources_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const metadata = await OBR.room.getMetadata();
-      const updates = { ...(metadata?.[WILL_SYNC_KEY] || {}), [id]: { value, requestId } };
+      const updates = { ...(metadata?.[WILL_SYNC_KEY] || {}), [id]: { value: will, requestId } };
       await OBR.room.setMetadata({ [WILL_SYNC_KEY]: updates });
-      await OBR.broadcast.sendMessage(WILL_ADJUST_CHANNEL, { playerId: id, delta, targetWill: value, requestId }, { destination: 'ALL' });
+      playerTracker(id).effortCoins = effortCoins;
+      saveGmTracker();
+      await OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: id, will, effortCoins, requestId }, { destination: 'ALL' });
+      resourceDrafts = { ...resourceDrafts, [id]: { will: String(will), effortCoins: String(effortCoins) } };
     } catch (error) {
-      console.error('No se pudo enviar el ajuste de Voluntad', error);
+      console.error('No se pudieron enviar los recursos a la ficha del jugador', error);
     }
   }
 
@@ -2267,23 +2302,18 @@
                 <section class="gm-character-column gm-resources-column">
                   <h4>Recursos</h4>
                   {#if getPlayerCharacter(player)?.created}
-                    <div class="gm-resource-control">
-                      <span>Voluntad <b>{getPlayerCharacter(player)?.will} / {getPlayerCharacter(player)?.maxWill}</b></span>
-                      <div class="stepper">
-                        <button aria-label="Quitar Voluntad" on:click={() => adjustPlayerWill(player.id, -1)} disabled={(Number(getPlayerCharacter(player)?.will) || 0) <= 0}>−</button>
-                        <b>{getPlayerCharacter(player)?.will}</b>
-                        <button aria-label="Añadir Voluntad" on:click={() => adjustPlayerWill(player.id, 1)} disabled={(Number(getPlayerCharacter(player)?.will) || 0) >= (Number(getPlayerCharacter(player)?.maxWill) || 4)}>+</button>
-                      </div>
+                    <div class="gm-resource-control gm-resource-edit">
+                      <label for="gm-will-{player.id}">Voluntad</label>
+                      <input id="gm-will-{player.id}" type="number" min="0" step="1" value={resourceDrafts[player.id]?.will ?? String(getPlayerCharacter(player)?.will ?? 0)} on:input={(event) => setResourceDraft(player.id, 'will', event)} aria-label="Voluntad para {getPlayerCharacter(player)?.name || player.name}">
                     </div>
                   {/if}
-                  <div class="gm-resource-control">
-                    <span>Monedas de esfuerzo <b>{playerTracker(player.id).effortCoins} / 3</b></span>
-                    <div class="stepper">
-                      <button aria-label="Quitar moneda de esfuerzo" on:click={() => adjustEffortCoins(player.id, -1)} disabled={playerTracker(player.id).effortCoins <= 0}>−</button>
-                      <b>{playerTracker(player.id).effortCoins}</b>
-                      <button aria-label="Añadir moneda de esfuerzo" on:click={() => adjustEffortCoins(player.id, 1)} disabled={playerTracker(player.id).effortCoins >= 3}>+</button>
-                    </div>
+                  <div class="gm-resource-control gm-resource-edit">
+                    <label for="gm-effort-{player.id}">Monedas de esfuerzo</label>
+                    <input id="gm-effort-{player.id}" type="number" min="0" step="1" value={resourceDrafts[player.id]?.effortCoins ?? String(playerTracker(player.id).effortCoins)} on:input={(event) => setResourceDraft(player.id, 'effortCoins', event)} aria-label="Monedas de esfuerzo para {getPlayerCharacter(player)?.name || player.name}">
                   </div>
+                  {#if resourceDraftChanged(player.id)}
+                    <button class="gm-resource-send" title="Enviar recursos a la hoja del jugador" aria-label="Enviar recursos a la hoja de {getPlayerCharacter(player)?.name || player.name}" on:click={() => sendResourceUpdate(player.id)}>↥</button>
+                  {/if}
                   <small class="muted">Las monedas permiten añadir 1d6 o repetir todos los dados ignorando Estados o Desventajas que resten dados. Gastarlas no genera Estados y el descanso no las recupera.</small>
                 </section>
 
@@ -2771,6 +2801,10 @@
   .gm-character-column h4 { margin:.05rem 0 .7rem; }
   .gm-resource-control { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin:.65rem 0; color:#ccc; font-size:.85rem; }
   .gm-resource-control > span { display:grid; gap:.15rem; }
+  .gm-resource-edit { align-items:center; }
+  .gm-resource-edit label { flex:1; margin:0; color:#ccc; font-size:.85rem; }
+  .gm-resource-edit input { width:4.5rem; margin:0; padding:.35rem .45rem; text-align:center; }
+  .gm-resource-send { display:block; margin:.45rem 0 0 auto; padding:.3rem .55rem; min-width:2rem; font-size:.85rem; line-height:1; border-color:#668e70; background:#24452e; color:#d9ffe2; }
   .gm-resource-control > span b { color:#f1d49d; }
   .gm-resources-column > small { display:block; line-height:1.45; margin-top:.7rem; }
   .gm-character-column .state-grid { grid-template-columns:1fr; }
