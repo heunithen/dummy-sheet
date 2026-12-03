@@ -1017,7 +1017,7 @@
     };
     appendSessionLog({ type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El resultado se anuncia a toda la sala mediante un mensaje visual de sistema.
-    if (roll.spellCost > 0) { character.will = Math.max(0, Number(character.will || 0) - roll.spellCost); updateCharacter(); dicePlusError = `Has gastado ${roll.spellCost} Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`; }
+    if (roll.spellCost > 0) { character.will = Math.max(0, Number(character.will || 0) - roll.spellCost); updateCharacter(); dicePlusError = `Has gastado ${roll.spellCost} Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`; appendSessionLog({ type: 'will-lost', title: 'Voluntad gastada', detail: `Gastaste ${roll.spellCost} punto(s) de Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`, timestamp: Date.now() }); }
     pendingDiceRoll = null;
     if (roll.singleRiskId) {
       visibleConflictActive = false;
