@@ -931,6 +931,7 @@
   }
 
   async function rollDice() {
+    pendingRerollWillRecovery = 0;
     if (!sheetApproachSelected || !selectedApproach) return;
     if (selectedMagicSpell && !selectedTrait) {
       dicePlusError = 'Selecciona un Rasgo para lanzar este conjuro.';
@@ -1275,6 +1276,7 @@
               visibleEffortCoins = 3;
               resetSheetRollSelection();
               effortDiceBonus = 0;
+              pendingRerollWillRecovery = 0;
               pendingDiceRoll = null;
               updateCharacter();
             } catch (error) {
