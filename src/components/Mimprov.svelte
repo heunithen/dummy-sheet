@@ -590,7 +590,7 @@
   $: approachValid = approachTotal === 4 && APPROACHES.every(name => {
     const value = Number(approachDraft[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    return value >= 0 && value <= 2 && (fixed === 0 || value === 1);
+    return value >= fixed && value <= 2;
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
@@ -847,7 +847,7 @@
   $: characterApproachesValid = characterApproachTotal === 4 && APPROACHES.every(name => {
     const value = Number(character.approaches?.[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    return value >= 0 && value <= 2 && (fixed === 0 || value === 1);
+    return value >= fixed && value <= 2;
   });
   $: inventoryValid = character.traits.length === 4 && character.traits.every(trait => {
     const items = character.inventory.filter(item => item.trait === trait);
@@ -1534,14 +1534,14 @@
   function setApproach(name: string, value: number) {
     const fixedValue = ARCHETYPES[character.archetype]?.approaches[name] || 0;
     if (fixedValue > 0 && value < fixedValue) return;
-    const nextValue = fixedValue > 0 ? fixedValue : Math.max(0, Math.min(2, value));
+    const nextValue = Math.max(fixedValue, Math.min(2, value));
     const currentValue = Number(approachDraft[name]) || 0;
     if (approachTotal - currentValue + nextValue > 4) return;
     approachDraft = { ...approachDraft, [name]: nextValue };
   }
   function setCharacterApproach(name: string, value: number) {
     const fixedValue = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    const nextValue = fixedValue > 0 ? fixedValue : Math.max(0, Math.min(2, value));
+    const nextValue = Math.max(fixedValue, Math.min(2, value));
     const currentValue = Number(character.approaches[name]) || 0;
     if (characterApproachTotal - currentValue + nextValue > 4) return;
     character.approaches = { ...character.approaches, [name]: nextValue };
@@ -1902,9 +1902,9 @@
             <small class="muted">Cada generación combina al azar rasgos independientes —piel, ojos, cabello, rostro y complexión— en una sola descripción. La selección de rasgos ocurre internamente.</small>
           {:else if step === 5}
             <h1>Distribuye sus Enfoques</h1>
-            <p>Los dos Enfoques del arquetipo quedan fijados en 1 punto. Distribuye los otros 2 entre los otros dos Enfoques, hasta 2 puntos en cada uno.</p>
+            <p>El arquetipo aporta 1 punto en cada uno de dos Enfoques. Distribuye los 2 puntos restantes libremente entre cualquiera de los cuatro; puedes aumentar cualquiera hasta 2 puntos. Los puntos iniciales del arquetipo se conservan.</p>
             {#each APPROACHES as name}
-              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Punto asignado por el arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={(ARCHETYPES[character.archetype]?.approaches[name] || 0) > 0 || approachDraft[name] >= 2 || approachTotal >= 4}>+</button></div></div>
+              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Punto asignado por el arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= 2 || approachTotal >= 4}>+</button></div></div>
             {/each}
             <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 4</div>
           {:else if step === 6}
@@ -1952,7 +1952,7 @@
               <label>Edad<input bind:value={character.age} on:input={updateCharacter}></label>
               <label>Apariencia<textarea bind:value={character.appearance} on:input={updateCharacter}></textarea></label>
               <label>Experiencia<input bind:value={character.experience} on:input={updateCharacter}></label>
-              <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 4. Máximo 2 por Enfoque; los puntos del arquetipo son fijos.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= 2 || characterApproachTotal >= 4}>+</button></div></div>{/each}
+              <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 4. Puedes repartir los 2 puntos adicionales entre cualquiera de los cuatro Enfoques. El punto inicial del arquetipo se conserva y ningún Enfoque puede superar 2.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= 2 || characterApproachTotal >= 4}>+</button></div></div>{/each}
               <h3>Rasgos</h3>{#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<input list="mimprov-knowledge-options" value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:input={(event) => updateArchetypeKnowledge(event.currentTarget.value)} placeholder="Elige o escribe un conocimiento"></label><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}{#each character.traits as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}<div class="trait-picker"><select bind:value={traitDraft}><option value="">Añadir Rasgo...</option>{#each TRAITS as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>{#if traitDraft === 'Conocedor de...'}<input bind:value={customTraitField} list="mimprov-knowledge-options" placeholder="Elige o escribe un conocimiento"><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}<button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim())}>Añadir</button></div>
               <button on:click={finishEdit}>Guardar cambios</button>
             </div>
@@ -2398,7 +2398,7 @@
           <li><strong>Atlético:</strong> Tenacidad 1 e Instinto 1; Atlético y Superviviente.</li>
           <li><strong>Sociable:</strong> Disciplina 1 e Ingenio 1; Persuasivo y Liderazgo.</li>
           <li><strong>Arquetipo:</strong> aporta 2 puntos de Enfoque, repartidos entre dos Enfoques distintos (1 punto en cada uno), y 2 Rasgos fijos.</li>
-          <li><strong>Enfoques:</strong> distribuye los otros 2 puntos exclusivamente entre los dos Enfoques que no recibieron puntos del arquetipo. Puedes asignarlos ambos al mismo o repartirlos entre ambos. Los Enfoques del arquetipo permanecen en 1 y ninguno puede superar 2; empiezas con 4 puntos en total.</li>
+          <li><strong>Enfoques:</strong> empiezas con 4 puntos en total. El arquetipo aporta 1 punto en cada uno de dos Enfoques. Distribuye los 2 puntos restantes libremente entre cualquiera de los cuatro; puedes asignarlos ambos a un mismo Enfoque o repartirlos entre varios. El punto inicial del arquetipo se conserva y ningún Enfoque puede superar 2.</li>
           <li><strong>Rasgos:</strong> conserva los 2 Rasgos fijos y escoge otros 2. Cada Rasgo aporta +1 dado cuando resulta directamente relevante. «Iniciado en lo arcano» es opcional. También puedes elegir «Personalizado», escribir un nombre y una descripción, y acordar su alcance con el Narrador.</li>
           <li><strong>Equipo:</strong> cada Rasgo proporciona tres espacios de objetos asociados. Debes completar al menos 12 objetos para terminar la creación.</li>
           <li><strong>Voluntad:</strong> comienzas con 4 puntos y tu máximo inicial también es 4.</li>
