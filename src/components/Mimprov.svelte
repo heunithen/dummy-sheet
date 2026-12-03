@@ -695,7 +695,7 @@
     if (sessionLog.some(item => item.id === normalized.id)) return;
     sessionLog = [normalized, ...sessionLog].slice(0, 250);
     if (sessionLogKey) { try { localStorage.setItem(sessionLogKey, JSON.stringify(sessionLog)); } catch (error) { console.error('No se pudo guardar el registro de sesión', error); } }
-    if (broadcast && OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(SESSION_LOG_CHANNEL, normalized, { destination: 'ALL' }).catch(error => console.error('No se pudo compartir el registro de sesión', error));
+    if (broadcast && OBR.isAvailable) OBR.broadcast.sendMessage(SESSION_LOG_CHANNEL, normalized, { destination: 'ALL' }).catch(error => console.error('No se pudo compartir el registro de sesión', error));
   }
   function loadSessionLog() {
     if (!sessionLogKey) return;
@@ -1181,15 +1181,17 @@
             });
           }
           OBR.broadcast.onMessage(SESSION_LOG_CHANNEL, async (event) => {
-            if (role !== 'GM') return;
             const data = event.data as any;
             if (!data?.id || !data?.playerId) return;
             try {
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
-              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
-              appendSessionLog({ ...data, playerName: sender.name || data.playerName }, false);
-            } catch (error) { console.error('No se pudo recibir el registro del jugador', error); }
+              if (!sender) return;
+              if (role === 'GM') {
+                if (sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
+              } else if (sender.role !== 'GM' || data.playerId !== $currentPlayerId) return;
+              appendSessionLog({ ...data, playerName: sender.role === 'GM' ? data.playerName : (sender.name || data.playerName) }, false);
+            } catch (error) { console.error('No se pudo recibir el registro de sesión', error); }
           });
           OBR.broadcast.onMessage(EFFORT_REQUEST_CHANNEL, async (event) => {
             if (role !== 'GM') return;
@@ -1727,8 +1729,12 @@
   }
   function toggleState(id: string, stateName: string) {
     const t = playerTracker(id);
-    if (t.states.includes(stateName)) t.states = t.states.filter((s: string) => s !== stateName);
+    const player = partyMembers.find((member) => member.id === id);
+    const playerName = getPlayerCharacter(player)?.name || player?.name || 'Jugador';
+    const removing = t.states.includes(stateName);
+    if (removing) t.states = t.states.filter((s: string) => s !== stateName);
     else t.states = [...t.states, stateName];
+    appendSessionLog({ playerId: id, playerName, type: 'gm-state', title: removing ? 'Estado retirado' : 'Estado impuesto', detail: `${removing ? 'El narrador retiró' : 'El narrador impuso'} el estado «${stateName}».` });
     saveGmTracker();
   }
   async function deletePlayerCharacter(player: any, alreadyConfirmed = false) {
@@ -1831,6 +1837,8 @@
     const participantIds = Array.isArray(conflict.participantIds) ? [...conflict.participantIds] : partyMembers.map(player => player.id);
     const exemptIds = Array.isArray(conflict.exemptIds) ? [...conflict.exemptIds] : [];
     const rollCounts = { ...(conflict.rollCounts || {}) };
+    const player = partyMembers.find((member) => member.id === id);
+    const playerName = getPlayerCharacter(player)?.name || player?.name || 'Jugador';
     if (exempt) {
       if (!exemptIds.includes(id)) exemptIds.push(id);
     } else {
@@ -1842,13 +1850,21 @@
     conflict.exemptIds = exemptIds;
     conflict.rollCounts = rollCounts;
     const activeIds = conflict.participantIds.filter((playerId: string) => !conflict.exemptIds.includes(playerId));
+    appendSessionLog({ playerId: id, playerName, type: 'gm-conflict', title: exempt ? 'Sale del conflicto' : 'Entra al conflicto', detail: exempt ? 'El narrador ha retirado a este personaje del conflicto.' : 'El narrador ha incorporado a este personaje al conflicto.' });
     if (conflict.active && activeIds.length > 0 && activeIds.every((playerId: string) => Number(conflict.rollCounts[playerId] || 0) >= 2)) resolveConflict('resistance');
     else saveGmTracker();
   }
 
   function setPlayerRollModifier(id: string, modifier: 'normal' | 'advantage' | 'disadvantage') {
     const tracker = playerTracker(id);
+    const previous = tracker.rollModifier || 'normal';
     tracker.rollModifier = modifier;
+    if (previous !== modifier) {
+      const player = partyMembers.find((member) => member.id === id);
+      const playerName = getPlayerCharacter(player)?.name || player?.name || 'Jugador';
+      const label = modifier === 'advantage' ? 'ventaja' : modifier === 'disadvantage' ? 'desventaja' : 'modificador retirado';
+      appendSessionLog({ playerId: id, playerName, type: 'gm-modifier', title: modifier === 'normal' ? 'Ventaja/desventaja retirada' : `Narrador impone ${label}`, detail: modifier === 'normal' ? 'El narrador retiró la ventaja o desventaja.' : `El narrador aplicó ${label} a las tiradas del personaje.` });
+    }
     saveGmTracker();
     OBR.broadcast.sendMessage(ROLL_MODIFIER_SYNC_CHANNEL, { playerId: id, modifier, updatedAt: Date.now() }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la ventaja o desventaja', error));
   }
@@ -1870,7 +1886,7 @@
     return (draft.will !== '' && Number(draft.will) !== current.will)
       || (draft.effortCoins !== '' && Number(draft.effortCoins) !== current.effortCoins);
   }
-  async function sendResourceUpdate(id: string) {
+  async async function sendResourceUpdate(id: string) {
     if (!OBR.isAvailable) return;
     const current = resourceValues(id);
     const draft = resourceDrafts[id] || { will: String(current.will), effortCoins: String(current.effortCoins) };
@@ -1884,6 +1900,12 @@
       playerTracker(id).effortCoins = effortCoins;
       saveGmTracker();
       await OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: id, will, effortCoins, requestId }, { destination: 'ALL' });
+      const player = partyMembers.find((member) => member.id === id);
+      const playerName = getPlayerCharacter(player)?.name || player?.name || 'Jugador';
+      const changes: string[] = [];
+      if (will !== current.will) changes.push(`Voluntad: ${current.will} → ${will}`);
+      if (effortCoins !== current.effortCoins) changes.push(`Monedas de esfuerzo: ${current.effortCoins} → ${effortCoins}`);
+      if (changes.length) appendSessionLog({ playerId: id, playerName, type: 'gm-resource', title: 'Recursos modificados por el narrador', detail: changes.join(' · ') });
       resourceDrafts = { ...resourceDrafts, [id]: { will: String(will), effortCoins: String(effortCoins) } };
     } catch (error) {
       console.error('No se pudieron enviar los recursos a la ficha del jugador', error);
@@ -1917,11 +1939,20 @@
       conflict.resistance = participants.length * 2;
       conflict.active = true;
       conflict.result = '';
+      participants.forEach((id: string) => {
+        const player = partyMembers.find((member) => member.id === id);
+        appendSessionLog({ playerId: id, playerName: getPlayerCharacter(player)?.name || player?.name || 'Jugador', type: 'gm-conflict', title: 'Entra en un conflicto', detail: `El narrador inició un conflicto para este personaje. Peligro: ${conflict.danger || 'Bajo'}.` });
+      });
       saveGmTracker();
       return;
     }
-    if (conflict.active) resolveConflict('resistance');
-    else saveGmTracker();
+    if (conflict.active) {
+      (conflict.participantIds || []).filter((id: string) => !(conflict.exemptIds || []).includes(id)).forEach((id: string) => {
+        const player = partyMembers.find((member) => member.id === id);
+        appendSessionLog({ playerId: id, playerName: getPlayerCharacter(player)?.name || player?.name || 'Jugador', type: 'gm-conflict', title: 'Sale del conflicto', detail: 'El narrador finalizó el conflicto.' });
+      });
+      resolveConflict('resistance');
+    } else saveGmTracker();
   }
   function adjustConflictResistance(delta: number) {
     if (!gmTracker.conflict) gmTracker.conflict = { danger: 'Bajo', resistance: null };
@@ -1937,7 +1968,14 @@
   }
   function setConflictDanger(danger: string) {
     if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null };
+    const previous = gmTracker.conflict.danger;
     gmTracker.conflict.danger = danger;
+    if (previous !== danger && gmTracker.conflict.active) {
+      (gmTracker.conflict.participantIds || []).filter((id: string) => !(gmTracker.conflict.exemptIds || []).includes(id)).forEach((id: string) => {
+        const player = partyMembers.find((member) => member.id === id);
+        appendSessionLog({ playerId: id, playerName: getPlayerCharacter(player)?.name || player?.name || 'Jugador', type: 'gm-state', title: 'Peligro del conflicto modificado', detail: `El narrador cambió el nivel de peligro de ${previous || 'Bajo'} a ${danger}.` });
+      });
+    }
     saveGmTracker();
   }
 </script>
