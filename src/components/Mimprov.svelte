@@ -537,7 +537,7 @@
   let conflictDanger = 'Bajo';
   let singleRollRisk: { id: string; danger: string } | null = null;
   let gmLoaded = false;
-  type GmNpc = { genre: GmNpcGenre; name: string; appearance: string; personality: string };
+  type GmNpc = { genre: GmNpcGenre; name: string; appearance: string; personality: string; nameGender?: 'masculine' | 'feminine'; appearanceAge?: AppearanceAge; appearanceGender?: AppearanceGender };
   let gmNpcCharacters: GmNpc[] = [];
   let selectedGmNpcGenre: GmNpcGenre = 'fantasy';
   let gmNpcNotes = '';
@@ -1303,13 +1303,35 @@
       genre,
       name: `${firstName} ${surname}`,
       appearance: getRandomAppearance(age, appearanceGender),
-      personality: getRandomGmNpcPersonality(genre)
+      personality: getRandomGmNpcPersonality(genre),
+      nameGender: gender,
+      appearanceAge: age,
+      appearanceGender
     };
   }
 
 
   function isGmNpcShared(index: number) {
     return sharedGmNpcs.some((entry) => entry.index === index);
+  }
+
+  const gmNpcShareTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  function updateGmNpc(index: number) {
+    gmNpcCharacters = [...gmNpcCharacters];
+    saveGmNpcCharacters();
+    const pending = gmNpcShareTimers.get(index);
+    if (pending) clearTimeout(pending);
+    if (!OBR.isAvailable || !isGmNpcShared(index)) return;
+    gmNpcShareTimers.set(index, setTimeout(async () => {
+      gmNpcShareTimers.delete(index);
+      try {
+        const metadata = await OBR.room.getMetadata();
+        const current = Array.isArray(metadata?.[SHARED_GM_NPCS_KEY]) ? metadata[SHARED_GM_NPCS_KEY] : [];
+        const next = current.map((entry: any) => entry.index === index ? { index, npc: clone(gmNpcCharacters[index]) } : entry);
+        await OBR.room.setMetadata({ [SHARED_GM_NPCS_KEY]: next });
+        sharedGmNpcs = next;
+      } catch (error) { console.error('No se pudo sincronizar el PNJ editado', error); }
+    }, 250));
   }
 
   let gmNpcShareBusy = false;
@@ -1415,6 +1437,36 @@
   function changeGmNpcGenre() {
     gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre));
     saveGmNpcCharacters();
+  }
+
+  function rerollGmNpcName(index: number) {
+    const npc = gmNpcCharacters[index];
+    if (!npc) return;
+    const config = GM_NPC_GENRES.find((item) => item.id === npc.genre) || GM_NPC_GENRES[0];
+    const gender = npc.nameGender || 'masculine';
+    const firstNames = getNameOptions(config.nameStyle, gender);
+    const surnames = getSurnameOptions(config.nameStyle);
+    if (!firstNames.length || !surnames.length) return;
+    const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+    const surname = surnames[Math.floor(Math.random() * surnames.length)];
+    gmNpcCharacters[index] = { ...npc, name: `${firstName} ${surname}` };
+    updateGmNpc(index);
+  }
+
+  function rerollGmNpcAppearance(index: number) {
+    const npc = gmNpcCharacters[index];
+    if (!npc) return;
+    const age = npc.appearanceAge || 'adult';
+    const gender = npc.appearanceGender || (npc.nameGender === 'feminine' ? 'female' : 'male');
+    gmNpcCharacters[index] = { ...npc, appearance: getRandomAppearance(age, gender) };
+    updateGmNpc(index);
+  }
+
+  function rerollGmNpcPersonality(index: number) {
+    const npc = gmNpcCharacters[index];
+    if (!npc) return;
+    gmNpcCharacters[index] = { ...npc, personality: getRandomGmNpcPersonality(npc.genre) };
+    updateGmNpc(index);
   }
 
   async function rerollGmNpc(index: number) {
@@ -2324,7 +2376,7 @@
     <main class="content gm-content">
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
       <h1>Personajes no jugadores</h1>
-      <p class="muted">Elige una ambientación para generar cinco personajes no jugadores aleatorios de ese mismo estilo. Puedes reemplazar cada personaje de manera individual.</p>
+      <p class="muted">Elige una ambientación para generar cinco personajes no jugadores. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
       <section class="card gm-npc-section">
         <label for="gm-npc-genre">Ambientación</label>
         <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre}>
@@ -2336,13 +2388,20 @@
           {#each gmNpcCharacters as npc, index (index)}
             <article class="gm-npc-card">
               <div class="gm-npc-heading">
-                <div><small>{GM_NPC_GENRES.find((item) => item.id === selectedGmNpcGenre)?.label} · PNJ {index + 1}</small><h3>{npc.name}</h3></div>
+                <div class="gm-npc-title"><small>{GM_NPC_GENRES.find((item) => item.id === selectedGmNpcGenre)?.label} · PNJ {index + 1}</small></div>
                 <div class="gm-npc-actions">
-                <button class="secondary gm-npc-reroll" aria-label="Generar otro personaje" title="Generar otro personaje de la misma ambientación" on:click={() => rerollGmNpc(index)}>🎲</button>
-                <button class:shared={isGmNpcShared(index)} class="secondary gm-npc-share" disabled={gmNpcShareBusy} aria-pressed={isGmNpcShared(index)} title={isGmNpcShared(index) ? 'Dejar de compartir con los jugadores' : 'Compartir con los jugadores'} on:click={() => toggleGmNpcShare(index)}>{gmNpcShareBusy ? 'Guardando…' : isGmNpcShared(index) ? 'Compartido ✓' : 'Compartir'}</button>
+                  <button class="secondary gm-npc-reroll" aria-label="Generar otro personaje completo" title="Generar otro personaje completo" on:click={() => rerollGmNpc(index)}>↻</button>
+                  <button class:shared={isGmNpcShared(index)} class="secondary gm-npc-share" disabled={gmNpcShareBusy} aria-pressed={isGmNpcShared(index)} title={isGmNpcShared(index) ? 'Dejar de compartir con los jugadores' : 'Compartir con los jugadores'} on:click={() => toggleGmNpcShare(index)}>{gmNpcShareBusy ? 'Guardando…' : isGmNpcShared(index) ? 'Compartido ✓' : 'Compartir'}</button>
+                </div>
               </div>
+              <div class="gm-npc-field">
+                <div class="gm-npc-field-heading"><label for={`gm-npc-name-${index}`}>Nombre</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcName(index)} aria-label="Generar nombre aleatorio">🎲 Nombre</button></div>
+                <input id={`gm-npc-name-${index}`} value={npc.name} on:input={(event) => { npc.name = event.currentTarget.value; updateGmNpc(index); }} />
               </div>
-              <div class="gm-npc-details"><section><h4>Aspecto</h4><p>{npc.appearance}</p></section><section><h4>Carácter</h4><p>{npc.personality}</p></section></div>
+              <div class="gm-npc-details">
+                <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for={`gm-npc-appearance-${index}`}>Aspecto</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcAppearance(index)}>🎲 Aspecto</button></div><textarea id={`gm-npc-appearance-${index}`} rows="3" value={npc.appearance} on:input={(event) => { npc.appearance = event.currentTarget.value; updateGmNpc(index); }}></textarea></section>
+                <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for={`gm-npc-personality-${index}`}>Personalidad / carácter</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcPersonality(index)}>🎲 Personalidad</button></div><textarea id={`gm-npc-personality-${index}`} rows="3" value={npc.personality} on:input={(event) => { npc.personality = event.currentTarget.value; updateGmNpc(index); }}></textarea></section>
+              </div>
             </article>
           {/each}
         </div>
@@ -2729,7 +2788,14 @@
   .gm-npc-list { display:grid; gap:.7rem; }
   .gm-npc-card { padding:1rem; border:1px solid #484b50; border-radius:9px; background:linear-gradient(145deg,#292b2e,#202225); box-shadow:0 3px 10px #0003; }
   .gm-npc-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
-  .gm-npc-actions { display:flex; align-items:center; gap:.4rem; }
+  .gm-npc-title small { color:#c19a54; letter-spacing:.08em; text-transform:uppercase; font-size:.7rem; font-weight:700; }
+  .gm-npc-actions { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; }
+  .gm-npc-field { min-width:0; }
+  .gm-npc-field-heading { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:.35rem; }
+  .gm-npc-field-heading label { margin:0; color:#d8b66f; font-weight:700; }
+  .gm-npc-field input, .gm-npc-field textarea { width:100%; box-sizing:border-box; margin:0; background:#1d1f21; color:#eee; border:1px solid #55595e; border-radius:6px; padding:.65rem .75rem; line-height:1.5; }
+  .gm-npc-field textarea { resize:vertical; min-height:5rem; }
+  .gm-npc-field-reroll { flex:none; padding:.4rem .6rem; font-size:.78rem; white-space:nowrap; }
   .gm-npc-share { min-height:2.6rem; white-space:nowrap; border-color:#668e70; color:#d8f0dc; }
   .gm-npc-share.shared { background:#24452e; border-color:#70b982; color:#d9ffe2; }
   .gm-npc-heading small { color:#c19a54; letter-spacing:.08em; text-transform:uppercase; font-size:.7rem; font-weight:700; }
@@ -2738,6 +2804,8 @@
   .gm-npc-details section { min-width:0; padding:.75rem; border:1px solid #414448; border-radius:7px; background:#1d1f21; }
   .gm-npc-details h4 { margin:0 0 .35rem; color:#d8b66f; font-size:.82rem; letter-spacing:.04em; text-transform:uppercase; }
   .gm-npc-details p { margin:0; line-height:1.55; color:#ddd; }
+  .gm-npc-details .gm-npc-field { padding:.75rem; }
+  @media(max-width:600px) { .gm-npc-heading { align-items:flex-start; flex-direction:column; } .gm-npc-actions { width:100%; } }
   @media(max-width:600px) { .gm-npc-details { grid-template-columns:1fr; } }
   .gm-npc-card p { margin:.45rem 0 0; line-height:1.6; }
   .gm-npc-card p strong { color:#e8c47f; }
