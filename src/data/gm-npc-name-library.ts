@@ -70,5 +70,6 @@ export function getRandomGmNpcName(genre: GmNpcGenre, gender: GmNpcNameGender): 
   const options = pack[gender] || pack.masculine;
   const firstName = options.firstNames[Math.floor(Math.random() * options.firstNames.length)];
   const surname = options.surnames[Math.floor(Math.random() * options.surnames.length)];
-  return `${firstName} ${surname}`;
+  const isJapanese = genre === 'japanese-contemporary' || genre === 'japanese-medieval';
+  return isJapanese ? `${surname} ${firstName}` : `${firstName} ${surname}`;
 }
