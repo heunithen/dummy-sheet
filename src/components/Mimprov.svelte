@@ -536,6 +536,7 @@
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
   let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null } };
+  let effortUpdateQueue: Promise<void> = Promise.resolve();
   let resourceDrafts: Record<string, { will: string; effortCoins: string }> = {};
   let conflictActive = false;
   let conflictDanger = 'Bajo';
@@ -1256,36 +1257,40 @@
               appendSessionLog({ ...data, playerName: sender.role === 'GM' ? data.playerName : (sender.name || data.playerName) }, false);
             } catch (error) { console.error('No se pudo recibir el registro de sesión', error); }
           });
-          OBR.broadcast.onMessage(EFFORT_ADJUST_CHANNEL, async (event) => {
+          OBR.broadcast.onMessage(EFFORT_ADJUST_CHANNEL, (event) => {
             if (role !== 'GM') return;
             const data = event.data as any;
             if (!data?.playerId || !Number.isInteger(data.delta) || data.delta < -1 || data.delta > 2) return;
-            try {
-              const party = await OBR.party.getPlayers();
-              const sender = party.find((p: any) => p.connectionId === event.connectionId);
-              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
-              const tracker = playerTracker(sender.id);
-              tracker.effortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins || 0) + data.delta));
-              saveGmTracker();
-            } catch (error) {
-              console.error('No se pudieron ajustar las monedas de esfuerzo', error);
-            }
+            effortUpdateQueue = effortUpdateQueue.then(async () => {
+              try {
+                const party = await OBR.party.getPlayers();
+                const sender = party.find((p: any) => p.connectionId === event.connectionId);
+                if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
+                const tracker = playerTracker(sender.id);
+                tracker.effortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? 3) + data.delta));
+                await saveGmTracker();
+              } catch (error) {
+                console.error('No se pudieron ajustar las monedas de esfuerzo', error);
+              }
+            });
           });
-          OBR.broadcast.onMessage(EFFORT_REQUEST_CHANNEL, async (event) => {
+          OBR.broadcast.onMessage(EFFORT_REQUEST_CHANNEL, (event) => {
             if (role !== 'GM') return;
             const data = event.data as any;
             if (!data?.playerId || !['extra-die', 'reroll'].includes(data.mode)) return;
-            try {
-              const party = await OBR.party.getPlayers();
-              const sender = party.find((p: any) => p.connectionId === event.connectionId);
-              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
-              const tracker = playerTracker(sender.id);
-              if (Number(tracker.effortCoins ?? (3 - (Number(tracker.overexertionUsed) || 0))) <= 0) return;
-              tracker.effortCoins = Math.max(0, Number(tracker.effortCoins ?? (3 - (Number(tracker.overexertionUsed) || 0))) - 1);
-              saveGmTracker();
-            } catch (error) {
-              console.error('No se pudo registrar la moneda de esfuerzo', error);
-            }
+            effortUpdateQueue = effortUpdateQueue.then(async () => {
+              try {
+                const party = await OBR.party.getPlayers();
+                const sender = party.find((p: any) => p.connectionId === event.connectionId);
+                if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
+                const tracker = playerTracker(sender.id);
+                if (Number(tracker.effortCoins ?? 3) <= 0) return;
+                tracker.effortCoins = Math.max(0, Number(tracker.effortCoins ?? 3) - 1);
+                await saveGmTracker();
+              } catch (error) {
+                console.error('No se pudo registrar la moneda de esfuerzo', error);
+              }
+            });
           });
           OBR.broadcast.onMessage(CONFLICT_ROLL_CHANNEL, async (event) => {
             if (role !== 'GM') return;
@@ -1659,11 +1664,12 @@
         allOverexertion[id] = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? (3 - (Number(tracker.overexertionUsed) || 0))) || 0));
         allRollModifiers[id] = ['advantage', 'disadvantage'].includes(tracker.rollModifier) ? tracker.rollModifier : 'normal';
       });
-      OBR.room.setMetadata({ [STATE_KEY]: allStates, [OVEREXERTION_KEY]: allOverexertion, [ROLL_MODIFIER_KEY]: allRollModifiers, [CONFLICT_KEY]: clone(gmTracker.conflict) }).then(async () => {
+      return OBR.room.setMetadata({ [STATE_KEY]: allStates, [OVEREXERTION_KEY]: allOverexertion, [ROLL_MODIFIER_KEY]: allRollModifiers, [CONFLICT_KEY]: clone(gmTracker.conflict) }).then(async () => {
         await OBR.broadcast.sendMessage(STATE_SYNC_CHANNEL, { states: allStates, effortCoins: allOverexertion, rollModifiers: allRollModifiers }, { destination: 'ALL' });
         await OBR.broadcast.sendMessage(CONFLICT_SYNC_CHANNEL, clone(gmTracker.conflict), { destination: 'ALL' });
       }).catch((error) => {
         console.error('No se pudieron publicar los datos de seguimiento de los personajes', error);
+        throw error;
       });
     }
   }
