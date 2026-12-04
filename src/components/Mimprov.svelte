@@ -1190,7 +1190,8 @@
               playerMagicRecord = { spells: [] };
             }
             const savedMagic = (await OBR.player.getMetadata())?.[PLAYER_MAGIC_KEY] || { spells: [] };
-            const savedActiveStates = (await OBR.player.getMetadata())?.[ACTIVE_STATES_KEY];
+            const savedActiveStates = (await OBR.player.getMetadata())?.[ACTIVE_STATES_KEY]
+              ?? JSON.parse(localStorage.getItem(`${ACTIVE_STATES_KEY}-${$currentPlayerId}`) || '[]');
             activeStates = Array.isArray(savedActiveStates) ? savedActiveStates.filter((name: string) => STATES.some((state) => state.name === name)) : [];
              playerMagicRecord = { spells: (savedMagic.spells || []).filter((spell: any) => MAGIC_CATALOG.some((catalog) => catalog.id === spell.id || catalog.name === spell.name)) };
             const syncStates = (metadata: any) => {
@@ -2084,6 +2085,7 @@
           activeStates = activeStates.includes(stateName)
             ? activeStates.filter((name) => name !== stateName)
             : [...activeStates, stateName];
+          localStorage.setItem(`${ACTIVE_STATES_KEY}-${$currentPlayerId}`, JSON.stringify(activeStates));
           try {
             if (OBR.isAvailable) await OBR.player.setMetadata({ [ACTIVE_STATES_KEY]: [...activeStates] });
           } catch (error) {
