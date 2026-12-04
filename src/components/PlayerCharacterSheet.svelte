@@ -3,6 +3,8 @@
   export let states: string[] = [];
   export let activeStates: string[] = [];
   export let onToggleState: (name: string) => void = () => {};
+  export let selectedEquipmentIds: number[] = [];
+  export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
   export let effortCoins = 3;
   export let spells: any[] = [];
@@ -251,9 +253,14 @@
         {#if groupedEquipment.length}
           <div class="equipment-grid">
             {#each groupedEquipment as item}
-              <article class="equipment-item"><strong>{equipmentDisplayName(item) || 'Objeto sin nombre'}</strong><small>{traitLabel(item.trait || 'Personal')}</small></article>
+              <button type="button" class="equipment-item" class:equipment-selected={selectedEquipmentIds.includes(Number(item.id))} aria-pressed={selectedEquipmentIds.includes(Number(item.id))} on:click={() => onToggleEquipment(Number(item.id))}>
+                <strong>{equipmentDisplayName(item) || 'Objeto sin nombre'}</strong>
+                <small>{traitLabel(item.trait || 'Personal')}</small>
+                <span class="equipment-select-label">{selectedEquipmentIds.includes(Number(item.id)) ? '+1d6 seleccionado · Pulsar para quitar' : 'Seleccionar +1d6'}</span>
+              </button>
             {/each}
           </div>
+          <p class="hint">Selecciona los objetos que sean útiles y estén disponibles para esta acción. Cada objeto seleccionado añade +1d6.</p>
         {:else}<p class="empty-copy">No hay equipo registrado.</p>{/if}
       </section>
     </div>
@@ -502,6 +509,10 @@
   .condition-note { color:#f2c879; }
   .equipment-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
   .equipment-item { min-width:0; padding:.7rem; border:1px solid var(--sheet-line); border-radius:7px; background:var(--sheet-panel-inner); }
+  button.equipment-item { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
+  button.equipment-item.equipment-selected { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
+  button.equipment-item:not(.equipment-selected) { opacity:.58; filter:grayscale(.55); }
+  .equipment-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
   .equipment-item strong { display:block; color:var(--sheet-text); font-size:.82rem; overflow-wrap:anywhere; }
   .notes { min-height:3rem; margin:0; color:#c7c7c7; white-space:pre-wrap; overflow-wrap:anywhere; }
   .sheet-footnote { margin:1rem 0 0; color:var(--sheet-muted); text-align:center; font-size:.68rem; }
