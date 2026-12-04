@@ -2273,7 +2273,7 @@
               </div>
               <div class="gm-npc-field">
                 <label for={`gm-npc-gender-${index}`}>Sexo</label>
-                <select id={`gm-npc-gender-${index}`} value={npc.nameGender || 'masculine'} on:change={(event) => changeGmNpcGender(index, event.currentTarget.value as GmNpcNameGender)}>
+                <select id={`gm-npc-gender-${index}`} value={npc.nameGender || 'masculine'} on:change={(event) => changeGmNpcGender(index, event.currentTarget.value === 'feminine' ? 'feminine' : 'masculine')}>
                   <option value="masculine">Hombre</option>
                   <option value="feminine">Mujer</option>
                 </select>
