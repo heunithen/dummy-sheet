@@ -1288,7 +1288,6 @@
               character = { ...character, will: Math.max(1, Number(character.maxWill) || 4), maxWill: 4 };
               visibleStates = [];
               resetSheetRollSelection();
-              effortDiceBonus = 0;
               pendingRerollWillRecovery = 0;
               pendingDiceRoll = null;
               updateCharacter();
@@ -1345,6 +1344,8 @@
         }
       });
     } else {
+      const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
+      visibleEffortCoins = savedEffortCoins === null ? 3 : Math.max(0, Math.min(3, Number(savedEffortCoins) || 0));
       loaded = true;
     }
     if (OBR.isAvailable) {
@@ -1746,7 +1747,6 @@
       }, { destination: 'ALL' });
       const tracker = playerTracker(player.id);
       tracker.states = [];
-      tracker.effortCoins = 3;
       saveGmTracker();
     } catch (error) {
       console.error('No se pudo solicitar el borrado de la ficha', error);
