@@ -926,7 +926,7 @@
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, retryNotation, retryPool, spellCost, spellName,
-        conflictActive: conflictActive || !!singleRollRisk, danger: singleRollRisk?.danger || conflictDanger,
+        conflictActive: conflictActive || !!singleRollRisk, danger: 'Bajo',
         singleRiskId: singleRollRisk?.id
       };
       if (singleRollRisk) visibleConflictActive = true;
@@ -1103,8 +1103,9 @@
           syncSession(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSession);
           const syncConflict = (metadata: any) => {
-            const conflict = metadata?.[CONFLICT_KEY];
-            visibleConflictActive = conflict?.active === true && Array.isArray(conflict.participantIds) && conflict.participantIds.includes(playerId) && !(conflict.exemptIds || []).includes(playerId);
+            const conflict = metadata?.[CONFLICT_KEY] || {};
+            const conflictIsActive = conflict.active === true && (!Array.isArray(conflict.participantIds) || conflict.participantIds.includes(playerId)) && !(conflict.exemptIds || []).includes(playerId);
+            visibleConflictActive = conflictIsActive || conflict.singleRollRisk?.active === true;
           };
           syncConflict(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncConflict);
@@ -1166,10 +1167,11 @@
               visibleStates = Array.isArray(allStates[$currentPlayerId]) ? allStates[$currentPlayerId].filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
               const conflict = metadata?.[CONFLICT_KEY] || {};
               conflictActive = conflict.active === true && (!Array.isArray(conflict.participantIds) || conflict.participantIds.includes($currentPlayerId)) && !(conflict.exemptIds || []).includes($currentPlayerId);
-              conflictDanger = ['Bajo', 'Medio', 'Alto'].includes(conflict.danger) ? conflict.danger : 'Bajo';
+              conflictDanger = 'Bajo';
               singleRollRisk = conflict.singleRollRisk?.active === true && typeof conflict.singleRollRisk.id === 'string'
-                ? { id: conflict.singleRollRisk.id, danger: ['Bajo', 'Medio', 'Alto'].includes(conflict.singleRollRisk.danger) ? conflict.singleRollRisk.danger : 'Bajo' }
+                ? { id: conflict.singleRollRisk.id, danger: 'Bajo' }
                 : null;
+              visibleConflictActive = conflictActive || singleRollRisk !== null;
               const modifiers = metadata?.[ROLL_MODIFIER_KEY] || {};
               rollModifier = ['advantage', 'disadvantage'].includes(modifiers[$currentPlayerId]) ? modifiers[$currentPlayerId] : 'normal';
               const willUpdates = metadata?.[WILL_SYNC_KEY] || {};
@@ -1777,8 +1779,7 @@
     if (active) {
       gmTracker.conflict.singleRollRisk = {
         active: true,
-        id: `risk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        danger: gmTracker.conflict.danger || 'Bajo'
+        id: `risk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
       };
     } else {
       gmTracker.conflict.singleRollRisk = { ...(gmTracker.conflict.singleRollRisk || {}), active: false };
