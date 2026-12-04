@@ -1458,14 +1458,22 @@
     const room = OBR.isAvailable ? OBR.room.id : 'local';
     const key = 'mimprov-gm-npcs-v2-' + room;
     try {
-      const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) as GmNpcGenre | null;
-      selectedGmNpcGenre = GM_NPC_GENRES.some((genre) => genre.id === savedGenre) ? savedGenre! : 'fantasy';
+      const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) || 'fantasy';
+      const migratedGenre: Record<string, GmNpcGenre> = {
+        fantasy: 'fantasy',
+        scifi: 'cyberpunk',
+        horror: 'contemporary-horror',
+        modern: 'contemporary-horror',
+        postapocalyptic: 'cyberpunk'
+      };
+      const normalizedGenre = migratedGenre[savedGenre] || savedGenre;
+      selectedGmNpcGenre = GM_NPC_GENRES.some((genre) => genre.id === normalizedGenre) ? normalizedGenre as GmNpcGenre : 'fantasy';
       const savedGender = localStorage.getItem('mimprov-gm-npc-gender-v1-' + room) as GmNpcNameGender | null;
       selectedGmNpcGender = savedGender === 'feminine' ? 'feminine' : 'masculine';
       const raw = localStorage.getItem(key) || localStorage.getItem('mimprov-gm-npcs-v1-' + room);
       const stored = raw ? JSON.parse(raw) : [];
       const valid = Array.isArray(stored) && stored.length === 5 && stored.every((npc: any) =>
-        npc?.genre === selectedGmNpcGenre && npc.name && npc.appearance && npc.personality
+        npc?.genre === selectedGmNpcGenre && npc.name && npc.appearance && npc.personality && npc.nameGender === selectedGmNpcGender
       );
       gmNpcCharacters = valid
         ? stored
