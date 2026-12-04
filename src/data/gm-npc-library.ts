@@ -83,8 +83,6 @@ const personalities: Record<PersonalityStyle, string[]> = {
   ]
 };
 
-};
-
 export function getRandomGmNpcPersonality(genre: GmNpcGenre): string {
   const style = personalityStyle[genre] || 'fantasy';
   const options = personalities[style] || personalities.fantasy;
