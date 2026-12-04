@@ -2102,8 +2102,8 @@
         selectedEquipmentIds={validSelectedEquipmentIds}
         onToggleEquipment={async (itemId) => {
           selectedEquipmentIds = selectedEquipmentIds.includes(itemId)
-            ? selectedEquipmentIds.filter((id) => id !== itemId)
-            : [...selectedEquipmentIds, itemId];
+            ? []
+            : [itemId];
           localStorage.setItem(`${SELECTED_EQUIPMENT_KEY}-${$currentPlayerId}`, JSON.stringify(selectedEquipmentIds));
           try {
             if (OBR.isAvailable) await OBR.player.setMetadata({ [SELECTED_EQUIPMENT_KEY]: [...selectedEquipmentIds] });
