@@ -21,7 +21,6 @@ const personalityStyle: Record<GmNpcGenre, PersonalityStyle> = {
 };
 
 const personalities: Record<PersonalityStyle, string[]> = {
-const personalities: Record<PersonalityStyle, string[]> = {
   fantasy: [
     'Reservado y observador; habla poco, pero rara vez pasa algo por alto.',
     'Carismática y sociable; sabe ganarse la confianza de quienes conoce.',
