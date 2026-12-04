@@ -1222,7 +1222,6 @@
               appendSessionLog({ ...data, playerName: sender.role === 'GM' ? data.playerName : (sender.name || data.playerName) }, false);
             } catch (error) { console.error('No se pudo recibir el registro de sesión', error); }
           });
-          });
           OBR.broadcast.onMessage(CONFLICT_ROLL_CHANNEL, async (event) => {
             if (role !== 'GM') return;
             const data = event.data as any;
