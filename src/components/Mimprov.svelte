@@ -991,7 +991,33 @@
   }
 
   async function spendEffort(mode: 'extra-die' | 'reroll') {
-    if (visibleEffortCoins <= 0 || pendingDiceRoll) return false;
+    if (pendingDiceRoll) return false;
+
+    // Volver a pulsar la moneda seleccionada cancela el dado adicional y devuelve la moneda.
+    if (mode === 'extra-die' && effortDiceBonus > 0) {
+      effortDiceBonus = 0;
+      visibleEffortCoins = Math.min(3, visibleEffortCoins + 1);
+      try {
+        if (OBR.isAvailable) {
+          await OBR.broadcast.sendMessage(EFFORT_ADJUST_CHANNEL, {
+            playerId: await OBR.player.getId(), delta: 1, requestedAt: Date.now()
+          }, { destination: 'ALL' });
+        } else {
+          const tracker = playerTracker('local');
+          tracker.effortCoins = Math.min(3, Number(tracker.effortCoins || 0) + 1);
+          saveGmTracker();
+        }
+        appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda cancelado', detail: 'Cancelaste el dado adicional y devolviste la moneda de esfuerzo.', timestamp: Date.now() });
+        dicePlusError = '';
+        return true;
+      } catch (error) {
+        console.error('No se pudo devolver la moneda de esfuerzo', error);
+        dicePlusError = 'No se pudo sincronizar la devolución de la moneda con el narrador.';
+        return false;
+      }
+    }
+
+    if (visibleEffortCoins <= 0) return false;
     if (mode === 'reroll' && (!lastRoll || !lastRoll.retryNotation || !Number.isFinite(lastRoll.retryPool))) return false;
     try {
       await OBR.broadcast.sendMessage(EFFORT_REQUEST_CHANNEL, {
@@ -2212,7 +2238,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 2 puntos de Voluntad (sin superar el máximo). El descanso no recupera monedas de esfuerzo. Con 0 Voluntad, siempre tiras 2d6 y conservas el menor, sin importar ventaja o desventaja.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Gastarla no genera Estados. Se restablecen a 3 al comenzar cada sesión.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll || effortDiceBonus > 0 || forcedLowRoll}>Gastar moneda: +1d6 a la próxima tirada</button>{#if forcedLowRoll}<p class="muted">Abrumado: añadir +1d6 no modifica la tirada. Puedes gastar una moneda para repetir los 2d6, conservando el menor.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Gastarla no genera Estados. Se restablecen a 3 al comenzar cada sesión.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0) || forcedLowRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: añadir +1d6 no modifica la tirada. Puedes gastar una moneda para repetir los 2d6, conservando el menor.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if Number(character.will) <= 0}<section class="card"><h2>Condición: Abrumado</h2><p>Automática por tener 0 Voluntad. Sigues actuando, pero tiras 2d6 y conservas el menor. Desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2320,8 +2346,8 @@
           {#if dicePlusError}<p class="error-message">{dicePlusError}</p>{/if}
           
           <button class="roll-button" disabled={!!pendingDiceRoll} on:click={rollDice}>{pendingDiceRoll ? 'Tirando…' : effortDiceBonus > 0 ? 'Tirar dados con +1d6' : 'Tirar dados con Dice+'}</button>
-          {#if visibleEffortCoins > 0}
-            <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || effortDiceBonus > 0}>Gastar moneda: +1d6 a la próxima tirada</button>
+          {#if visibleEffortCoins > 0 || effortDiceBonus > 0}
+            <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>
             {#if lastRoll}
               <button class="secondary full" on:click={() => spendEffort('reroll')} disabled={!!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>
             {/if}
