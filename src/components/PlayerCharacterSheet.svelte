@@ -1,6 +1,8 @@
 <script lang="ts">
   export let character: any;
   export let states: string[] = [];
+  export let activeStates: string[] = [];
+  export let onToggleState: (name: string) => void = () => {};
   export let conflictActive = false;
   export let effortCoins = 3;
   export let spells: any[] = [];
@@ -201,13 +203,14 @@
 
       <section class="sheet-panel">
         <h2>Estados</h2>
-        {#if states.length}
-          <div class="state-list">
-            {#each states as state}
-              <article class="state"><strong>{state}</strong><small>{stateDetails[state] || 'Condición activa del personaje.'}</small></article>
-            {/each}
-          </div>
-        {:else}<p class="empty-copy">No tienes Estados activos.</p>{/if}
+        <div class="state-list">
+          {#each Object.keys(stateDetails).filter((state) => state !== 'Abrumado') as state}
+            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state)} aria-pressed={activeStates.includes(state)} on:click={() => onToggleState(state)}>
+              <strong>{state}</strong><small>{stateDetails[state]}</small>
+              <span class="state-select-label">{activeStates.includes(state) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
+            </button>
+          {/each}
+        </div>
       </section>
 
       <section class="sheet-panel full">
@@ -420,6 +423,10 @@
   .trait-list, .state-list, .spell-grid { display:grid; gap:.6rem; }
   .trait-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .trait, .state, .spell { padding:.8rem; border:1px solid var(--sheet-line); border-radius:8px; background:var(--sheet-panel-inner); }
+  button.state-toggle { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
+  button.state-toggle.state-active { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
+  button.state-toggle:not(.state-active) { opacity:.55; filter:grayscale(.65); }
+  .state-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
   .spell-heading { display:flex; align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap; }
   .spell-heading h2 { margin-bottom:.4rem; }
   .spell-add-button { border:1px solid var(--sheet-gold); border-radius:7px; padding:.55rem .8rem; background:#373a3e; color:var(--sheet-accent); font-weight:700; cursor:pointer; }
