@@ -1785,12 +1785,33 @@
   function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); }
   async function adjustEffortCoins(delta: number) {
     if (![-1, 1].includes(delta)) return;
-    const next = Math.max(0, Math.min(3, Number(visibleEffortCoins || 0) + delta));
-    if (next === visibleEffortCoins) return;
+
+    // Cualquier ajuste manual reinicia la selección del dado adicional.
+    // Si había una moneda reservada, se devuelve junto con el ajuste solicitado.
+    const hadSelectedEffortDie = effortDiceBonus > 0;
+    const adjustment = delta + (hadSelectedEffortDie ? 1 : 0);
+    const next = Math.max(0, Math.min(3, Number(visibleEffortCoins || 0) + adjustment));
+    if (next === visibleEffortCoins && !hadSelectedEffortDie) return;
+
+    effortDiceBonus = 0;
     visibleEffortCoins = next;
+    if (hadSelectedEffortDie) {
+      appendSessionLog({
+        type: 'effort-cancelled',
+        title: 'Uso de moneda reiniciado',
+        detail: 'El ajuste manual de monedas canceló el dado adicional y devolvió la moneda reservada.',
+        timestamp: Date.now()
+      });
+    }
+
     if (OBR.isAvailable) {
       try {
-        await OBR.broadcast.sendMessage(EFFORT_ADJUST_CHANNEL, { playerId: await OBR.player.getId(), delta, requestedAt: Date.now() }, { destination: 'ALL' });
+        const playerId = await OBR.player.getId();
+        if (adjustment !== 0) {
+          await OBR.broadcast.sendMessage(EFFORT_ADJUST_CHANNEL, {
+            playerId, delta: adjustment, requestedAt: Date.now()
+          }, { destination: 'ALL' });
+        }
       } catch (error) {
         console.error('No se pudieron sincronizar las monedas de esfuerzo', error);
         dicePlusError = 'No se pudo sincronizar el ajuste de monedas de esfuerzo.';
