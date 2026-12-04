@@ -999,12 +999,6 @@
 
   async function spendEffort(mode: 'extra-die' | 'reroll') {
     if (pendingDiceRoll) return false;
-    const effortApproach = mode === 'reroll' ? (lastRoll?.approach || selectedApproach) : selectedApproach;
-    const effortState = effortStateForApproach(effortApproach);
-    if (!effortState || visibleStates.includes(effortState)) {
-      dicePlusError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.';
-      return false;
-    }
 
     // Saldo privado del jugador, persistido en su navegador.
     if (mode === 'extra-die' && effortDiceBonus > 0) {
@@ -1014,6 +1008,13 @@
       appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda cancelado', detail: 'Cancelaste el dado adicional y devolviste la moneda de esfuerzo.', timestamp: Date.now() });
       dicePlusError = '';
       return true;
+    }
+
+    const effortApproach = mode === 'reroll' ? (lastRoll?.approach || selectedApproach) : selectedApproach;
+    const effortState = effortStateForApproach(effortApproach);
+    if (!effortState || visibleStates.includes(effortState)) {
+      dicePlusError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.';
+      return false;
     }
     if (visibleEffortCoins <= 0) return false;
     if (mode === 'reroll' && (!lastRoll || !lastRoll.retryNotation || !Number.isFinite(lastRoll.retryPool))) return false;
