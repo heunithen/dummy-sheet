@@ -2043,6 +2043,8 @@
         onSpendEffort={spendEffort}
         onAdjustWill={(delta) => adjustWill(delta)}
         onAdjustEffort={(delta) => adjustEffortCoins(delta)}
+        onUploadPortrait={uploadCharacterPortrait}
+        onRemovePortrait={removeCharacterPortrait}
         onEdit={() => { activeTab = 'personaje'; editingCharacter = true; }}
       />
       {/if}
