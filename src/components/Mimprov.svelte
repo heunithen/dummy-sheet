@@ -588,6 +588,7 @@
     sheetApproachSelected = false;
     selectedTrait = '';
     rollHelp = false;
+    rollModifier = 'normal';
   }
 
   $: approachTotal = APPROACHES.reduce((sum, name) => sum + (Number(approachDraft[name]) || 0), 0);
