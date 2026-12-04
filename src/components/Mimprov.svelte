@@ -1864,7 +1864,7 @@
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'notas'} on:click={() => { activeTab = 'notas'; }}>Notas</button>
-      <button class:active={activeTab === 'pnj-importantes'} on:click={() => { activeTab = 'pnj-importantes'; }}>PNJ importantes</button>
+      <button class:active={activeTab === 'pnj-importantes'} on:click={() => { activeTab = 'pnj-importantes'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
     </nav>
   {:else if $isGM}
@@ -1872,7 +1872,7 @@
       <button class:active={activeTab === 'gm'} on:click={() => { activeTab = 'gm'; }}>Controles</button>
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
-      <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>PNJ</button>
+      <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
     </nav>
   {/if}
@@ -2228,21 +2228,44 @@
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
       <div class="eyebrow">PERSONAJES DE LA PARTIDA</div>
-      <h1>PNJ importantes</h1>
+      <h1>Personajes importantes</h1>
+      <section class="important-protagonists-section">
+        <h2>Protagonistas</h2>
+        {#if partyMembers.length}
+          <div class="important-protagonists-grid">
+            {#each partyMembers as player (player.id)}
+              {@const protagonist = getPlayerCharacter(player)}
+              <article class="important-protagonist-card">
+                {#if protagonist?.portrait}<img src={protagonist.portrait} alt="Retrato de {protagonist.name || 'personaje'}" />{/if}
+                <div class="important-protagonist-copy">
+                  <h3>{protagonist?.name || player.name || 'Personaje'}</h3>
+                  {#if protagonist?.concept}<p>{protagonist.concept}</p>{/if}
+                  {#if protagonist?.appearance}<p class="important-protagonist-appearance">{protagonist.appearance}</p>{/if}
+                </div>
+              </article>
+            {/each}
+          </div>
+        {:else}
+          <p class="muted">Todavía no hay protagonistas con personajes creados en la sala.</p>
+        {/if}
+      </section>
+      <section class="important-others-section">
+        <h2>Otros personajes</h2>
       {#if sharedGmNpcs.length}
         <div class="gm-npc-list">
           {#each sharedGmNpcs as entry (entry.index)}
             <article class="gm-npc-card">
               <div class="gm-npc-heading">
-                <div><small>PNJ importante</small><h3>{entry.npc.name}</h3></div>
+                <div><small>Otro personaje</small><h3>{entry.npc.name}</h3></div>
               </div>
               <div class="gm-npc-details"><section><h4>Aspecto</h4><p>{entry.npc.appearance}</p></section><section><h4>Carácter</h4><p>{entry.npc.personality}</p></section></div>
             </article>
           {/each}
         </div>
       {:else}
-        <section class="card"><p class="muted">El narrador todavía no ha compartido ningún PNJ importante.</p></section>
+        <section class="card"><p class="muted">El narrador todavía no ha compartido otros personajes.</p></section>
       {/if}
+      </section>
     </main>
   {:else if !$isGM && activeTab === 'notas'}
     <main class="content notes-content">
@@ -2258,8 +2281,30 @@
   {:else if $isGM && activeTab === 'pnj'}
     <main class="content gm-content">
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
-      <h1>Personajes no jugadores</h1>
-      <p class="muted">Los PNJ se generan según la ambientación definida en Controles. Elige el sexo de cada PNJ para generar nombres y aspecto acordes. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
+      <h1>Personajes importantes</h1>
+      <section class="important-protagonists-section">
+        <h2>Protagonistas</h2>
+        {#if partyMembers.length}
+          <div class="important-protagonists-grid">
+            {#each partyMembers as player (player.id)}
+              {@const protagonist = getPlayerCharacter(player)}
+              <article class="important-protagonist-card">
+                {#if protagonist?.portrait}<img src={protagonist.portrait} alt="Retrato de {protagonist.name || 'personaje'}" />{/if}
+                <div class="important-protagonist-copy">
+                  <h3>{protagonist?.name || player.name || 'Personaje'}</h3>
+                  {#if protagonist?.concept}<p>{protagonist.concept}</p>{/if}
+                  {#if protagonist?.appearance}<p class="important-protagonist-appearance">{protagonist.appearance}</p>{/if}
+                </div>
+              </article>
+            {/each}
+          </div>
+        {:else}
+          <p class="muted">Todavía no hay protagonistas con personajes creados en la sala.</p>
+        {/if}
+      </section>
+      <section class="important-others-section">
+        <h2>Otros personajes</h2>
+        <p class="muted">Los personajes de esta sección son administrados por el narrador. Elige el sexo de cada uno para generar nombres y aspecto acordes. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
       <section class="card gm-npc-section">
         <div class="gm-npc-list">
           {#each gmNpcCharacters as npc, index (index)}
@@ -2289,6 +2334,7 @@
             </article>
           {/each}
         </div>
+      </section>
       </section>
       <section class="card gm-npc-notes">
         <h3>Notas del narrador</h3>
@@ -2695,6 +2741,16 @@
   .gm-conflict-participant input { width:1.1rem; height:1.1rem; margin:0; accent-color:#c19a54; }
   .gm-player-footer .danger-button { margin-left:auto; }
 
+  .important-protagonists-section, .important-others-section { margin:1.2rem 0 1.5rem; }
+  .important-protagonists-section > h2, .important-others-section > h2 { margin:0 0 .8rem; color:#f2d9a4; }
+  .important-protagonists-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+  .important-protagonist-card { display:flex; align-items:flex-start; gap:.8rem; min-width:0; padding:.85rem; border:1px solid #484b50; border-radius:9px; background:linear-gradient(145deg,#292b2e,#202225); }
+  .important-protagonist-card img { flex:0 0 88px; width:88px; height:88px; object-fit:cover; border:1px solid #806638; border-radius:7px; }
+  .important-protagonist-copy { min-width:0; }
+  .important-protagonist-copy h3 { margin:0 0 .4rem; color:#f2d9a4; overflow-wrap:anywhere; }
+  .important-protagonist-copy p { margin:.25rem 0; color:#ddd; line-height:1.5; }
+  .important-protagonist-copy .important-protagonist-appearance { color:#aaa; font-size:.85rem; }
+  @media(max-width:600px) { .important-protagonists-grid { grid-template-columns:1fr; } }
   .gm-npc-list { display:grid; gap:.7rem; }
   .gm-npc-card { padding:1rem; border:1px solid #484b50; border-radius:9px; background:linear-gradient(145deg,#292b2e,#202225); box-shadow:0 3px 10px #0003; }
   .gm-npc-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
