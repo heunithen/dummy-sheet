@@ -15,6 +15,7 @@
   const OVEREXERTION_KEY = 'com.heunithen.dummysheet-mimprov/player-overexertion';
   const CONFLICT_KEY = 'com.heunithen.dummysheet-mimprov/conflict';
   const EFFORT_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/spend-effort';
+  const EFFORT_ADJUST_CHANNEL = 'com.heunithen.dummysheet-mimprov/adjust-effort';
   const REST_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/rest';
   const WILL_ADJUST_CHANNEL = 'com.heunithen.dummysheet-mimprov/will-adjust';
   const RESOURCE_UPDATE_CHANNEL = 'com.heunithen.dummysheet-mimprov/resource-update';
@@ -1229,6 +1230,21 @@
               appendSessionLog({ ...data, playerName: sender.role === 'GM' ? data.playerName : (sender.name || data.playerName) }, false);
             } catch (error) { console.error('No se pudo recibir el registro de sesión', error); }
           });
+          OBR.broadcast.onMessage(EFFORT_ADJUST_CHANNEL, async (event) => {
+            if (role !== 'GM') return;
+            const data = event.data as any;
+            if (!data?.playerId || ![-1, 1].includes(data.delta)) return;
+            try {
+              const party = await OBR.party.getPlayers();
+              const sender = party.find((p: any) => p.connectionId === event.connectionId);
+              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
+              const tracker = playerTracker(sender.id);
+              tracker.effortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins || 0) + data.delta));
+              saveGmTracker();
+            } catch (error) {
+              console.error('No se pudieron ajustar las monedas de esfuerzo', error);
+            }
+          });
           OBR.broadcast.onMessage(EFFORT_REQUEST_CHANNEL, async (event) => {
             if (role !== 'GM') return;
             const data = event.data as any;
@@ -1741,6 +1757,24 @@
     updateCharacter(); editingCharacter = false;
   }
   function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); }
+  async function adjustEffortCoins(delta: number) {
+    if (![-1, 1].includes(delta)) return;
+    const next = Math.max(0, Math.min(3, Number(visibleEffortCoins || 0) + delta));
+    if (next === visibleEffortCoins) return;
+    visibleEffortCoins = next;
+    if (OBR.isAvailable) {
+      try {
+        await OBR.broadcast.sendMessage(EFFORT_ADJUST_CHANNEL, { playerId: await OBR.player.getId(), delta, requestedAt: Date.now() }, { destination: 'ALL' });
+      } catch (error) {
+        console.error('No se pudieron sincronizar las monedas de esfuerzo', error);
+        dicePlusError = 'No se pudo sincronizar el ajuste de monedas de esfuerzo.';
+      }
+    } else {
+      const tracker = playerTracker('local');
+      tracker.effortCoins = next;
+      saveGmTracker();
+    }
+  }
   async function restCharacter() {
     if (!confirm('¿El Narrador ha confirmado que hubo un descanso suficiente o atención médica adecuada?')) return;
     try {
@@ -2227,6 +2261,7 @@
         onRoll={rollDice}
         onSpendEffort={spendEffort}
         onAdjustWill={(delta) => adjustWill(delta)}
+        onAdjustEffort={(delta) => adjustEffortCoins(delta)}
         onEdit={() => { activeTab = 'personaje'; editingCharacter = true; }}
       />
       {/if}
