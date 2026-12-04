@@ -1259,7 +1259,7 @@
           OBR.broadcast.onMessage(EFFORT_ADJUST_CHANNEL, async (event) => {
             if (role !== 'GM') return;
             const data = event.data as any;
-            if (!data?.playerId || ![-1, 1].includes(data.delta)) return;
+            if (!data?.playerId || !Number.isInteger(data.delta) || data.delta < -1 || data.delta > 2) return;
             try {
               const party = await OBR.party.getPlayers();
               const sender = party.find((p: any) => p.connectionId === event.connectionId);
