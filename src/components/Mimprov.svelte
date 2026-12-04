@@ -2158,7 +2158,22 @@
     <main class="content gm-content">
       {#if activeTab === 'gm'}
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div><h1>Controles</h1>
-      <p class="muted">Controla el peligro, la Resistencia y las tiradas de riesgo. La duración y los recursos se administran manualmente.</p>
+      <p class="muted">Configura la ambientación y el sexo de los PNJ, y controla el peligro, la Resistencia y las tiradas de riesgo.</p>
+      <section class="card gm-npc-settings">
+        <h2>Generación de PNJ</h2>
+        <label for="gm-npc-genre">Ambientación</label>
+        <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre}>
+          {#each GM_NPC_GENRES as genre}
+            <option value={genre.id}>{genre.label}</option>
+          {/each}
+        </select>
+        <label for="gm-npc-gender">Sexo de los PNJ</label>
+        <select id="gm-npc-gender" bind:value={selectedGmNpcGender} on:change={changeGmNpcGender}>
+          <option value="masculine">Hombres</option>
+          <option value="feminine">Mujeres</option>
+        </select>
+        <p class="muted">Al cambiar cualquiera de estas opciones, se generan cinco PNJ nuevos con la configuración seleccionada.</p>
+      </section>
       <section class="gm-conflict-section">
         <h2>Gestión de conflictos</h2>
         <section class="card gm-conflict-card">
@@ -2240,19 +2255,8 @@
     <main class="content gm-content">
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
       <h1>Personajes no jugadores</h1>
-      <p class="muted">Elige una ambientación para generar cinco personajes no jugadores. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
+      <p class="muted">Los PNJ se generan según la ambientación y el sexo definidos en Controles. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
       <section class="card gm-npc-section">
-        <label for="gm-npc-genre">Ambientación</label>
-        <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre}>
-          {#each GM_NPC_GENRES as genre}
-            <option value={genre.id}>{genre.label}</option>
-          {/each}
-        </select>
-        <label for="gm-npc-gender">Sexo de los PNJ</label>
-        <select id="gm-npc-gender" bind:value={selectedGmNpcGender} on:change={changeGmNpcGender}>
-          <option value="masculine">Hombres</option>
-          <option value="feminine">Mujeres</option>
-        </select>
         <div class="gm-npc-list">
           {#each gmNpcCharacters as npc, index (index)}
             <article class="gm-npc-card">
