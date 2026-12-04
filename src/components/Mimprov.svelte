@@ -2339,7 +2339,7 @@
           <li><strong>Rasgos:</strong> conserva los 2 Rasgos fijos y escoge otros 2. Cada Rasgo aporta +1 dado cuando resulta directamente relevante. «Iniciado en lo arcano» es opcional. También puedes elegir «Personalizado», escribir un nombre y una descripción, y acordar su alcance con el Narrador.</li>
           <li><strong>Equipo:</strong> cada Rasgo proporciona tres espacios de objetos asociados. Debes completar al menos 12 objetos para terminar la creación.</li>
           <li><strong>Voluntad:</strong> comienzas con 4 puntos y tu máximo inicial también es 4.</li>
-          <li><strong>Monedas de esfuerzo:</strong> comienzas con 3 monedas. El arquetipo y el concepto forman juntos la identidad del personaje: puedes gastar una moneda cuando la acción esté relacionada con el arquetipo o con el concepto. Puedes añadir 1d6 a una tirada o volver a lanzar todos sus dados. Al gastar una moneda, adquieres el Estado asociado al Enfoque utilizado en esa tirada, siempre que todavía no tengas ese Estado. Si ya lo tienes, no se aplica otro; gastar otra moneda para repetir la tirada tampoco genera un segundo Estado. El saldo se administra desde tu ficha.</li>
+          <li><strong>Monedas de esfuerzo:</strong> comienzas con 3 monedas. El arquetipo y el concepto forman juntos la identidad del personaje: puedes gastar una moneda cuando la acción esté relacionada con el arquetipo o con el concepto. Puedes añadir 1d6 a una tirada o volver a lanzar todos sus dados. No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga asociado un Estado que afecte al personaje. Si gastas una moneda en una tirada válida, adquieres el Estado asociado al Enfoque utilizado. Si ya tienes ese Estado, no puedes gastar la moneda; tampoco puedes gastar otra moneda para repetir una tirada que ya haya generado ese Estado. El saldo se administra desde tu ficha.</li>
         </ul>
       </section>
 
@@ -2355,7 +2355,7 @@
           <li><strong>Ventaja:</strong> añade 1 dado a la reserva.</li>
           <li><strong>Desventaja:</strong> resta 1 dado a la reserva. Ventaja y Desventaja se cancelan entre sí.</li>
           <li><strong>Equipo:</strong> no concede dados por sí mismo; puede ser necesario para usar un Rasgo o justificar Ventaja.</li>
-          <li><strong>Monedas de esfuerzo:</strong> permiten añadir 1d6 o repetir la tirada ignorando penalizaciones de Estados y Desventaja. Al gastar una moneda, adquieres el Estado asociado al Enfoque utilizado, si aún no lo tienes. Si ya tienes ese Estado, no recibes otro; gastar una moneda adicional para repetir tampoco aplica un segundo Estado.</li>
+          <li><strong>Monedas de esfuerzo:</strong> permiten añadir 1d6 o repetir la tirada ignorando penalizaciones de Estados y Desventaja. No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al gastar una moneda en una tirada válida, adquieres el Estado asociado al Enfoque utilizado. Por tanto, tampoco puedes gastar otra moneda para repetir esa tirada después de haber adquirido el Estado.</li>
           <li><strong>Reserva de 0 o menos:</strong> tira 2d6 y conserva el resultado menor.</li>
         </ul>
         <p>En una tirada normal se conserva el dado más alto. Con desventaja también se conserva el más alto de los dados que se tiren.</p>
@@ -2399,7 +2399,7 @@
           <li>El jugador señala brevemente cómo la acción se relaciona con su Arquetipo o Concepto; el Narrador decide si es pertinente para la ficción. No hace falta una justificación extensa.</li>
           <li>Antes de una tirada, puedes gastar una moneda para añadir 1d6 a la reserva. Si estás Abrumado, esta opción no modifica la tirada: debes respetar los 2d6 y conservar el menor.</li>
           <li>Después de una tirada, puedes gastar una moneda para repetir todos los dados ignorando las penalizaciones de Estados y Desventaja. Debes aceptar el nuevo resultado. Si estás Abrumado, repites 2d6 y conservas el menor.</li>
-          <li>Al gastar una moneda, adquieres el Estado asociado al Enfoque utilizado en la tirada: Mermado (Instinto), Debilitado (Tenacidad), Ansioso (Disciplina) o Confundido (Ingenio). Si ya tienes ese Estado, no se aplica otro. Gastar una moneda adicional para repetir la tirada no genera un segundo Estado.</li>
+          <li>No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al gastar una moneda en una tirada válida, adquieres el Estado correspondiente al Enfoque utilizado: Mermado (Instinto), Debilitado (Tenacidad), Ansioso (Disciplina) o Confundido (Ingenio). Una vez adquirido, no puedes gastar otra moneda para repetir esa misma tirada.</li>
           <li>El descanso no recupera monedas de esfuerzo.</li>
         </ul>
       </section>
