@@ -1,4 +1,5 @@
 import type { GmNpcGenre } from './gm-npc-name-library';
+export type { GmNpcGenre } from './gm-npc-name-library';
 
 export const GM_NPC_GENRES: { id: GmNpcGenre; label: string }[] = [
   { id: 'fantasy', label: 'Medieval fantástico' },
