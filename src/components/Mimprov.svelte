@@ -30,6 +30,7 @@
   const PLAYER_MAGIC_KEY = 'com.heunithen.dummysheet-mimprov/player-magic';
   const LINES_VEILS_KEY = 'com.heunithen.dummysheet-mimprov/lines-veils';
   const LINES_VEILS_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/lines-veils-update';
+  const EFFORT_STATE_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/effort-state-request';
   const PLAYER_NOTES_KEY = 'com.heunithen.dummysheet-mimprov/player-notes';
   const SHARED_GM_NPCS_KEY = 'com.heunithen.dummysheet-mimprov/shared-important-npcs';
   const STATES = [
@@ -982,8 +983,28 @@
     effortDiceBonus = 0;
   }
 
+  function effortStateForApproach(approach: string) {
+    return STATES.find((state) => state.enfoque === approach)?.name || '';
+  }
+
+  function applyEffortState(approach: string) {
+    const stateName = effortStateForApproach(approach);
+    if (!stateName || visibleStates.includes(stateName)) return false;
+    visibleStates = [...visibleStates, stateName];
+    appendSessionLog({ type: 'effort-state', title: 'Estado adquirido', detail: `Al repetir todos los dados con una moneda de esfuerzo adquiriste «${stateName}».`, timestamp: Date.now() });
+    OBR.broadcast.sendMessage(EFFORT_STATE_REQUEST_CHANNEL, { playerId: $currentPlayerId, approach, stateName }, { destination: 'ALL' })
+      .catch((error) => console.error('No se pudo comunicar el Estado adquirido al narrador', error));
+    return true;
+  }
+
   async function spendEffort(mode: 'extra-die' | 'reroll') {
     if (pendingDiceRoll) return false;
+    const effortApproach = mode === 'reroll' ? (lastRoll?.approach || selectedApproach) : selectedApproach;
+    const effortState = effortStateForApproach(effortApproach);
+    if (!effortState || visibleStates.includes(effortState)) {
+      dicePlusError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.';
+      return false;
+    }
 
     // Saldo privado del jugador, persistido en su navegador.
     if (mode === 'extra-die' && effortDiceBonus > 0) {
@@ -1000,7 +1021,11 @@
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: mode === 'reroll' ? 'Gastaste 1 moneda para repetir la tirada.' : 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
     if (mode === 'extra-die') { effortDiceBonus = 1; dicePlusError = ''; }
-    else if (lastRoll) { dicePlusError = ''; await sendDiceRoll(lastRoll.retryNotation!, lastRoll.retryPool!, lastRoll.approach || selectedApproach, true, lastRoll.retryNotation!, lastRoll.retryPool!); }
+    else if (lastRoll) {
+      dicePlusError = '';
+      await sendDiceRoll(lastRoll.retryNotation!, lastRoll.retryPool!, lastRoll.approach || selectedApproach, true, lastRoll.retryNotation!, lastRoll.retryPool!);
+      if (pendingDiceRoll) applyEffortState(lastRoll.approach || selectedApproach);
+    }
     return true;
   }
 
@@ -1198,6 +1223,25 @@
               if (update?.playerId === $currentPlayerId && ['normal', 'advantage', 'disadvantage'].includes(update.modifier)) rollModifier = update.modifier;
             });
           }
+          OBR.broadcast.onMessage(EFFORT_STATE_REQUEST_CHANNEL, async (event) => {
+            if (role !== 'GM') return;
+            const data = event.data as any;
+            const expectedState = STATES.find((state) => state.enfoque === data?.approach)?.name;
+            if (!data?.playerId || !expectedState || data.stateName !== expectedState) return;
+            try {
+              const party = await OBR.party.getPlayers();
+              const sender = party.find((player: any) => player.connectionId === event.connectionId);
+              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
+              const tracker = playerTracker(sender.id);
+              if (tracker.states.includes(expectedState)) return;
+              tracker.states = [...tracker.states, expectedState];
+              const playerName = getPlayerCharacter(sender)?.name || sender.name || 'Jugador';
+              appendSessionLog({ playerId: sender.id, playerName, type: 'gm-state', title: 'Estado adquirido', detail: `El jugador adquirió «${expectedState}» al repetir todos los dados con una moneda de esfuerzo.` });
+              await saveGmTracker();
+            } catch (error) {
+              console.error('No se pudo registrar el Estado adquirido por una moneda de esfuerzo', error);
+            }
+          });
           OBR.broadcast.onMessage(SESSION_LOG_CHANNEL, async (event) => {
             const data = event.data as any;
             if (!data?.id || !data?.playerId) return;
@@ -2008,7 +2052,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 2 puntos de Voluntad (sin superar el máximo). El descanso no recupera monedas de esfuerzo. Con 0 Voluntad, siempre tiras 2d6 y conservas el menor, sin importar ventaja o desventaja.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Gastarla no genera Estados. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0) || forcedLowRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: añadir +1d6 no modifica la tirada. Puedes gastar una moneda para repetir los 2d6, conservando el menor.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada sin adquirir un Estado, o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Al repetir todos los dados, adquieres el Estado asociado al Enfoque utilizado. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0) || forcedLowRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: añadir +1d6 no modifica la tirada. Puedes gastar una moneda para repetir los 2d6, conservando el menor.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if Number(character.will) <= 0}<section class="card"><h2>Condición: Abrumado</h2><p>Automática por tener 0 Voluntad. Sigues actuando, pero tiras 2d6 y conservas el menor. Desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2429,7 +2473,7 @@
           <li><strong>Ventaja:</strong> añade 1 dado a la reserva.</li>
           <li><strong>Desventaja:</strong> resta 1 dado a la reserva. Ventaja y Desventaja se cancelan entre sí.</li>
           <li><strong>Equipo:</strong> no concede dados por sí mismo; puede ser necesario para usar un Rasgo o justificar Ventaja.</li>
-          <li><strong>Monedas de esfuerzo:</strong> permiten añadir 1d6 o repetir la tirada ignorando penalizaciones de Estados y Desventaja. No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al gastar una moneda en una tirada válida, adquieres el Estado asociado al Enfoque utilizado. Una vez que la moneda te haya aplicado ese Estado, no puedes gastar otra moneda en esa misma tirada, ni para añadir otro dado ni para repetirla.</li>
+          <li><strong>Monedas de esfuerzo:</strong> permiten añadir 1d6 sin adquirir un Estado, o repetir la tirada ignorando penalizaciones de Estados y Desventaja. Solo al repetir todos los dados adquieres el Estado asociado al Enfoque utilizado. No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Después de adquirir el Estado al repetir, no puedes gastar otra moneda en esa misma tirada.</li>
           <li><strong>Reserva de 0 o menos:</strong> tira 2d6 y conserva el resultado menor.</li>
         </ul>
         <p>En una tirada normal se conserva el dado más alto. Con desventaja también se conserva el más alto de los dados que se tiren.</p>
@@ -2473,7 +2517,7 @@
           <li>El jugador señala brevemente cómo la acción se relaciona con su Arquetipo o Concepto; el Narrador decide si es pertinente para la ficción. No hace falta una justificación extensa.</li>
           <li>Antes de una tirada, puedes gastar una moneda para añadir 1d6 a la reserva. Si estás Abrumado, esta opción no modifica la tirada: debes respetar los 2d6 y conservar el menor.</li>
           <li>Después de una tirada, puedes gastar una moneda para repetir todos los dados ignorando las penalizaciones de Estados y Desventaja. Debes aceptar el nuevo resultado. Si estás Abrumado, repites 2d6 y conservas el menor.</li>
-          <li>No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al gastar una moneda en una tirada válida, adquieres el Estado correspondiente al Enfoque utilizado: Mermado (Instinto), Debilitado (Tenacidad), Ansioso (Disciplina) o Confundido (Ingenio). Una vez que la moneda te haya aplicado ese Estado, no puedes gastar otra moneda en esa misma tirada, ni para añadir otro dado ni para repetirla.</li>
+          <li>No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al repetir todos los dados con una moneda en una tirada válida, adquieres el Estado correspondiente al Enfoque utilizado: Mermado (Instinto), Debilitado (Tenacidad), Ansioso (Disciplina) o Confundido (Ingenio). Añadir 1d6 no concede un Estado. Después de adquirir el Estado al repetir, no puedes gastar otra moneda en esa misma tirada.</li>
           <li>El descanso no recupera monedas de esfuerzo.</li>
         </ul>
       </section>
