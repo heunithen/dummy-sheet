@@ -1712,17 +1712,6 @@
     if (!confirm('¿Confirmas que hubo un descanso suficiente o atención médica adecuada?')) return;
     adjustWill(2);
   }
-      adjustWill(2);
-      if (!OBR.isAvailable) {
-        const tracker = playerTracker('local');
-        tracker.overexertionUsed = 0;
-        saveGmTracker();
-      }
-    } catch (error) {
-      console.error('No se pudo realizar el descanso', error);
-      dicePlusError = 'No se pudo registrar el descanso. Inténtalo de nuevo.';
-    }
-  }
   function toggleState(id: string, stateName: string) {
     const t = playerTracker(id);
     const player = partyMembers.find((member) => member.id === id);
