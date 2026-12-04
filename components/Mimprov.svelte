@@ -2165,27 +2165,9 @@
     <main class="content gm-content">
       {#if activeTab === 'gm'}
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div><h1>Controles</h1>
-      <p class="muted">Administra la sesión, la ambientación y los valores de los personajes de la sala.</p>
-      <section class="gm-session-section">
-        <h2>1. Administración de sesión</h2>
-        <div class="gm-session-grid">
-          <section class="card gm-session-card">
-            <h3>Estado de la sesión</h3>
-            <p class="muted">{sessionStarted ? 'Sesión iniciada. Los jugadores pueden crear sus personajes y utilizar la ficha.' : 'Inicia una sesión para permitir que los jugadores creen sus personajes y utilicen la ficha.'}</p>
-            <button on:click={startNewSession}>Iniciar nueva sesión</button>
-          </section>
-          <section class="card gm-session-card">
-            <h3>Ambientación de partida</h3>
-            <p class="muted">Adapta los nombres de Rasgos, conocimientos y objetos de equipo de todos los personajes de la sala. No modifica sus Enfoques, capacidades, reglas ni objetos personalizados.</p>
-            <label for="mimprov-genre">Género o ambientación</label>
-            <select id="mimprov-genre" value={selectedGenre} on:change={(event) => changeGenre(event.currentTarget.value)}>{#each GENRES as genre}<option value={genre.id}>{genre.label}</option>{/each}</select>
-            <small class="muted">El cambio se aplica inmediatamente a las hojas de todos los jugadores conectados.</small>
-          </section>
-        </div>
-      </section>
-
+      <p class="muted">Administra los conflictos y sus participantes durante la sesión.</p>
       <section class="gm-conflict-section">
-        <h2>2. Gestión de conflictos</h2>
+        <h2>Gestión de conflictos</h2>
         <section class="card gm-conflict-card">
           <div class="gm-conflict-top">
             <div class="gm-conflict-danger">
@@ -2225,90 +2207,6 @@
         </section>
       </section>
 
-      <section class="card gm-characters-section">
-        <h2>3. Personajes de la sala</h2>
-        {#if partyMembers.length === 0}
-          <p>No hay personajes creados en la sala.</p>
-        {:else}
-          <div class="gm-character-list" aria-label="Hojas de personajes">
-          {#each partyMembers as player}
-            <details class="gm-player">
-              <summary class="gm-player-head">
-                <div class="gm-player-identity">
-                  {#if getPlayerCharacter(player)?.portrait}<img class="gm-player-portrait" src={getPlayerCharacter(player)?.portrait} alt="Retrato de {getPlayerCharacter(player)?.name || player.name}">{/if}
-                  <div><h3>{getPlayerCharacter(player)?.name || player.name}</h3><small>{getPlayerCharacter(player)?.created ? getPlayerCharacter(player)?.concept : 'Ficha MIMPROV aún no creada'}</small></div>
-                </div>
-              </summary>
-
-              {#if getPlayerCharacter(player)?.created}
-                <section class="gm-character-information">
-                  <h4>Información del personaje</h4>
-                  <div class="gm-stats">
-                    <span>Enfoques: <b>{APPROACHES.map(a => a + ' ' + (getPlayerCharacter(player)?.approaches?.[a] ?? 0)).join(' · ')}</b></span>
-                    <span>Rasgos: <b>{(getPlayerCharacter(player)?.traits || []).map((trait) => traitLabel(trait, selectedGenre)).join(', ')}</b></span>
-                    <span>Equipo: <b>{(getPlayerCharacter(player)?.inventory || []).map((item) => equipmentDisplayName(item, selectedGenre)).join(' · ') || 'Sin equipo'}</b></span>
-                  </div>
-                </section>
-              {:else}
-                <p class="muted">El jugador todavía no ha creado su ficha.</p>
-              {/if}
-
-              <div class="gm-character-columns">
-                <section class="gm-character-column gm-resources-column">
-                  <h4>Recursos</h4>
-                  {#if getPlayerCharacter(player)?.created}
-                    <div class="gm-resource-control">
-                      <span>Voluntad <b>{getPlayerCharacter(player)?.will} / {getPlayerCharacter(player)?.maxWill}</b></span>
-                      <div class="stepper">
-                        <button aria-label="Quitar Voluntad" on:click={() => adjustPlayerWill(player.id, -1)} disabled={(Number(getPlayerCharacter(player)?.will) || 0) <= 0}>−</button>
-                        <b>{getPlayerCharacter(player)?.will}</b>
-                        <button aria-label="Añadir Voluntad" on:click={() => adjustPlayerWill(player.id, 1)} disabled={(Number(getPlayerCharacter(player)?.will) || 0) >= (Number(getPlayerCharacter(player)?.maxWill) || 4)}>+</button>
-                      </div>
-                    </div>
-                  {/if}
-                  <div class="gm-resource-control">
-                    <span>Monedas de esfuerzo <b>{playerTracker(player.id).effortCoins} / 3</b></span>
-                    <div class="stepper">
-                      <button aria-label="Quitar moneda de esfuerzo" on:click={() => adjustEffortCoins(player.id, -1)} disabled={playerTracker(player.id).effortCoins <= 0}>−</button>
-                      <b>{playerTracker(player.id).effortCoins}</b>
-                      <button aria-label="Añadir moneda de esfuerzo" on:click={() => adjustEffortCoins(player.id, 1)} disabled={playerTracker(player.id).effortCoins >= 3}>+</button>
-                    </div>
-                  </div>
-                  <small class="muted">Las monedas permiten añadir 1d6 o repetir todos los dados ignorando Estados o Desventajas que resten dados. Gastarlas no genera Estados y el descanso no las recupera.</small>
-                </section>
-
-                <section class="gm-character-column gm-states-column">
-                  <h4>Estados actuales</h4>
-                  <div class="state-grid">
-                    {#each STATES as state}
-                      <label class="check-row"><input type="checkbox" checked={playerTracker(player.id).states.includes(state.name)} on:change={() => toggleState(player.id, state.name)}><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>
-                    {/each}
-                  </div>
-                </section>
-
-                <section class="gm-character-column gm-modifiers-column">
-                  <h4>Modificadores de tirada</h4>
-                  {#if getPlayerCharacter(player)?.created}
-                    <label class="roll-modifier-toggle advantage-toggle"><input type="checkbox" checked={playerTracker(player.id).rollModifier === 'advantage'} on:change={(event) => setPlayerRollModifier(player.id, event.currentTarget.checked ? 'advantage' : 'normal')}><span>Ventaja</span></label>
-                    <label class="roll-modifier-toggle disadvantage-toggle"><input type="checkbox" checked={playerTracker(player.id).rollModifier === 'disadvantage'} on:change={(event) => setPlayerRollModifier(player.id, event.currentTarget.checked ? 'disadvantage' : 'normal')}><span>Desventaja</span></label>
-                    <small class="muted">Si ninguna opción está marcada, la tirada es normal.</small>
-                  {:else}
-                    <p class="muted">Disponible cuando el jugador cree su ficha.</p>
-                  {/if}
-                </section>
-              </div>
-
-              {#if getPlayerCharacter(player)?.created}
-                <footer class="gm-player-footer">
-                  <button class="danger-button" on:click={() => deletePlayerCharacter(player)}>Borrar personaje</button>
-                </footer>
-              {/if}
-            </details>
-          {/each}
-          </div>
-        {/if}
-      </section>
-      <p class="sync-note">El seguimiento de personajes se guarda localmente en este dispositivo y sala.</p>
       {/if}
     </main>
   {:else if !$isGM && activeTab === 'magia'}
