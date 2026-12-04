@@ -551,7 +551,9 @@
   let effortCoinsStorageKey = 'mimprov-effort-coins-v1-local-local';
   let visibleStates: string[] = [];
   let activeStates: string[] = [];
+  let selectedEquipmentIds: number[] = [];
   const ACTIVE_STATES_KEY = 'com.heunithen.dummysheet-mimprov/active-states';
+  const SELECTED_EQUIPMENT_KEY = 'com.heunithen.dummysheet-mimprov/selected-equipment';
   let visibleEffortCoins = 3;
   let visibleConflictActive = false;
   let effortDiceBonus = 0;
@@ -885,6 +887,8 @@
   $: selectedMagicSpellBonus = selectedMagicSpell?.magnitude === 'moderate' ? 1 : selectedMagicSpell?.magnitude === 'extraordinary' ? 2 : 0;
   $: selectedApproachScore = Number(character.approaches?.[selectedApproach] || 0);
   $: selectedTraitBonus = selectedTrait && character.traits.includes(selectedTrait) ? 1 : 0;
+  $: selectedEquipmentIds = selectedEquipmentIds.filter((id) => character.inventory?.some((item: Item) => Number(item.id) === id));
+  $: selectedEquipmentBonus = selectedEquipmentIds.length;
   $: selectedState = activeStates.find((stateName) => {
     const state = STATES.find((item) => item.name === stateName);
     return !!state && (state.enfoque === selectedApproach || state.enfoque === 'Todos');
@@ -902,7 +906,7 @@
     return items.length === 3 && items.every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   }) && character.inventory.filter(item => item.trait === 'Personal').every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
-  $: baseDicePool = selectedApproachScore + selectedTraitBonus + helpDiceBonus - selectedStatePenalty;
+  $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: dicePool = baseDicePool + effortDiceBonus + (rollModifier === 'advantage' ? 1 : rollModifier === 'disadvantage' ? -1 : 0);
   $: forcedLowRoll = Number(character.will) <= 0;
   $: diceNotation = forcedLowRoll || dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
@@ -979,7 +983,7 @@
       return;
     }
     // La moneda de esfuerzo repite ignorando penalizaciones por Estados y Desventaja; conserva Ventaja si estaba activa.
-    const retryPool = selectedApproachScore + selectedTraitBonus + helpDiceBonus + effortDiceBonus + (rollModifier === 'advantage' ? 1 : 0);
+    const retryPool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus + effortDiceBonus + (rollModifier === 'advantage' ? 1 : 0);
     const retryNotation = forcedLowRoll ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool, selectedMagicSpell ? spellCost : 0, selectedMagicSpell?.name || 'el conjuro');
     effortDiceBonus = 0;
@@ -1193,6 +1197,9 @@
             const savedActiveStates = (await OBR.player.getMetadata())?.[ACTIVE_STATES_KEY]
               ?? JSON.parse(localStorage.getItem(`${ACTIVE_STATES_KEY}-${$currentPlayerId}`) || '[]');
             activeStates = Array.isArray(savedActiveStates) ? savedActiveStates.filter((name: string) => STATES.some((state) => state.name === name)) : [];
+            const savedEquipment = (await OBR.player.getMetadata())?.[SELECTED_EQUIPMENT_KEY]
+              ?? JSON.parse(localStorage.getItem(`${SELECTED_EQUIPMENT_KEY}-${$currentPlayerId}`) || '[]');
+            selectedEquipmentIds = Array.isArray(savedEquipment) ? savedEquipment.map(Number).filter((id: number) => character.inventory.some((item: Item) => Number(item.id) === id)) : [];
              playerMagicRecord = { spells: (savedMagic.spells || []).filter((spell: any) => MAGIC_CATALOG.some((catalog) => catalog.id === spell.id || catalog.name === spell.name)) };
             const syncStates = (metadata: any) => {
               const allStates = metadata?.[STATE_KEY] || {};
@@ -2092,6 +2099,18 @@
             console.error('No se pudo guardar la activación de Estados', error);
           }
         }}
+        {selectedEquipmentIds}
+        onToggleEquipment={async (itemId) => {
+          selectedEquipmentIds = selectedEquipmentIds.includes(itemId)
+            ? selectedEquipmentIds.filter((id) => id !== itemId)
+            : [...selectedEquipmentIds, itemId];
+          localStorage.setItem(`${SELECTED_EQUIPMENT_KEY}-${$currentPlayerId}`, JSON.stringify(selectedEquipmentIds));
+          try {
+            if (OBR.isAvailable) await OBR.player.setMetadata({ [SELECTED_EQUIPMENT_KEY]: [...selectedEquipmentIds] });
+          } catch (error) {
+            console.error('No se pudo guardar la selección de objetos', error);
+          }
+        }}
         conflictActive={visibleConflictActive}
         effortCoins={visibleEffortCoins}
         spells={playerMagicRecord?.spells || []}
@@ -2482,10 +2501,11 @@
       <section class="card">
         <h2>2. Resolución de acciones</h2>
         <p>Cuando una acción tiene un resultado incierto y relevante, el narrador pide una tirada. La reserva se calcula así:</p>
-        <div class="rules-formula">Reserva base = Enfoque + Rasgo aplicable + Ayuda</div>
+        <div class="rules-formula">Reserva base = Enfoque + Rasgo aplicable + Objetos aplicables + Ayuda</div>
         <ul>
           <li><strong>Enfoque:</strong> aporta tantos dados como puntos tengas en el Enfoque elegido.</li>
           <li><strong>Rasgo:</strong> añade 1 dado si el Rasgo es pertinente para la acción. Solo se aplica un Rasgo por tirada.</li>
+          <li><strong>Objetos:</strong> cada objeto que sea pertinente y esté disponible para la acción añade 1 dado. Puedes seleccionar varios objetos en la sección Equipo de tu hoja; cada uno seleccionado aporta +1d6.</li>
           <li><strong>Ayuda:</strong> añade 1 dado si otro personaje tiene el mismo Rasgo y puede colaborar. En un conflicto, ayudar consume la acción de quien ayuda; solo una persona puede ayudar por tirada.</li>
           <li><strong>Estado:</strong> resta 1 dado cuando el Estado correspondiente afecta al Enfoque utilizado.</li>
           <li><strong>Ventaja:</strong> añade 1 dado a la reserva.</li>
