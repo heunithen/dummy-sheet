@@ -14,6 +14,10 @@
   export let equipmentDisplayName: (item: any) => string = (item) => item?.name || '';
   export let traitDescription: (trait: string) => string = () => '';
   export let onEdit: () => void = () => {};
+  export let onUploadPortrait: (event: Event) => void = () => {};
+  export let onRemovePortrait: () => void = () => {};
+  let portraitInput: HTMLInputElement;
+  function choosePortrait() { portraitInput?.click(); }
   export let selectedApproach = 'Tenacidad';
   export let approachSelected = false;
   export let selectedTrait = '';
@@ -116,7 +120,12 @@
           </div>
         </div>
       </div>
-      <button class="edit-button" on:click={onEdit}>Editar ficha</button>
+      <div class="sheet-head-actions">
+        <input bind:this={portraitInput} class="portrait-file-input" type="file" accept="image/*" aria-label="Seleccionar imagen del personaje" on:change={onUploadPortrait}>
+        <button type="button" class="portrait-button" on:click={choosePortrait}>{character.portrait ? 'Cambiar imagen' : 'Subir imagen'}</button>
+        {#if character.portrait}<button type="button" class="portrait-remove-button" on:click={onRemovePortrait}>Quitar imagen</button>{/if}
+        <button class="edit-button" on:click={onEdit}>Editar ficha</button>
+      </div>
     </header>
 
     <div class="sheet-grid">
@@ -354,6 +363,11 @@
   .mimprov-sheet.conflict-active .hint,
   .mimprov-sheet.conflict-active .empty-copy { color:#c5c5c5; }
   .sheet-head { display:flex; justify-content:space-between; align-items:center; gap:1.2rem; flex-wrap:wrap; margin-bottom:1.5rem; padding-bottom:1.3rem; border-bottom:1px solid var(--sheet-line); }
+  .sheet-head-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+  .portrait-file-input { display:none; }
+  .portrait-button, .portrait-remove-button { border:1px solid var(--sheet-line); border-radius:7px; padding:.65rem .85rem; background:var(--sheet-panel-inner); color:var(--sheet-text); font-weight:650; cursor:pointer; }
+  .portrait-button { border-color:var(--sheet-gold); color:var(--sheet-accent); }
+  .portrait-remove-button { color:#e4aaaa; }
   .sheet-identity { display:flex; align-items:center; gap:1rem; min-width:0; }
   .portrait { width:76px; height:76px; flex:0 0 76px; display:grid; place-items:center; overflow:hidden; border:1px solid #806638; border-radius:10px; background:var(--sheet-panel-inner); color:var(--sheet-gold); font-size:2rem; }
   .portrait img { width:100%; height:100%; object-fit:cover; }
