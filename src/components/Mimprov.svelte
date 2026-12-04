@@ -550,6 +550,8 @@
   let playerNotesStorageKey = '';
   let effortCoinsStorageKey = 'mimprov-effort-coins-v1-local-local';
   let visibleStates: string[] = [];
+  let activeStates: string[] = [];
+  const ACTIVE_STATES_KEY = 'com.heunithen.dummysheet-mimprov/active-states';
   let visibleEffortCoins = 3;
   let visibleConflictActive = false;
   let effortDiceBonus = 0;
@@ -883,7 +885,7 @@
   $: selectedMagicSpellBonus = selectedMagicSpell?.magnitude === 'moderate' ? 1 : selectedMagicSpell?.magnitude === 'extraordinary' ? 2 : 0;
   $: selectedApproachScore = Number(character.approaches?.[selectedApproach] || 0);
   $: selectedTraitBonus = selectedTrait && character.traits.includes(selectedTrait) ? 1 : 0;
-  $: selectedState = visibleStates.find((stateName) => {
+  $: selectedState = activeStates.find((stateName) => {
     const state = STATES.find((item) => item.name === stateName);
     return !!state && (state.enfoque === selectedApproach || state.enfoque === 'Todos');
   }) || '';
@@ -1188,6 +1190,8 @@
               playerMagicRecord = { spells: [] };
             }
             const savedMagic = (await OBR.player.getMetadata())?.[PLAYER_MAGIC_KEY] || { spells: [] };
+            const savedActiveStates = (await OBR.player.getMetadata())?.[ACTIVE_STATES_KEY];
+            activeStates = Array.isArray(savedActiveStates) ? savedActiveStates.filter((name: string) => STATES.some((state) => state.name === name)) : [];
              playerMagicRecord = { spells: (savedMagic.spells || []).filter((spell: any) => MAGIC_CATALOG.some((catalog) => catalog.id === spell.id || catalog.name === spell.name)) };
             const syncStates = (metadata: any) => {
               const allStates = metadata?.[STATE_KEY] || {};
@@ -2075,6 +2079,17 @@
       <PlayerCharacterSheet
         character={character}
         states={displayedStates}
+        {activeStates}
+        onToggleState={async (stateName) => {
+          activeStates = activeStates.includes(stateName)
+            ? activeStates.filter((name) => name !== stateName)
+            : [...activeStates, stateName];
+          try {
+            if (OBR.isAvailable) await OBR.player.setMetadata({ [ACTIVE_STATES_KEY]: [...activeStates] });
+          } catch (error) {
+            console.error('No se pudo guardar la activación de Estados', error);
+          }
+        }}
         conflictActive={visibleConflictActive}
         effortCoins={visibleEffortCoins}
         spells={playerMagicRecord?.spells || []}
