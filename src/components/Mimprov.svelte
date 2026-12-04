@@ -540,7 +540,6 @@
   type GmNpc = { genre: GmNpcGenre; name: string; appearance: string; personality: string; nameGender?: GmNpcNameGender; appearanceAge?: AppearanceAge; appearanceGender?: AppearanceGender };
   let gmNpcCharacters: GmNpc[] = [];
   let selectedGmNpcGenre: GmNpcGenre = 'fantasy';
-  let selectedGmNpcGender: GmNpcNameGender = 'masculine';
   let gmNpcNotes = '';
   let sharedGmNpcs: Array<{ index: number; npc: GmNpc }> = [];
   let selectedGenre = 'fantasy';
@@ -1336,7 +1335,7 @@
     }
   });
 
-  function createGmNpc(genre: GmNpcGenre, selectedGender: GmNpcNameGender = selectedGmNpcGender): GmNpc {
+  function createGmNpc(genre: GmNpcGenre, selectedGender: GmNpcNameGender = 'masculine'): GmNpc {
     const appearanceGender: AppearanceGender = selectedGender === 'feminine' ? 'female' : 'male';
     const age = APPEARANCE_AGES[Math.floor(Math.random() * APPEARANCE_AGES.length)].value;
     return {
@@ -1451,7 +1450,6 @@
     const room = OBR.isAvailable ? OBR.room.id : 'local';
     localStorage.setItem('mimprov-gm-npcs-v2-' + room, JSON.stringify(gmNpcCharacters));
     localStorage.setItem('mimprov-gm-npc-genre-v1-' + room, selectedGmNpcGenre);
-    localStorage.setItem('mimprov-gm-npc-gender-v1-' + room, selectedGmNpcGender);
   }
 
   function loadGmNpcCharacters() {
@@ -1468,12 +1466,10 @@
       };
       const normalizedGenre = migratedGenre[savedGenre] || savedGenre;
       selectedGmNpcGenre = GM_NPC_GENRES.some((genre) => genre.id === normalizedGenre) ? normalizedGenre as GmNpcGenre : 'fantasy';
-      const savedGender = localStorage.getItem('mimprov-gm-npc-gender-v1-' + room) as GmNpcNameGender | null;
-      selectedGmNpcGender = savedGender === 'feminine' ? 'feminine' : 'masculine';
       const raw = localStorage.getItem(key) || localStorage.getItem('mimprov-gm-npcs-v1-' + room);
       const stored = raw ? JSON.parse(raw) : [];
       const valid = Array.isArray(stored) && stored.length === 5 && stored.every((npc: any) =>
-        npc?.genre === selectedGmNpcGenre && npc.name && npc.appearance && npc.personality && npc.nameGender === selectedGmNpcGender
+        npc?.genre === selectedGmNpcGenre && npc.name && npc.appearance && npc.personality && (npc.nameGender === 'masculine' || npc.nameGender === 'feminine')
       );
       gmNpcCharacters = valid
         ? stored
@@ -1486,19 +1482,32 @@
   }
 
   function changeGmNpcGenre() {
-    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
+    gmNpcCharacters = Array.from({ length: 5 }, (_, index) =>
+      createGmNpc(selectedGmNpcGenre, gmNpcCharacters[index]?.nameGender || 'masculine')
+    );
     saveGmNpcCharacters();
   }
 
-  function changeGmNpcGender() {
-    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
-    saveGmNpcCharacters();
+  function changeGmNpcGender(index: number, gender: GmNpcNameGender) {
+    const npc = gmNpcCharacters[index];
+    if (!npc) return;
+    const appearanceGender: AppearanceGender = gender === 'feminine' ? 'female' : 'male';
+    const age = npc.appearanceAge || APPEARANCE_AGES[Math.floor(Math.random() * APPEARANCE_AGES.length)].value;
+    gmNpcCharacters[index] = {
+      ...npc,
+      nameGender: gender,
+      name: getRandomGmNpcName(npc.genre, gender),
+      appearanceGender,
+      appearanceAge: age,
+      appearance: getRandomAppearance(age, appearanceGender)
+    };
+    updateGmNpc(index);
   }
 
   function rerollGmNpcName(index: number) {
     const npc = gmNpcCharacters[index];
     if (!npc) return;
-    const gender = npc.nameGender || selectedGmNpcGender;
+    const gender = npc.nameGender || 'masculine';
     gmNpcCharacters[index] = { ...npc, name: getRandomGmNpcName(npc.genre, gender), nameGender: gender };
     updateGmNpc(index);
   }
@@ -1520,7 +1529,7 @@
   }
 
   async function rerollGmNpc(index: number) {
-    gmNpcCharacters = gmNpcCharacters.map((npc, i) => i === index ? createGmNpc(selectedGmNpcGenre) : npc);
+    gmNpcCharacters = gmNpcCharacters.map((npc, i) => i === index ? createGmNpc(selectedGmNpcGenre, npc.nameGender || 'masculine') : npc);
     saveGmNpcCharacters();
     if (OBR.isAvailable && isGmNpcShared(index)) {
       try {
@@ -2158,7 +2167,7 @@
     <main class="content gm-content">
       {#if activeTab === 'gm'}
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div><h1>Controles</h1>
-      <p class="muted">Configura la ambientación y el sexo de los PNJ, y controla el peligro, la Resistencia y las tiradas de riesgo.</p>
+      <p class="muted">Configura la ambientación de los PNJ y controla el peligro, la Resistencia y las tiradas de riesgo.</p>
       <section class="card gm-npc-settings">
         <h2>Generación de PNJ</h2>
         <label for="gm-npc-genre">Ambientación</label>
@@ -2167,12 +2176,7 @@
             <option value={genre.id}>{genre.label}</option>
           {/each}
         </select>
-        <label for="gm-npc-gender">Sexo de los PNJ</label>
-        <select id="gm-npc-gender" bind:value={selectedGmNpcGender} on:change={changeGmNpcGender}>
-          <option value="masculine">Hombres</option>
-          <option value="feminine">Mujeres</option>
-        </select>
-        <p class="muted">Al cambiar cualquiera de estas opciones, se generan cinco PNJ nuevos con la configuración seleccionada.</p>
+        <p class="muted">Al cambiar la ambientación, se generan cinco PNJ nuevos. El sexo se elige individualmente en cada ficha.</p>
       </section>
       <section class="gm-conflict-section">
         <h2>Gestión de conflictos</h2>
@@ -2255,7 +2259,7 @@
     <main class="content gm-content">
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
       <h1>Personajes no jugadores</h1>
-      <p class="muted">Los PNJ se generan según la ambientación y el sexo definidos en Controles. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
+      <p class="muted">Los PNJ se generan según la ambientación definida en Controles. Elige el sexo de cada PNJ para generar nombres y aspecto acordes. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
       <section class="card gm-npc-section">
         <div class="gm-npc-list">
           {#each gmNpcCharacters as npc, index (index)}
@@ -2266,6 +2270,13 @@
                   <button class="secondary gm-npc-reroll" aria-label="Generar otro personaje completo" title="Generar otro personaje completo" on:click={() => rerollGmNpc(index)}>↻</button>
                   <button class:shared={isGmNpcShared(index)} class="secondary gm-npc-share" disabled={gmNpcShareBusy} aria-pressed={isGmNpcShared(index)} title={isGmNpcShared(index) ? 'Dejar de compartir con los jugadores' : 'Compartir con los jugadores'} on:click={() => toggleGmNpcShare(index)}>{gmNpcShareBusy ? 'Guardando…' : isGmNpcShared(index) ? 'Compartido ✓' : 'Compartir'}</button>
                 </div>
+              </div>
+              <div class="gm-npc-field">
+                <label for={`gm-npc-gender-${index}`}>Sexo</label>
+                <select id={`gm-npc-gender-${index}`} value={npc.nameGender || 'masculine'} on:change={(event) => changeGmNpcGender(index, event.currentTarget.value as GmNpcNameGender)}>
+                  <option value="masculine">Hombre</option>
+                  <option value="feminine">Mujer</option>
+                </select>
               </div>
               <div class="gm-npc-field">
                 <div class="gm-npc-field-heading"><label for={`gm-npc-name-${index}`}>Nombre</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcName(index)} aria-label="Generar nombre aleatorio">🎲 Nombre</button></div>
