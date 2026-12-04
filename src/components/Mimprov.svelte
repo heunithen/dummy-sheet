@@ -1759,30 +1759,6 @@
     saveGmTracker();
   }
 
-  function toggleCharacterConflict(id: string, exempt: boolean) {
-    if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null, participantIds: [], exemptIds: [], rollCounts: {} };
-    const conflict = gmTracker.conflict;
-    const participantIds = Array.isArray(conflict.participantIds) ? [...conflict.participantIds] : partyMembers.map(player => player.id);
-    const exemptIds = Array.isArray(conflict.exemptIds) ? [...conflict.exemptIds] : [];
-    const rollCounts = { ...(conflict.rollCounts || {}) };
-    const player = partyMembers.find((member) => member.id === id);
-    const playerName = getPlayerCharacter(player)?.name || player?.name || 'Jugador';
-    if (exempt) {
-      if (!exemptIds.includes(id)) exemptIds.push(id);
-    } else {
-      conflict.participantIds = [...new Set([...participantIds, id])];
-      const index = exemptIds.indexOf(id);
-      if (index >= 0) exemptIds.splice(index, 1);
-      if (conflict.active) rollCounts[id] = 0;
-    }
-    conflict.exemptIds = exemptIds;
-    conflict.rollCounts = rollCounts;
-    const activeIds = conflict.participantIds.filter((playerId: string) => !conflict.exemptIds.includes(playerId));
-    if (conflict.active) appendSessionLog({ playerId: id, playerName, type: 'gm-conflict', title: exempt ? 'Sale del conflicto' : 'Entra al conflicto', detail: exempt ? 'El narrador ha retirado a este personaje del conflicto.' : 'El narrador ha incorporado a este personaje al conflicto.' });
-    if (conflict.active && activeIds.length > 0 && activeIds.every((playerId: string) => Number(conflict.rollCounts[playerId] || 0) >= 2)) resolveConflict('resistance');
-    else saveGmTracker();
-  }
-
   function setPlayerRollModifier(id: string, modifier: 'normal' | 'advantage' | 'disadvantage') {
     const tracker = playerTracker(id);
     const previous = tracker.rollModifier || 'normal';
