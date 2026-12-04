@@ -537,9 +537,10 @@
   let conflictDanger = 'Bajo';
   let singleRollRisk: { id: string; danger: string } | null = null;
   let gmLoaded = false;
-  type GmNpc = { genre: GmNpcGenre; name: string; appearance: string; personality: string };
+  type GmNpc = { genre: GmNpcGenre; gender: 'male' | 'female'; name: string; appearance: string; personality: string; portrait?: string };
   let gmNpcCharacters: GmNpc[] = [];
   let selectedGmNpcGenre: GmNpcGenre = 'fantasy';
+  let selectedGmNpcGender: 'male' | 'female' = 'male';
   let gmNpcNotes = '';
   let sharedGmNpcs: Array<{ index: number; npc: GmNpc }> = [];
   let selectedGenre = 'fantasy';
@@ -1290,31 +1291,74 @@
     }
   });
 
-  function getRandomGmNpcName(genre: GmNpcGenre): string {
+  function getRandomGmNpcName(genre: GmNpcGenre, gender: 'male' | 'female'): string {
     const genreConfig = GM_NPC_GENRES.find((item) => item.id === genre) || GM_NPC_GENRES[0];
-    const gender = Math.random() < 0.5 ? 'masculine' : 'feminine';
-    const firstNames = getNameOptions(genreConfig.nameStyle, gender);
+    const nameGender = gender === 'male' ? 'masculine' : 'feminine';
+    const firstNames = getNameOptions(genreConfig.nameStyle, nameGender);
     const surnames = getSurnameOptions(genreConfig.nameStyle);
     const firstName = firstNames[Math.floor(Math.random() * firstNames.length)] || 'Alex';
     const surname = surnames[Math.floor(Math.random() * surnames.length)] || 'Silva';
     return `${firstName} ${surname}`;
   }
 
-  function getRandomGmNpcAppearance(): string {
-    const gender: AppearanceGender = Math.random() < 0.5 ? 'female' : 'male';
+  function getRandomGmNpcAppearance(gender: 'male' | 'female'): string {
+    const appearanceGender: AppearanceGender = gender === 'female' ? 'female' : 'male';
     const age = APPEARANCE_AGES[Math.floor(Math.random() * APPEARANCE_AGES.length)].value;
-    return getRandomAppearance(age, gender);
+    return getRandomAppearance(age, appearanceGender);
   }
 
-  function createGmNpc(genre: GmNpcGenre): GmNpc {
+  function createGmNpc(genre: GmNpcGenre, gender: 'male' | 'female' = selectedGmNpcGender): GmNpc {
     return {
       genre,
-      name: getRandomGmNpcName(genre),
-      appearance: getRandomGmNpcAppearance(),
+      gender,
+      name: getRandomGmNpcName(genre, gender),
+      appearance: getRandomGmNpcAppearance(gender),
       personality: getRandomGmNpcPersonality(genre)
     };
   }
 
+
+  async function uploadGmNpcPortrait(index: number, event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      if (!file.type.startsWith('image/')) throw new Error('Selecciona un archivo de imagen.');
+      const sourceUrl = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+          image.src = sourceUrl;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('No se pudo procesar la imagen.');
+        const cropSize = Math.min(image.naturalWidth, image.naturalHeight);
+        const sx = (image.naturalWidth - cropSize) / 2;
+        const sy = (image.naturalHeight - cropSize) / 2;
+        context.drawImage(image, sx, sy, cropSize, cropSize, 0, 0, 512, 512);
+        gmNpcCharacters[index].portrait = canvas.toDataURL('image/webp', 0.82);
+      } finally {
+        URL.revokeObjectURL(sourceUrl);
+      }
+      await saveGmNpc(index);
+    } catch (error) {
+      console.error('No se pudo cargar la imagen del PNJ', error);
+      alert(error instanceof Error ? error.message : 'No se pudo procesar la imagen.');
+    } finally {
+      input.value = '';
+    }
+  }
+
+  async function removeGmNpcPortrait(index: number) {
+    if (!gmNpcCharacters[index]) return;
+    gmNpcCharacters[index].portrait = '';
+    await saveGmNpc(index);
+  }
 
   function isGmNpcShared(index: number) {
     return sharedGmNpcs.some((entry) => entry.index === index);
@@ -1398,8 +1442,8 @@
   async function randomizeGmNpcField(index: number, field: 'name' | 'appearance' | 'personality') {
     const npc = gmNpcCharacters[index];
     if (!npc) return;
-    if (field === 'name') npc.name = getRandomGmNpcName(npc.genre);
-    else if (field === 'appearance') npc.appearance = getRandomGmNpcAppearance();
+    if (field === 'name') npc.name = getRandomGmNpcName(npc.genre, npc.gender);
+    else if (field === 'appearance') npc.appearance = getRandomGmNpcAppearance(npc.gender);
     else npc.personality = getRandomGmNpcPersonality(npc.genre);
     await saveGmNpc(index);
   }
@@ -1431,6 +1475,7 @@
     const room = OBR.isAvailable ? OBR.room.id : 'local';
     localStorage.setItem('mimprov-gm-npcs-v2-' + room, JSON.stringify(gmNpcCharacters));
     localStorage.setItem('mimprov-gm-npc-genre-v1-' + room, selectedGmNpcGenre);
+    localStorage.setItem('mimprov-gm-npc-gender-v1-' + room, selectedGmNpcGender);
   }
 
   function loadGmNpcCharacters() {
@@ -1439,28 +1484,35 @@
     try {
       const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) as GmNpcGenre | null;
       selectedGmNpcGenre = GM_NPC_GENRES.some((genre) => genre.id === savedGenre) ? savedGenre! : 'fantasy';
+      const savedGender = localStorage.getItem('mimprov-gm-npc-gender-v1-' + room);
+      selectedGmNpcGender = savedGender === 'female' ? 'female' : 'male';
       const raw = localStorage.getItem(key) ?? localStorage.getItem('mimprov-gm-npcs-v1-' + room);
       const stored = raw ? JSON.parse(raw) : [];
       const valid = Array.isArray(stored) && stored.length === 5 && stored.every((npc: any) =>
-        npc?.genre === selectedGmNpcGenre && typeof npc.name === 'string' && typeof npc.appearance === 'string' && typeof npc.personality === 'string'
+        npc?.genre === selectedGmNpcGenre && (npc.gender === 'male' || npc.gender === 'female' || npc.gender === undefined) && typeof npc.name === 'string' && typeof npc.appearance === 'string' && typeof npc.personality === 'string'
       );
       gmNpcCharacters = valid
-        ? stored
-        : Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre));
+        ? stored.map((npc: any) => ({ ...npc, gender: npc.gender === 'female' ? 'female' : npc.gender === 'male' ? 'male' : selectedGmNpcGender }))
+        : Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
     } catch {
       selectedGmNpcGenre = 'fantasy';
-      gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre));
+      gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
     }
     saveGmNpcCharacters();
   }
 
   function changeGmNpcGenre() {
-    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre));
+    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
+    saveGmNpcCharacters();
+  }
+
+  function changeGmNpcGender() {
+    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
     saveGmNpcCharacters();
   }
 
   async function rerollGmNpc(index: number) {
-    gmNpcCharacters = gmNpcCharacters.map((npc, i) => i === index ? createGmNpc(selectedGmNpcGenre) : npc);
+    gmNpcCharacters = gmNpcCharacters.map((npc, i) => i === index ? createGmNpc(selectedGmNpcGenre, selectedGmNpcGender) : npc);
     saveGmNpcCharacters();
     if (OBR.isAvailable && isGmNpcShared(index)) {
       try {
@@ -2241,6 +2293,9 @@
               <div class="gm-npc-heading">
                 <div><small>PNJ importante</small><h3>{entry.npc.name}</h3></div>
               </div>
+              {#if entry.npc.portrait}
+                <img class="gm-npc-portrait" src={entry.npc.portrait} alt="Retrato de {entry.npc.name}" />
+              {/if}
               <div class="gm-npc-details"><section><h4>Descripción</h4><p>{entry.npc.appearance}</p></section><section><h4>Carácter</h4><p>{entry.npc.personality}</p></section></div>
             </article>
           {/each}
@@ -2272,6 +2327,11 @@
             <option value={genre.id}>{genre.label}</option>
           {/each}
         </select>
+        <label for="gm-npc-gender">Sexo de los PNJ</label>
+        <select id="gm-npc-gender" bind:value={selectedGmNpcGender} on:change={changeGmNpcGender}>
+          <option value="male">Hombre</option>
+          <option value="female">Mujer</option>
+        </select>
         <div class="gm-npc-list">
           {#each gmNpcCharacters as npc, index (index)}
             <article class="gm-npc-card">
@@ -2280,6 +2340,21 @@
                 <div class="gm-npc-actions">
                   <button class="secondary gm-npc-reroll" aria-label="Regenerar todo el PNJ" title="Generar un PNJ completamente nuevo" on:click={() => rerollGmNpc(index)}>🎲</button>
                   <button class:shared={isGmNpcShared(index)} class="secondary gm-npc-share" disabled={gmNpcShareBusy} aria-pressed={isGmNpcShared(index)} title={isGmNpcShared(index) ? 'Dejar de compartir con los jugadores' : 'Compartir con los jugadores'} on:click={() => toggleGmNpcShare(index)}>{gmNpcShareBusy ? 'Guardando…' : isGmNpcShared(index) ? 'Compartido ✓' : 'Compartir'}</button>
+                </div>
+              </div>
+              <div class="gm-npc-portrait-row">
+                {#if npc.portrait}
+                  <img class="gm-npc-portrait" src={npc.portrait} alt="Retrato de {npc.name}" />
+                {:else}
+                  <div class="gm-npc-portrait gm-npc-portrait-empty">Sin imagen</div>
+                {/if}
+                <div class="gm-npc-portrait-actions">
+                  <label class="secondary gm-npc-upload"> {npc.portrait ? 'Cambiar imagen' : 'Subir imagen'}
+                    <input type="file" accept="image/*" aria-label="Subir imagen del PNJ" on:change={(event) => uploadGmNpcPortrait(index, event)} />
+                  </label>
+                  {#if npc.portrait}
+                    <button type="button" class="secondary" on:click={() => removeGmNpcPortrait(index)}>Quitar imagen</button>
+                  {/if}
                 </div>
               </div>
               <div class="gm-npc-editor">
@@ -2679,6 +2754,13 @@
   .gm-conflict-participant input { width:1.1rem; height:1.1rem; margin:0; accent-color:#c19a54; }
   .gm-player-footer .danger-button { margin-left:auto; }
 
+  .gm-npc-portrait-row { display:flex; align-items:center; gap:1rem; margin:.7rem 0; }
+  .gm-npc-portrait { display:block; width:112px; height:112px; flex:none; object-fit:cover; border:1px solid #806638; border-radius:8px; background:#202225; }
+  .gm-npc-portrait-empty { display:grid; place-items:center; color:#999; font-size:.8rem; }
+  .gm-npc-portrait-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+  .gm-npc-upload { display:inline-flex; align-items:center; min-height:2.5rem; padding:.5rem .8rem; border:1px solid #55595e; border-radius:5px; background:#373a3e; color:#eee; cursor:pointer; font-weight:650; }
+  .gm-npc-upload input { display:none; }
+  @media(max-width:600px) { .gm-npc-portrait-row { align-items:flex-start; flex-direction:column; } }
   .gm-npc-list { display:grid; gap:.7rem; }
   .gm-npc-card { padding:1rem; border:1px solid #484b50; border-radius:9px; background:linear-gradient(145deg,#292b2e,#202225); box-shadow:0 3px 10px #0003; }
   .gm-npc-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
