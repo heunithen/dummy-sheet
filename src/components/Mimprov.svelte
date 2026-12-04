@@ -606,12 +606,8 @@
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
-  $: conflictParticipantIds = Array.isArray(gmTracker.conflict?.participantIds) ? gmTracker.conflict.participantIds : partyMembers.map(player => player.id);
-  $: conflictExemptIds = Array.isArray(gmTracker.conflict?.exemptIds) ? gmTracker.conflict.exemptIds : [];
-  $: conflictParticipants = partyMembers.filter(player => conflictParticipantIds.includes(player.id) && !conflictExemptIds.includes(player.id));
-  $: initialConflictResistance = conflictParticipants.length * 2;
-  $: conflictRoundsComplete = conflictParticipants.length > 0 && conflictParticipants.every(player => Number(gmTracker.conflict?.rollCounts?.[player.id] || 0) >= 2);
-  $: if ($isGM && gmTracker.conflict?.active && conflictParticipants.length > 0 && conflictParticipants.every((player) => (Number(getPlayerCharacter(player)?.will) || 0) <= 0)) resolveConflict('defeat');
+  $: conflictParticipants = partyMembers;
+  $: initialConflictResistance = partyMembers.length * 2;
 
 
   function traitLabel(trait: string, genre: string = selectedGenre): string {
@@ -1056,24 +1052,13 @@
     resetSheetRollSelection();
     OBR.broadcast.sendMessage(ROLL_NOTICE_CHANNEL, { rollId: roll.rollId, result: finalResult }, { destination: 'ALL' }).catch((error) => console.error('No se pudo anunciar el resultado de la tirada', error));
     OBR.broadcast.sendMessage(CONFLICT_ROLL_CHANNEL, { rollId: roll.rollId, playerId: $currentPlayerId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo registrar la tirada del conflicto', error));
-    if (roll.effortReroll && !failed && pendingRerollWillRecovery > 0) {
-      const recovered = pendingRerollWillRecovery;
-      pendingRerollWillRecovery = 0;
-      adjustWill(recovered);
-      appendSessionLog({ type: 'will-recovered', title: 'Voluntad recuperada', detail: `Recuperas ${recovered} punto(s) de Voluntad por el éxito de la repetición.`, timestamp: Date.now() });
-    }
+
     if (critical) {
       adjustWill(1);
       appendSessionLog({ type: 'will-gained', title: 'Voluntad recuperada', detail: 'Éxito crítico: +1 Voluntad.', timestamp: Date.now() });
       return;
     }
-    if (!failed) return;
-    if (roll.effortReroll) return;
-    const lost = applyConflictFailure(roll.conflictActive, roll.danger);
-    if (lost > 0) {
-      pendingRerollWillRecovery = lost;
-      appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida', detail: `Pierdes ${lost} punto(s) de Voluntad por el fracaso en un conflicto (${roll.danger}).`, timestamp: Date.now() });
-    }
+    if (!failed || roll.effortReroll) return;
   }
 
   function handleDicePlusError(event: any) {
@@ -1236,15 +1221,7 @@
                 conflict.singleRollRisk = { ...conflict.singleRollRisk, active: false };
                 saveGmTracker();
               }
-              if (!conflict?.active || !Array.isArray(conflict.participantIds) || !conflict.participantIds.includes(sender.id)) return;
-              if ((conflict.exemptIds || []).includes(sender.id)) return;
-              if (!conflict.countedRollIds || typeof conflict.countedRollIds !== 'object') conflict.countedRollIds = {};
-              if (conflict.countedRollIds[data.rollId]) return;
-              conflict.countedRollIds[data.rollId] = true;
-              if (!conflict.rollCounts || typeof conflict.rollCounts !== 'object') conflict.rollCounts = {};
-              conflict.rollCounts[sender.id] = Math.min(2, Number(conflict.rollCounts[sender.id] || 0) + 1);
-              if (conflictParticipants.length > 0 && conflictParticipants.every((player) => Number(conflict.rollCounts[player.id] || 0) >= 2)) resolveConflict('resistance');
-              else saveGmTracker();
+              saveGmTracker();
             } catch (error) {
               console.error('No se pudo contabilizar la ronda del conflicto', error);
             }
@@ -1774,46 +1751,12 @@
     }, 6500);
   }
 
-  function resolveConflict(outcome: 'decisive' | 'resistance' | 'defeat') {
-    const conflict = gmTracker.conflict || { active: true, danger: 'Bajo', resistance: null };
-    const resistance = Math.max(0, Number(conflict.resistance ?? initialConflictResistance) || 0);
-    let type: 'victory-decisive' | 'victory-resistance' | 'defeat';
-    let title: string;
-    let detail: string;
-
-    if (outcome === 'decisive' || resistance <= 0) {
-      type = 'victory-decisive';
-      title = 'VICTORIA DECISIVA';
-      detail = 'La Resistencia llegó a 0.';
-      conflict.result = 'Victoria decisiva: la Resistencia llegó a 0.';
-    } else {
-      const remainingWill = conflictParticipants.reduce((total, player) => {
-        const will = Number(getPlayerCharacter(player)?.will) || 0;
-        return total + Math.max(0, will);
-      }, 0);
-      detail = `${remainingWill} de Voluntad frente a ${resistance} de Resistencia.`;
-      if (remainingWill >= resistance) {
-        type = 'victory-resistance';
-        title = 'VICTORIA POR RESISTENCIA';
-        conflict.result = `Victoria por resistencia: ${detail}`;
-      } else {
-        type = 'defeat';
-        title = 'DERROTA';
-        detail += ' Los personajes con 0 Voluntad quedan Abrumados.';
-        conflict.result = `Derrota: ${remainingWill} de Voluntad frente a ${resistance} de Resistencia. Los personajes con 0 Voluntad quedan Abrumados.`;
-      }
-    }
+  function resolveConflict() {
+    const conflict = gmTracker.conflict || { active: false, danger: 'Bajo', resistance: null };
     conflict.active = false;
+    conflict.result = '';
     gmTracker.conflict = conflict;
     saveGmTracker();
-
-    const notice = { id: `conflict-${Date.now()}`, type, title, detail };
-    showConflictNotification(notice);
-    if (OBR.isAvailable) {
-      OBR.broadcast.sendMessage(CONFLICT_RESULT_CHANNEL, notice, { destination: 'ALL' }).catch((error) => {
-        console.error('No se pudo anunciar el resultado del conflicto', error);
-      });
-    }
   }
 
   function toggleCharacterConflict(id: string, exempt: boolean) {
@@ -1875,32 +1818,22 @@
       if (!participants.length) { alert('No hay personajes creados para iniciar el conflicto.'); return; }
       conflict.participantIds = participants;
       conflict.exemptIds = [];
-      conflict.rollCounts = Object.fromEntries(participants.map(id => [id, 0]));
+      conflict.rollCounts = {};
       conflict.countedRollIds = {};
-      conflict.resistance = participants.length * 2;
+      if (conflict.resistance === null || conflict.resistance === undefined) conflict.resistance = participants.length * 2;
       conflict.active = true;
       conflict.result = '';
-      participants.forEach((id: string) => {
-        const player = partyMembers.find((member) => member.id === id);
-        appendSessionLog({ playerId: id, playerName: getPlayerCharacter(player)?.name || player?.name || 'Jugador', type: 'gm-conflict', title: 'Entra en un conflicto', detail: `El narrador inició un conflicto para este personaje. Peligro: ${conflict.danger || 'Bajo'}.` });
-      });
-      saveGmTracker();
-      return;
+    } else {
+      conflict.active = false;
+      conflict.result = '';
     }
-    if (conflict.active) {
-      (conflict.participantIds || []).filter((id: string) => !(conflict.exemptIds || []).includes(id)).forEach((id: string) => {
-        const player = partyMembers.find((member) => member.id === id);
-        appendSessionLog({ playerId: id, playerName: getPlayerCharacter(player)?.name || player?.name || 'Jugador', type: 'gm-conflict', title: 'Sale del conflicto', detail: 'El narrador finalizó el conflicto.' });
-      });
-      resolveConflict('resistance');
-    } else saveGmTracker();
+    saveGmTracker();
   }
   function adjustConflictResistance(delta: number) {
     if (!gmTracker.conflict) gmTracker.conflict = { danger: 'Bajo', resistance: null };
     const current = gmTracker.conflict.resistance ?? initialConflictResistance;
     gmTracker.conflict.resistance = Math.max(0, current + delta);
-    if (gmTracker.conflict.active && gmTracker.conflict.resistance === 0) resolveConflict('decisive');
-    else saveGmTracker();
+    saveGmTracker();
   }
   function resetConflictResistance() {
     if (!gmTracker.conflict) gmTracker.conflict = { danger: 'Bajo', resistance: null };
@@ -2240,7 +2173,7 @@
     <main class="content gm-content">
       {#if activeTab === 'gm'}
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div><h1>Controles</h1>
-      <p class="muted">Administra los conflictos y sus participantes durante la sesión.</p>
+      <p class="muted">Controla el peligro, la Resistencia y las tiradas de riesgo. La duración y los recursos se administran manualmente.</p>
       <section class="gm-conflict-section">
         <h2>Gestión de conflictos</h2>
         <section class="card gm-conflict-card">
@@ -2252,7 +2185,7 @@
             <div class="gm-conflict-resistance">
               <span class="muted">Resistencia</span>
               <strong>{gmTracker.conflict.resistance ?? initialConflictResistance}</strong>
-              <small>{conflictParticipants.length} participante(s) · Base: {initialConflictResistance}</small>
+              <small>Base sugerida: {initialConflictResistance}</small>
               <div class="resistance-controls compact-resistance-controls">
                 <button class="secondary" on:click={() => adjustConflictResistance(-1)} disabled={gmTracker.conflict.active || (gmTracker.conflict.resistance ?? initialConflictResistance) <= 0}>−1</button>
                 <button on:click={() => adjustConflictResistance(1)} disabled={gmTracker.conflict.active}>+1</button>
@@ -2260,25 +2193,8 @@
               </div>
             </div>
           </div>
-          <div class="gm-conflict-participants">
-            <h3>Personajes</h3>
-            {#if gmTracker.conflict.active}<small class="muted">Marca para eximir del conflicto. Tiradas: dos por personaje para completar sus dos rondas.</small>{:else}<small class="muted">Al iniciar, todos entrarán en conflicto automáticamente.</small>{/if}
-            {#if partyMembers.length === 0}
-              <p class="muted">No hay personajes creados.</p>
-            {:else}
-              <div class="gm-conflict-participant-list">
-                {#each partyMembers as player}
-                  <label class="gm-conflict-participant">
-                    <span>{getPlayerCharacter(player)?.name || player.name}{#if gmTracker.conflict.active && !conflictExemptIds.includes(player.id)} <small class="conflict-roll-progress">{Math.min(2, Number(gmTracker.conflict.rollCounts?.[player.id] || 0))}/2</small>{/if}</span>
-                    <input type="checkbox" checked={gmTracker.conflict.active === true && conflictExemptIds.includes(player.id)} on:change={(event) => toggleCharacterConflict(player.id, event.currentTarget.checked)} disabled={!gmTracker.conflict.active}>
-                  </label>
-                {/each}
-              </div>
-            {/if}
-          </div>
-          <p class="muted">Todos los personajes participan al iniciar. Marca la casilla para eximir a alguien; si la desmarcas durante el conflicto, entra y comienza a contar sus dos tiradas. El peligro determina la pérdida de Voluntad al fracasar. Cada 6 reduce la Resistencia en 1; un 5 no la reduce. Fallo: Bajo −1 Voluntad · Medio −2 · Alto −3.</p>
-          {#if gmTracker.conflict.result}<p class="conflict-result">{gmTracker.conflict.result}</p>{/if}
-          <div class="gm-conflict-actions"><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button><p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? `Riesgo ${gmTracker.conflict.singleRollRisk.danger} pendiente: lo asumirá quien realice la primera tirada.` : (gmTracker.conflict.active ? 'Conflicto activo · finaliza cuando cada personaje no exento complete dos tiradas.' : 'No hay un conflicto activo.')}</p></div>
+
+          <div class="gm-conflict-actions"><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button><p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? `Riesgo ${gmTracker.conflict.singleRollRisk.danger} pendiente: lo asumirá quien realice la primera tirada.` : (gmTracker.conflict.active ? 'Conflicto activo · administra manualmente su duración y los recursos.' : 'No hay un conflicto activo.')}</p></div>
         </section>
       </section>
 
