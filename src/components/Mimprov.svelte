@@ -2213,6 +2213,8 @@
         {selectedApproach}
         approachSelected={sheetApproachSelected}
         {selectedTrait}
+        {rollModifier}
+        onSelectRollModifier={(modifier) => { rollModifier = rollModifier === modifier ? 'normal' : modifier; }}
         {dicePool}
         {forcedLowRoll}
         {effortDiceBonus}
