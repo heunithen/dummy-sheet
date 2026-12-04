@@ -12,11 +12,7 @@
   const STATE_KEY = 'com.heunithen.dummysheet-mimprov/player-states';
   const STATE_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/state-sync';
   const CONFLICT_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-sync';
-  const OVEREXERTION_KEY = 'com.heunithen.dummysheet-mimprov/player-overexertion';
   const CONFLICT_KEY = 'com.heunithen.dummysheet-mimprov/conflict';
-  const EFFORT_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/spend-effort';
-  const EFFORT_ADJUST_CHANNEL = 'com.heunithen.dummysheet-mimprov/adjust-effort';
-  const REST_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/rest';
   const WILL_ADJUST_CHANNEL = 'com.heunithen.dummysheet-mimprov/will-adjust';
   const RESOURCE_UPDATE_CHANNEL = 'com.heunithen.dummysheet-mimprov/resource-update';
   const WILL_SYNC_KEY = 'com.heunithen.dummysheet-mimprov/will-sync';
@@ -536,8 +532,6 @@
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
   let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null } };
-  let effortUpdateQueue: Promise<void> = Promise.resolve();
-  let resourceDrafts: Record<string, { will: string; effortCoins: string }> = {};
   let conflictActive = false;
   let conflictDanger = 'Bajo';
   let singleRollRisk: { id: string; danger: string } | null = null;
@@ -552,6 +546,7 @@
   let linesVeils: { lines: string; veils: string } = { lines: '', veils: '' };
   let playerNotes = '';
   let playerNotesStorageKey = '';
+  let effortCoinsStorageKey = 'mimprov-effort-coins-v1-local-local';
   let visibleStates: string[] = [];
   let visibleEffortCoins = 3;
   let visibleConflictActive = false;
@@ -654,11 +649,9 @@
       players.filter((player: any) => player.role !== 'GM').forEach((player: any) => {
         const tracker = playerTracker(player.id);
         tracker.states = [];
-        tracker.effortCoins = 3;
       });
       Object.values(gmTracker.players || {}).forEach((tracker: any) => {
         tracker.states = [];
-        tracker.effortCoins = 3;
       });
       saveGmTracker();
       await OBR.broadcast.sendMessage(SESSION_RESET_CHANNEL, {
@@ -994,51 +987,23 @@
   async function spendEffort(mode: 'extra-die' | 'reroll') {
     if (pendingDiceRoll) return false;
 
-    // Volver a pulsar la moneda seleccionada cancela el dado adicional y devuelve la moneda.
+    // Saldo privado del jugador, persistido en su navegador.
     if (mode === 'extra-die' && effortDiceBonus > 0) {
       effortDiceBonus = 0;
       visibleEffortCoins = Math.min(3, visibleEffortCoins + 1);
-      try {
-        if (OBR.isAvailable) {
-          await OBR.broadcast.sendMessage(EFFORT_ADJUST_CHANNEL, {
-            playerId: await OBR.player.getId(), delta: 1, requestedAt: Date.now()
-          }, { destination: 'ALL' });
-        } else {
-          const tracker = playerTracker('local');
-          tracker.effortCoins = Math.min(3, Number(tracker.effortCoins || 0) + 1);
-          saveGmTracker();
-        }
-        appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda cancelado', detail: 'Cancelaste el dado adicional y devolviste la moneda de esfuerzo.', timestamp: Date.now() });
-        dicePlusError = '';
-        return true;
-      } catch (error) {
-        console.error('No se pudo devolver la moneda de esfuerzo', error);
-        dicePlusError = 'No se pudo sincronizar la devolución de la moneda con el narrador.';
-        return false;
-      }
+      localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+      appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda cancelado', detail: 'Cancelaste el dado adicional y devolviste la moneda de esfuerzo.', timestamp: Date.now() });
+      dicePlusError = '';
+      return true;
     }
-
     if (visibleEffortCoins <= 0) return false;
     if (mode === 'reroll' && (!lastRoll || !lastRoll.retryNotation || !Number.isFinite(lastRoll.retryPool))) return false;
-    try {
-      await OBR.broadcast.sendMessage(EFFORT_REQUEST_CHANNEL, {
-        playerId: await OBR.player.getId(), mode, requestedAt: Date.now()
-      }, { destination: 'ALL' });
-      visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
-      appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: mode === 'reroll' ? 'Gastaste 1 moneda para repetir la tirada.' : 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
-      if (mode === 'extra-die') {
-        effortDiceBonus = 1;
-        dicePlusError = '';
-      } else if (lastRoll) {
-        dicePlusError = '';
-        await sendDiceRoll(lastRoll.retryNotation!, lastRoll.retryPool!, lastRoll.approach || selectedApproach, true, lastRoll.retryNotation!, lastRoll.retryPool!);
-      }
-      return true;
-    } catch (error) {
-      console.error('No se pudo solicitar el gasto de una moneda de esfuerzo', error);
-      dicePlusError = 'No se pudo registrar la moneda de esfuerzo con el narrador.';
-      return false;
-    }
+    visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
+    localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+    appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: mode === 'reroll' ? 'Gastaste 1 moneda para repetir la tirada.' : 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
+    if (mode === 'extra-die') { effortDiceBonus = 1; dicePlusError = ''; }
+    else if (lastRoll) { dicePlusError = ''; await sendDiceRoll(lastRoll.retryNotation!, lastRoll.retryPool!, lastRoll.approach || selectedApproach, true, lastRoll.retryNotation!, lastRoll.retryPool!); }
+    return true;
   }
 
   function applyConflictFailure(active: boolean, danger: string) {
@@ -1127,6 +1092,9 @@
           const roomId = OBR.room.id || 'default';
           const playerId = await OBR.player.getId();
           rollHistoryKey = `mimprov-roll-history-v1-${roomId}-${playerId}`;
+          effortCoinsStorageKey = `mimprov-effort-coins-v1-${roomId}-${playerId}`;
+          const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
+          visibleEffortCoins = savedEffortCoins === null ? 3 : Math.max(0, Math.min(3, Number(savedEffortCoins) || 0));
           sessionLogKey = `mimprov-session-log-v1-${roomId}-${playerId}`;
           loadSessionLog();
           playerNotesStorageKey = `mimprov-player-notes-v1-${roomId}-${playerId}`;
@@ -1210,8 +1178,6 @@
             const syncStates = (metadata: any) => {
               const allStates = metadata?.[STATE_KEY] || {};
               visibleStates = Array.isArray(allStates[$currentPlayerId]) ? allStates[$currentPlayerId].filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
-              const allOverexertion = metadata?.[OVEREXERTION_KEY] || {};
-              visibleEffortCoins = Math.max(0, Math.min(3, Number(allOverexertion[$currentPlayerId] ?? 3) || 0));
               const conflict = metadata?.[CONFLICT_KEY] || {};
               conflictActive = conflict.active === true && (!Array.isArray(conflict.participantIds) || conflict.participantIds.includes($currentPlayerId)) && !(conflict.exemptIds || []).includes($currentPlayerId);
               conflictDanger = ['Bajo', 'Medio', 'Alto'].includes(conflict.danger) ? conflict.danger : 'Bajo';
@@ -1236,7 +1202,6 @@
                 const nextStates = update.states[$currentPlayerId];
                 visibleStates = Array.isArray(nextStates) ? nextStates.filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
               }
-              if (update?.effortCoins && $currentPlayerId in update.effortCoins) visibleEffortCoins = Math.max(0, Math.min(3, Number(update.effortCoins[$currentPlayerId]) || 0));
               if (update?.rollModifiers && $currentPlayerId in update.rollModifiers) rollModifier = ['advantage', 'disadvantage'].includes(update.rollModifiers[$currentPlayerId]) ? update.rollModifiers[$currentPlayerId] : 'normal';
             });
             OBR.broadcast.onMessage(ROLL_MODIFIER_SYNC_CHANNEL, (event) => {
@@ -1257,40 +1222,6 @@
               appendSessionLog({ ...data, playerName: sender.role === 'GM' ? data.playerName : (sender.name || data.playerName) }, false);
             } catch (error) { console.error('No se pudo recibir el registro de sesión', error); }
           });
-          OBR.broadcast.onMessage(EFFORT_ADJUST_CHANNEL, (event) => {
-            if (role !== 'GM') return;
-            const data = event.data as any;
-            if (!data?.playerId || !Number.isInteger(data.delta) || data.delta < -1 || data.delta > 2) return;
-            effortUpdateQueue = effortUpdateQueue.then(async () => {
-              try {
-                const party = await OBR.party.getPlayers();
-                const sender = party.find((p: any) => p.connectionId === event.connectionId);
-                if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
-                const tracker = playerTracker(sender.id);
-                tracker.effortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? 3) + data.delta));
-                await saveGmTracker();
-              } catch (error) {
-                console.error('No se pudieron ajustar las monedas de esfuerzo', error);
-              }
-            });
-          });
-          OBR.broadcast.onMessage(EFFORT_REQUEST_CHANNEL, (event) => {
-            if (role !== 'GM') return;
-            const data = event.data as any;
-            if (!data?.playerId || !['extra-die', 'reroll'].includes(data.mode)) return;
-            effortUpdateQueue = effortUpdateQueue.then(async () => {
-              try {
-                const party = await OBR.party.getPlayers();
-                const sender = party.find((p: any) => p.connectionId === event.connectionId);
-                if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
-                const tracker = playerTracker(sender.id);
-                if (Number(tracker.effortCoins ?? 3) <= 0) return;
-                tracker.effortCoins = Math.max(0, Number(tracker.effortCoins ?? 3) - 1);
-                await saveGmTracker();
-              } catch (error) {
-                console.error('No se pudo registrar la moneda de esfuerzo', error);
-              }
-            });
           });
           OBR.broadcast.onMessage(CONFLICT_ROLL_CHANNEL, async (event) => {
             if (role !== 'GM') return;
@@ -1342,9 +1273,7 @@
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
               const will = Math.max(0, Math.floor(Number(data.will) || 0));
-              const effortCoins = Math.max(0, Math.floor(Number(data.effortCoins) || 0));
               character = { ...character, will };
-              visibleEffortCoins = effortCoins;
               updateCharacter();
             } catch (error) {
               console.error('No se pudieron actualizar los recursos desde el narrador', error);
@@ -1358,7 +1287,6 @@
               if (!sender || sender.role !== 'GM') return;
               character = { ...character, will: Math.max(1, Number(character.maxWill) || 4), maxWill: 4 };
               visibleStates = [];
-              visibleEffortCoins = 3;
               resetSheetRollSelection();
               effortDiceBonus = 0;
               pendingRerollWillRecovery = 0;
@@ -1366,20 +1294,6 @@
               updateCharacter();
             } catch (error) {
               console.error('No se pudo restablecer la ficha al iniciar la sesión', error);
-            }
-          });
-          OBR.broadcast.onMessage(REST_REQUEST_CHANNEL, async (event) => {
-            if (role !== 'GM') return;
-            const data = event.data as any;
-            if (!data?.playerId) return;
-            try {
-              const party = await OBR.party.getPlayers();
-              const sender = party.find((p: any) => p.connectionId === event.connectionId);
-              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
-              // El descanso recupera Voluntad, pero no repone monedas de esfuerzo.
-              saveGmTracker();
-            } catch (error) {
-              console.error('No se pudo registrar el descanso', error);
             }
           });
           OBR.broadcast.onMessage(DELETE_CHARACTER_CHANNEL, async (event) => {
@@ -1657,15 +1571,13 @@
     gmTracker = clone(gmTracker);
     if (OBR.isAvailable && $isGM) {
       const allStates: Record<string, string[]> = {};
-      const allOverexertion: Record<string, number> = {};
       const allRollModifiers: Record<string, string> = {};
       Object.entries(gmTracker.players || {}).forEach(([id, tracker]: [string, any]) => {
         allStates[id] = Array.isArray(tracker.states) ? [...tracker.states] : [];
-        allOverexertion[id] = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? (3 - (Number(tracker.overexertionUsed) || 0))) || 0));
         allRollModifiers[id] = ['advantage', 'disadvantage'].includes(tracker.rollModifier) ? tracker.rollModifier : 'normal';
       });
-      return OBR.room.setMetadata({ [STATE_KEY]: allStates, [OVEREXERTION_KEY]: allOverexertion, [ROLL_MODIFIER_KEY]: allRollModifiers, [CONFLICT_KEY]: clone(gmTracker.conflict) }).then(async () => {
-        await OBR.broadcast.sendMessage(STATE_SYNC_CHANNEL, { states: allStates, effortCoins: allOverexertion, rollModifiers: allRollModifiers }, { destination: 'ALL' });
+      return OBR.room.setMetadata({ [STATE_KEY]: allStates, [ROLL_MODIFIER_KEY]: allRollModifiers, [CONFLICT_KEY]: clone(gmTracker.conflict) }).then(async () => {
+        await OBR.broadcast.sendMessage(STATE_SYNC_CHANNEL, { states: allStates, rollModifiers: allRollModifiers }, { destination: 'ALL' });
         await OBR.broadcast.sendMessage(CONFLICT_SYNC_CHANNEL, clone(gmTracker.conflict), { destination: 'ALL' });
       }).catch((error) => {
         console.error('No se pudieron publicar los datos de seguimiento de los personajes', error);
@@ -1674,11 +1586,9 @@
     }
   }
   function playerTracker(id: string) {
-    if (!gmTracker.players[id]) gmTracker.players[id] = { states: [], risk: 'Ninguno', effortCoins: 3 };
+    if (!gmTracker.players[id]) gmTracker.players[id] = { states: [], risk: 'Ninguno' };
     const tracker = gmTracker.players[id];
     if (Array.isArray(tracker.states)) tracker.states = tracker.states.map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName).filter((stateName: string) => stateName !== 'Abrumado' && stateName !== 'Incapacitado');
-    if (!Number.isFinite(Number(tracker.effortCoins))) tracker.effortCoins = Math.max(0, 3 - (Number(tracker.overexertionUsed) || 0));
-    tracker.effortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins)));
     return gmTracker.players[id];
   }
   function getPlayerCharacter(player: any): Character | undefined {
@@ -1789,56 +1699,19 @@
     updateCharacter(); editingCharacter = false;
   }
   function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); }
-  async function adjustEffortCoins(delta: number) {
+  function adjustEffortCoins(delta: number) {
     if (![-1, 1].includes(delta)) return;
-
-    // Cualquier ajuste manual reinicia la selección del dado adicional.
-    // Si había una moneda reservada, se devuelve junto con el ajuste solicitado.
     const hadSelectedEffortDie = effortDiceBonus > 0;
     const adjustment = delta + (hadSelectedEffortDie ? 1 : 0);
-    const next = Math.max(0, Math.min(3, Number(visibleEffortCoins || 0) + adjustment));
-    if (next === visibleEffortCoins && !hadSelectedEffortDie) return;
-
+    visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + adjustment));
     effortDiceBonus = 0;
-    visibleEffortCoins = next;
-    if (hadSelectedEffortDie) {
-      appendSessionLog({
-        type: 'effort-cancelled',
-        title: 'Uso de moneda reiniciado',
-        detail: 'El ajuste manual de monedas canceló el dado adicional y devolvió la moneda reservada.',
-        timestamp: Date.now()
-      });
-    }
-
-    if (OBR.isAvailable) {
-      try {
-        const playerId = await OBR.player.getId();
-        if (adjustment !== 0) {
-          await OBR.broadcast.sendMessage(EFFORT_ADJUST_CHANNEL, {
-            playerId, delta: adjustment, requestedAt: Date.now()
-          }, { destination: 'ALL' });
-        }
-      } catch (error) {
-        console.error('No se pudieron sincronizar las monedas de esfuerzo', error);
-        dicePlusError = 'No se pudo sincronizar el ajuste de monedas de esfuerzo.';
-      }
-    } else {
-      const tracker = playerTracker('local');
-      tracker.effortCoins = next;
-      saveGmTracker();
-    }
+    localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+    if (hadSelectedEffortDie) appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda reiniciado', detail: 'El ajuste manual canceló el dado adicional y devolvió la moneda reservada.', timestamp: Date.now() });
   }
-  async function restCharacter() {
-    if (!confirm('¿El Narrador ha confirmado que hubo un descanso suficiente o atención médica adecuada?')) return;
-    try {
-      if (OBR.isAvailable) {
-        await OBR.broadcast.sendMessage(REST_REQUEST_CHANNEL, {
-          playerId: await OBR.player.getId(),
-          requestedAt: Date.now()
-        }, { destination: 'ALL' });
-      } else {
-        visibleEffortCoins = Math.max(0, Math.min(3, Number(playerTracker('local').effortCoins ?? 3)));
-      }
+  function restCharacter() {
+    if (!confirm('¿Confirmas que hubo un descanso suficiente o atención médica adecuada?')) return;
+    adjustWill(2);
+  }
       adjustWill(2);
       if (!OBR.isAvailable) {
         const tracker = playerTracker('local');
@@ -1991,50 +1864,6 @@
     saveGmTracker();
     OBR.broadcast.sendMessage(ROLL_MODIFIER_SYNC_CHANNEL, { playerId: id, modifier, updatedAt: Date.now() }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la ventaja o desventaja', error));
   }
-  function setResourceDraft(id: string, field: 'will' | 'effortCoins', event: Event) {
-    const value = (event.currentTarget as HTMLInputElement).value;
-    const current = resourceDrafts[id] || { will: '', effortCoins: '' };
-    resourceDrafts = { ...resourceDrafts, [id]: { ...current, [field]: value } };
-  }
-  function resourceValues(id: string) {
-    const player = partyMembers.find((member) => member.id === id);
-    const will = Number(getPlayerCharacter(player)?.will ?? 0);
-    const effortCoins = Number(playerTracker(id).effortCoins ?? 0);
-    return { will, effortCoins };
-  }
-  function resourceDraftChanged(id: string) {
-    const current = resourceValues(id);
-    const draft = resourceDrafts[id];
-    if (!draft) return false;
-    return (draft.will !== '' && Number(draft.will) !== current.will)
-      || (draft.effortCoins !== '' && Number(draft.effortCoins) !== current.effortCoins);
-  }
-  async function sendResourceUpdate(id: string) {
-    if (!OBR.isAvailable) return;
-    const current = resourceValues(id);
-    const draft = resourceDrafts[id] || { will: String(current.will), effortCoins: String(current.effortCoins) };
-    const will = Math.max(0, Math.floor(Number(draft.will === '' ? current.will : draft.will) || 0));
-    const effortCoins = Math.max(0, Math.floor(Number(draft.effortCoins === '' ? current.effortCoins : draft.effortCoins) || 0));
-    try {
-      const requestId = `resources_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const metadata = await OBR.room.getMetadata();
-      const updates = { ...(metadata?.[WILL_SYNC_KEY] || {}), [id]: { value: will, requestId } };
-      await OBR.room.setMetadata({ [WILL_SYNC_KEY]: updates });
-      playerTracker(id).effortCoins = effortCoins;
-      saveGmTracker();
-      await OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: id, will, effortCoins, requestId }, { destination: 'ALL' });
-      const player = partyMembers.find((member) => member.id === id);
-      const playerName = getPlayerCharacter(player)?.name || player?.name || 'Jugador';
-      const changes: string[] = [];
-      if (will !== current.will) changes.push(`Voluntad: ${current.will} → ${will}`);
-      if (effortCoins !== current.effortCoins) changes.push(`Monedas de esfuerzo: ${current.effortCoins} → ${effortCoins}`);
-      if (changes.length) appendSessionLog({ playerId: id, playerName, type: 'gm-resource', title: 'Recursos modificados por el narrador', detail: changes.join(' · ') });
-      resourceDrafts = { ...resourceDrafts, [id]: { will: String(will), effortCoins: String(effortCoins) } };
-    } catch (error) {
-      console.error('No se pudieron enviar los recursos a la ficha del jugador', error);
-    }
-  }
-
   function setSingleRollRisk(active: boolean) {
     if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null };
     if (active) {
@@ -2265,7 +2094,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 2 puntos de Voluntad (sin superar el máximo). El descanso no recupera monedas de esfuerzo. Con 0 Voluntad, siempre tiras 2d6 y conservas el menor, sin importar ventaja o desventaja.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Gastarla no genera Estados. Se restablecen a 3 al comenzar cada sesión.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0) || forcedLowRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: añadir +1d6 no modifica la tirada. Puedes gastar una moneda para repetir los 2d6, conservando el menor.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Gastarla no genera Estados. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0) || forcedLowRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: añadir +1d6 no modifica la tirada. Puedes gastar una moneda para repetir los 2d6, conservando el menor.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if Number(character.will) <= 0}<section class="card"><h2>Condición: Abrumado</h2><p>Automática por tener 0 Voluntad. Sigues actuando, pero tiras 2d6 y conservas el menor. Desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2628,7 +2457,7 @@
           <li><strong>Rasgos:</strong> conserva los 2 Rasgos fijos y escoge otros 2. Cada Rasgo aporta +1 dado cuando resulta directamente relevante. «Iniciado en lo arcano» es opcional. También puedes elegir «Personalizado», escribir un nombre y una descripción, y acordar su alcance con el Narrador.</li>
           <li><strong>Equipo:</strong> cada Rasgo proporciona tres espacios de objetos asociados. Debes completar al menos 12 objetos para terminar la creación.</li>
           <li><strong>Voluntad:</strong> comienzas con 4 puntos y tu máximo inicial también es 4.</li>
-          <li><strong>Monedas de esfuerzo:</strong> comienzas cada sesión con 3 monedas. El arquetipo y el concepto forman juntos la identidad del personaje: puedes gastar una moneda cuando la acción esté relacionada con el arquetipo o con el concepto. Puedes añadir 1d6 a una tirada o volver a lanzar todos sus dados. Gastar una moneda no genera Estados.</li>
+          <li><strong>Monedas de esfuerzo:</strong> comienzas con 3 monedas. El arquetipo y el concepto forman juntos la identidad del personaje: puedes gastar una moneda cuando la acción esté relacionada con el arquetipo o con el concepto. Puedes añadir 1d6 a una tirada o volver a lanzar todos sus dados. Gastar una moneda no genera Estados; el saldo se administra desde tu ficha.</li>
         </ul>
       </section>
 
