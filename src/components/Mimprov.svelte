@@ -6,6 +6,7 @@
   import { getConceptOptions } from '../data/concept-library';
   import { APPEARANCE_AGES, getRandomAppearance, type AppearanceAge, type AppearanceGender } from '../data/appearance-library';
   import { GM_NPC_GENRES, getRandomGmNpcPersonality, type GmNpcGenre } from '../data/gm-npc-library';
+  import { getRandomGmNpcName, type GmNpcNameGender } from '../data/gm-npc-name-library';
   import PlayerCharacterSheet from './PlayerCharacterSheet.svelte';
 
   const DATA_KEY = 'com.heunithen.dummysheet-mimprov/sheet';
@@ -536,9 +537,10 @@
   let conflictDanger = 'Bajo';
   let singleRollRisk: { id: string; danger: string } | null = null;
   let gmLoaded = false;
-  type GmNpc = { genre: GmNpcGenre; name: string; appearance: string; personality: string; nameGender?: 'masculine' | 'feminine'; appearanceAge?: AppearanceAge; appearanceGender?: AppearanceGender };
+  type GmNpc = { genre: GmNpcGenre; name: string; appearance: string; personality: string; nameGender?: GmNpcNameGender; appearanceAge?: AppearanceAge; appearanceGender?: AppearanceGender };
   let gmNpcCharacters: GmNpc[] = [];
   let selectedGmNpcGenre: GmNpcGenre = 'fantasy';
+  let selectedGmNpcGender: GmNpcNameGender = 'masculine';
   let gmNpcNotes = '';
   let sharedGmNpcs: Array<{ index: number; npc: GmNpc }> = [];
   let selectedGenre = 'fantasy';
@@ -1334,21 +1336,15 @@
     }
   });
 
-  function createGmNpc(genre: GmNpcGenre): GmNpc {
-    const genreConfig = GM_NPC_GENRES.find((item) => item.id === genre) || GM_NPC_GENRES[0];
-    const gender = Math.random() < 0.5 ? 'masculine' : 'feminine';
-    const appearanceGender: AppearanceGender = gender === 'feminine' ? 'female' : 'male';
+  function createGmNpc(genre: GmNpcGenre, selectedGender: GmNpcNameGender = selectedGmNpcGender): GmNpc {
+    const appearanceGender: AppearanceGender = selectedGender === 'feminine' ? 'female' : 'male';
     const age = APPEARANCE_AGES[Math.floor(Math.random() * APPEARANCE_AGES.length)].value;
-    const firstNames = getNameOptions(genreConfig.nameStyle, gender);
-    const surnames = getSurnameOptions(genreConfig.nameStyle);
-    const firstName = firstNames[Math.floor(Math.random() * firstNames.length)] || 'Alex';
-    const surname = surnames[Math.floor(Math.random() * surnames.length)] || 'Silva';
     return {
       genre,
-      name: `${firstName} ${surname}`,
+      name: getRandomGmNpcName(genre, selectedGender),
       appearance: getRandomAppearance(age, appearanceGender),
       personality: getRandomGmNpcPersonality(genre),
-      nameGender: gender,
+      nameGender: selectedGender,
       appearanceAge: age,
       appearanceGender
     };
@@ -1455,6 +1451,7 @@
     const room = OBR.isAvailable ? OBR.room.id : 'local';
     localStorage.setItem('mimprov-gm-npcs-v2-' + room, JSON.stringify(gmNpcCharacters));
     localStorage.setItem('mimprov-gm-npc-genre-v1-' + room, selectedGmNpcGenre);
+    localStorage.setItem('mimprov-gm-npc-gender-v1-' + room, selectedGmNpcGender);
   }
 
   function loadGmNpcCharacters() {
@@ -1463,6 +1460,8 @@
     try {
       const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) as GmNpcGenre | null;
       selectedGmNpcGenre = GM_NPC_GENRES.some((genre) => genre.id === savedGenre) ? savedGenre! : 'fantasy';
+      const savedGender = localStorage.getItem('mimprov-gm-npc-gender-v1-' + room) as GmNpcNameGender | null;
+      selectedGmNpcGender = savedGender === 'feminine' ? 'feminine' : 'masculine';
       const raw = localStorage.getItem(key) || localStorage.getItem('mimprov-gm-npcs-v1-' + room);
       const stored = raw ? JSON.parse(raw) : [];
       const valid = Array.isArray(stored) && stored.length === 5 && stored.every((npc: any) =>
@@ -1479,21 +1478,20 @@
   }
 
   function changeGmNpcGenre() {
-    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre));
+    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
+    saveGmNpcCharacters();
+  }
+
+  function changeGmNpcGender() {
+    gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre, selectedGmNpcGender));
     saveGmNpcCharacters();
   }
 
   function rerollGmNpcName(index: number) {
     const npc = gmNpcCharacters[index];
     if (!npc) return;
-    const config = GM_NPC_GENRES.find((item) => item.id === npc.genre) || GM_NPC_GENRES[0];
-    const gender = npc.nameGender || 'masculine';
-    const firstNames = getNameOptions(config.nameStyle, gender);
-    const surnames = getSurnameOptions(config.nameStyle);
-    if (!firstNames.length || !surnames.length) return;
-    const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
-    const surname = surnames[Math.floor(Math.random() * surnames.length)];
-    gmNpcCharacters[index] = { ...npc, name: `${firstName} ${surname}` };
+    const gender = npc.nameGender || selectedGmNpcGender;
+    gmNpcCharacters[index] = { ...npc, name: getRandomGmNpcName(npc.genre, gender), nameGender: gender };
     updateGmNpc(index);
   }
 
@@ -2241,6 +2239,11 @@
           {#each GM_NPC_GENRES as genre}
             <option value={genre.id}>{genre.label}</option>
           {/each}
+        </select>
+        <label for="gm-npc-gender">Sexo de los PNJ</label>
+        <select id="gm-npc-gender" bind:value={selectedGmNpcGender} on:change={changeGmNpcGender}>
+          <option value="masculine">Hombres</option>
+          <option value="feminine">Mujeres</option>
         </select>
         <div class="gm-npc-list">
           {#each gmNpcCharacters as npc, index (index)}
