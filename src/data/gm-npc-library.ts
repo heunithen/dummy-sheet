@@ -1,14 +1,26 @@
-export type GmNpcGenre = 'fantasy' | 'scifi' | 'horror' | 'modern' | 'postapocalyptic';
+import type { GmNpcGenre } from './gm-npc-name-library';
 
-export const GM_NPC_GENRES: { id: GmNpcGenre; label: string; nameStyle: string }[] = [
-  { id: 'fantasy', label: 'Fantasía', nameStyle: 'fantasy' },
-  { id: 'scifi', label: 'Ciencia ficción', nameStyle: 'futuristic' },
-  { id: 'horror', label: 'Terror', nameStyle: 'contemporary' },
-  { id: 'modern', label: 'Moderno', nameStyle: 'contemporary' },
-  { id: 'postapocalyptic', label: 'Postapocalíptico', nameStyle: 'contemporary' }
+export const GM_NPC_GENRES: { id: GmNpcGenre; label: string }[] = [
+  { id: 'fantasy', label: 'Medieval fantástico' },
+  { id: 'cyberpunk', label: 'Cyberpunk' },
+  { id: 'contemporary-horror', label: 'Terror contemporáneo' },
+  { id: '1920s-horror', label: 'Terror años 20' },
+  { id: 'japanese-contemporary', label: 'Japonés contemporáneo' },
+  { id: 'japanese-medieval', label: 'Japonés medieval' }
 ];
 
-const personalities: Record<GmNpcGenre, string[]> = {
+type PersonalityStyle = 'fantasy' | 'scifi' | 'horror' | 'modern' | 'postapocalyptic';
+const personalityStyle: Record<GmNpcGenre, PersonalityStyle> = {
+  fantasy: 'fantasy',
+  cyberpunk: 'scifi',
+  'contemporary-horror': 'horror',
+  '1920s-horror': 'horror',
+  'japanese-contemporary': 'modern',
+  'japanese-medieval': 'fantasy'
+};
+
+const personalities: Record<PersonalityStyle, string[]> = {
+const personalities: Record<PersonalityStyle, string[]> = {
   fantasy: [
     'Reservado y observador; habla poco, pero rara vez pasa algo por alto.',
     'Carismática y sociable; sabe ganarse la confianza de quienes conoce.',
@@ -71,7 +83,10 @@ const personalities: Record<GmNpcGenre, string[]> = {
   ]
 };
 
+};
+
 export function getRandomGmNpcPersonality(genre: GmNpcGenre): string {
-  const options = personalities[genre] || personalities.fantasy;
+  const style = personalityStyle[genre] || 'fantasy';
+  const options = personalities[style] || personalities.fantasy;
   return options[Math.floor(Math.random() * options.length)];
 }
