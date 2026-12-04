@@ -30,6 +30,7 @@
   export let onRoll: () => void = () => {};
   export let onSpendEffort: (mode: 'extra-die' | 'reroll') => void = () => {};
   export let onAdjustWill: (delta: number) => void = () => {};
+  export let onAdjustEffort: (delta: number) => void = () => {};
   let cursorX = 0;
   let cursorY = 0;
   let cursorVisible = false;
@@ -177,6 +178,11 @@
               <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar moneda para añadir un dado" disabled={index >= effortCoins || pendingRoll || effortDiceBonus > 0} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
             <strong class="resource-value">{effortCoins} / 3</strong>
+          </div>
+          <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de sobreesfuerzo">
+            <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de sobreesfuerzo">−</button>
+            <span>Ajustar monedas</span>
+            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 3} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
           </div>
           {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
           {#if lastRoll?.retryNotation}<button type="button" class="effort-reroll" on:click={() => onSpendEffort('reroll')} disabled={pendingRoll || effortCoins <= 0}>↻ Repetir tirada</button>{/if}
@@ -469,6 +475,7 @@
   .will-adjust-controls { display:flex; align-items:center; justify-content:center; gap:.75rem; margin-top:.85rem; }
   .will-adjust-controls button { width:2rem; height:2rem; padding:0; border:1px solid var(--sheet-gold); border-radius:6px; background:#373a3e; color:var(--sheet-accent); font-size:1.2rem; font-weight:800; cursor:pointer; }
   .will-adjust-controls button:disabled { opacity:.3; cursor:not-allowed; }
+  .effort-adjust-controls { margin-top:.65rem; }
   .will-adjust-controls span { color:var(--sheet-muted); font-size:.75rem; }
   .hint, .empty-copy, .condition-note { margin:.8rem 0 0; color:var(--sheet-muted); font-size:.8rem; line-height:1.5; }
   .condition-note { color:#f2c879; }
