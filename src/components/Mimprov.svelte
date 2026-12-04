@@ -887,8 +887,8 @@
   $: selectedMagicSpellBonus = selectedMagicSpell?.magnitude === 'moderate' ? 1 : selectedMagicSpell?.magnitude === 'extraordinary' ? 2 : 0;
   $: selectedApproachScore = Number(character.approaches?.[selectedApproach] || 0);
   $: selectedTraitBonus = selectedTrait && character.traits.includes(selectedTrait) ? 1 : 0;
-  $: selectedEquipmentIds = selectedEquipmentIds.filter((id) => character.inventory?.some((item: Item) => Number(item.id) === id));
-  $: selectedEquipmentBonus = selectedEquipmentIds.length;
+  $: validSelectedEquipmentIds = selectedEquipmentIds.filter((id) => character.inventory?.some((item: Item) => Number(item.id) === id));
+  $: selectedEquipmentBonus = validSelectedEquipmentIds.length;
   $: selectedState = activeStates.find((stateName) => {
     const state = STATES.find((item) => item.name === stateName);
     return !!state && (state.enfoque === selectedApproach || state.enfoque === 'Todos');
@@ -2099,7 +2099,7 @@
             console.error('No se pudo guardar la activación de Estados', error);
           }
         }}
-        {selectedEquipmentIds}
+        selectedEquipmentIds={validSelectedEquipmentIds}
         onToggleEquipment={async (itemId) => {
           selectedEquipmentIds = selectedEquipmentIds.includes(itemId)
             ? selectedEquipmentIds.filter((id) => id !== itemId)
