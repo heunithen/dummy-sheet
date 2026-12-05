@@ -2488,7 +2488,7 @@
           <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un riesgo, se compara con el riesgo del conjuro y se aplica el nivel más alto. Solo se pierde Voluntad si la tirada fracasa (resultado 1–4).</p><p>Las monedas de esfuerzo pueden amortiguar la pérdida de Voluntad por riesgo en cualquier tirada. Cada moneda reduce en 1 punto la pérdida. Esta opción no evita otras consecuencias narrativas del fracaso. Las monedas también conservan sus funciones de añadir 1d6 o repetir todos los dados.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un riesgo, se compara con el riesgo del conjuro y se aplica el nivel más alto. Solo se pierde Voluntad si la tirada fracasa (resultado 1–4).</p><p>Las monedas también conservan sus funciones de añadir 1d6 o repetir todos los dados.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2551,7 +2551,7 @@
         <section class="gm-sheet-picker" aria-label="Seleccionar personaje">
           {#each partyMembers as player (player.id)}
             {@const sheetCharacter = getPlayerCharacter(player)}
-            <button type="button" class:active={selectedPlayerId === player.id} on:click={() => { selectedPlayerId = player.id; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetEquipmentIds = []; gmSheetLastRoll = null; gmSheetSelectedSpellId = ''; gmSheetEffortBonus = 0; gmSheetEffortMitigation = 0; gmSheetError = ''; }}>
+            <button type="button" class:active={selectedPlayerId === player.id} on:click={() => { selectedPlayerId = player.id; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetEquipmentIds = []; gmSheetLastRoll = null; gmSheetSelectedSpellId = ''; gmSheetEffortBonus = 0; gmSheetError = ''; }}>
               <strong>{sheetCharacter?.name || player.name || 'Personaje sin nombre'}</strong>
               <small>{player.name || 'Jugador'}</small>
             </button>
@@ -2866,7 +2866,6 @@
         <h2>8. Magia</h2>
         <p>Todos los conjuros requieren una tirada normal. La magnitud no añade dados ni éxitos adicionales: determina el Riesgo mínimo del conjuro. Truco simple: Riesgo bajo (1); magia moderada: Riesgo medio (2); magia extraordinaria: Riesgo alto (3).</p>
         <p>La magia siempre implica Riesgo, incluso fuera de un conflicto. Si la situación también tiene Riesgo, se aplica el nivel más alto entre ambos. Solo pierdes Voluntad si fracasas (resultado 1–4); no existe un coste adicional de lanzamiento.</p>
-        <p>Puedes amortiguar esa pérdida con monedas de esfuerzo en cualquier tirada. Cada moneda reduce en 1 punto la pérdida de Voluntad y solo se gasta si efectivamente la reduce. Esta opción no evita otras consecuencias narrativas del fracaso.</p>
         <p>La resistencia a los efectos de control mental se resuelve narrativamente según la tirada y la situación, sin una tirada opuesta independiente. Los conjuros no requieren concentración y pueden mantenerse varios simultáneamente. Sus duraciones se indican en el catálogo.</p>
       </section>
       <section class="card">
