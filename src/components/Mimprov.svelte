@@ -537,7 +537,7 @@
   const savedCharactersKey = 'mimprov-saved-characters-v1';
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
-  let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null }, magicEnabled: true };
+  let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo' }, magicEnabled: true };
   let magicEnabled = true;
   let conflictActive = false;
   let conflictDanger = 'Bajo';
@@ -629,7 +629,6 @@
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
-  $: initialConflictResistance = partyMembers.length * 2;
 
 
   function traitLabel(trait: string, genre: string = selectedGenre): string {
@@ -1669,16 +1668,19 @@
     try {
       const room = OBR.isAvailable ? OBR.room.id : 'local';
       const raw = localStorage.getItem('mimprov-gm-v1-' + room);
-      gmTracker = raw ? JSON.parse(raw) : { players: {}, conflict: { danger: 'Bajo', resistance: null } };
+      gmTracker = raw ? JSON.parse(raw) : { players: {}, conflict: { danger: 'Bajo' } };
       if (!gmTracker || typeof gmTracker !== 'object') gmTracker = { players: {}, conflict: { danger: 'Bajo', resistance: null } };
       if (!gmTracker.players || typeof gmTracker.players !== 'object') gmTracker.players = {};
       if (typeof gmTracker.magicEnabled !== 'boolean') gmTracker.magicEnabled = true;
       magicEnabled = gmTracker.magicEnabled;
-      if (!gmTracker.conflict || typeof gmTracker.conflict !== 'object') gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null };
+      if (!gmTracker.conflict || typeof gmTracker.conflict !== 'object') gmTracker.conflict = { active: false, danger: 'Bajo' };
+      delete gmTracker.conflict.resistance;
+      delete gmTracker.conflict.rollCounts;
+      delete gmTracker.conflict.countedRollIds;
+      delete gmTracker.conflict.result;
       if (typeof gmTracker.conflict.active !== 'boolean') gmTracker.conflict.active = false;
       if (!['Bajo', 'Medio', 'Alto'].includes(gmTracker.conflict.danger)) gmTracker.conflict.danger = 'Bajo';
-      if (gmTracker.conflict.resistance !== null && !Number.isFinite(Number(gmTracker.conflict.resistance))) gmTracker.conflict.resistance = null;
-    } catch { gmTracker = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null } }; }
+    } catch { gmTracker = { players: {}, conflict: { active: false, danger: 'Bajo' } }; }
     conflictActive = gmTracker.conflict.active === true;
     conflictDanger = gmTracker.conflict.danger || 'Bajo';
     saveGmTracker();
@@ -1894,9 +1896,8 @@
   }
 
   function resolveConflict() {
-    const conflict = gmTracker.conflict || { active: false, danger: 'Bajo', resistance: null };
+    const conflict = gmTracker.conflict || { active: false, danger: 'Bajo' };
     conflict.active = false;
-    conflict.result = '';
     gmTracker.conflict = conflict;
     saveGmTracker();
   }
@@ -1915,7 +1916,7 @@
     OBR.broadcast.sendMessage(ROLL_MODIFIER_SYNC_CHANNEL, { playerId: id, modifier, updatedAt: Date.now() }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la ventaja o desventaja', error));
   }
   function setSingleRollRisk(active: boolean) {
-    if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null };
+    if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo' };
     if (active) {
       gmTracker.conflict.singleRollRisk = {
         active: true,
@@ -1928,33 +1929,17 @@
   }
 
   function setConflictActive(active: boolean) {
-    if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null };
+    if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo' };
     const conflict = gmTracker.conflict;
     if (active) {
       const participants = partyMembers.map(player => player.id);
       if (!participants.length) { alert('No hay personajes creados para iniciar el conflicto.'); return; }
       conflict.participantIds = participants;
       conflict.exemptIds = [];
-      conflict.rollCounts = {};
-      conflict.countedRollIds = {};
-      if (conflict.resistance === null || conflict.resistance === undefined) conflict.resistance = participants.length * 2;
       conflict.active = true;
-      conflict.result = '';
     } else {
       conflict.active = false;
-      conflict.result = '';
     }
-    saveGmTracker();
-  }
-  function adjustConflictResistance(delta: number) {
-    if (!gmTracker.conflict) gmTracker.conflict = { danger: 'Bajo', resistance: null };
-    const current = gmTracker.conflict.resistance ?? initialConflictResistance;
-    gmTracker.conflict.resistance = Math.max(0, current + delta);
-    saveGmTracker();
-  }
-  function resetConflictResistance() {
-    if (!gmTracker.conflict) gmTracker.conflict = { danger: 'Bajo', resistance: null };
-    gmTracker.conflict.resistance = null;
     saveGmTracker();
   }
   function setConflictDanger(danger: string) {
@@ -2345,21 +2330,6 @@
             </div>
             <div class="danger-levels">{#each ['Bajo', 'Medio', 'Alto'] as danger}<button class:active={gmTracker.conflict.danger === danger} class="secondary" on:click={() => setConflictDanger(danger)}>{danger}</button>{/each}</div>
           </div>
-          <div class="gm-control-block">
-            <div class="gm-control-copy">
-              <h3>Resistencia</h3>
-              <p>Es el valor de referencia que el narrador puede ajustar para el conflicto. La base sugerida es de 2 puntos por cada jugador conectado. Puedes modificarla de uno en uno o restablecerla a ese valor sugerido antes de iniciar.</p>
-            </div>
-            <div class="gm-conflict-resistance">
-              <strong>{gmTracker.conflict.resistance ?? initialConflictResistance}</strong>
-              <small>Base sugerida: {initialConflictResistance}</small>
-              <div class="resistance-controls compact-resistance-controls">
-                <button class="secondary" on:click={() => adjustConflictResistance(-1)} disabled={gmTracker.conflict.active || (gmTracker.conflict.resistance ?? initialConflictResistance) <= 0}>−1</button>
-                <button on:click={() => adjustConflictResistance(1)} disabled={gmTracker.conflict.active}>+1</button>
-                <button class="secondary" on:click={resetConflictResistance} disabled={gmTracker.conflict.active}>Restablecer</button>
-              </div>
-            </div>
-          </div>
         </section>
       </section>
       <section class="gm-conflict-section">
@@ -2368,7 +2338,7 @@
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Conflicto</h3>
-              <p>Inicia el conflicto cuando la configuración esté lista. Al activarlo, se registra a los jugadores conectados como participantes y se fija la Resistencia. Mientras esté activo no podrás cambiarla. No hay rondas ni una duración fija: el narrador decide cuándo termina y cuándo corresponde pedir una tirada con riesgo.</p>
+              <p>Inicia el conflicto cuando la configuración esté lista. Al activarlo, se registra a los jugadores conectados como participantes. No hay rondas ni una duración fija: el Narrador decide cómo evoluciona la situación, cuándo pedir una tirada con riesgo y cuándo termina el conflicto.</p>
             </div>
             <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button>
           </div>
@@ -2702,14 +2672,14 @@
 
       <section class="card">
         <h2>7. Conflictos</h2>
-        <p>El Narrador selecciona qué personajes participan. Solo ellos cuentan para la Resistencia y pueden contribuir a resolver el conflicto.</p>
+        <p>El Narrador determina qué personajes participan y cómo evoluciona la oposición. El conflicto se resuelve mediante la ficción y las tiradas con riesgo, sin puntos de vida, Resistencia ni otro contador de progreso para los enemigos.</p>
         <ul>
-          <li>El conflicto no tiene rondas ni una duración fija. El Narrador decide cómo evoluciona la situación y cuándo pedir una tirada con riesgo.</li>
+          <li>El conflicto no tiene rondas ni una duración fija. El Narrador decide cuándo pedir una tirada con riesgo y cuándo termina la situación.</li>
           <li>Se recomiendan dos tiradas con riesgo por jugador durante un conflicto; nunca se deberían superar tres por jugador. Es una referencia para el Narrador, no un límite automático de la aplicación.</li>
-          <li>La Resistencia base equivale a 2 puntos por participante. El Narrador puede ajustarla para representar la escala o fortaleza de la oposición.</li>
-          <li>Cada dado que muestre un 6 reduce la Resistencia en 1. Un 5 logra la acción con una consecuencia, pero no reduce Resistencia. Un fracaso pierde Voluntad según el peligro: <strong>Bajo −1, Medio −2, Alto −3</strong>.</li>
-          <li>La victoria se obtiene cuando la Resistencia del enemigo llega a 0. Si el conflicto termina antes de agotar la Resistencia, el Narrador determina el desenlace; no hay otros tipos de victoria o derrota automáticos.</li>
-          <li>El Narrador administra el nivel de peligro, la Resistencia y los Estados de los personajes. El Riesgo determina el coste del fracaso, no la dificultad de la oposición.</li>
+          <li>Un resultado de 6 representa un avance importante hacia el objetivo. Un 5 permite realizar la acción, pero con una consecuencia. El Narrador interpreta el alcance de cada resultado según la situación; ningún resultado termina automáticamente el conflicto.</li>
+          <li>Un fracaso pierde Voluntad según el peligro: <strong>Bajo −1, Medio −2, Alto −3</strong>.</li>
+          <li>La victoria, la retirada, la negociación o cualquier otro desenlace dependen de lo ocurrido en la ficción y del criterio del Narrador. No hay condiciones de victoria o derrota automáticas.</li>
+          <li>El nivel de peligro orienta el coste del fracaso, no establece una dificultad numérica para la oposición.</li>
         </ul>
       </section>
 
@@ -2910,11 +2880,7 @@
   .gm-control-copy h3 { margin:0 0 .35rem; }
   .gm-control-copy p { margin:0; color:#b8bbc0; line-height:1.5; }
   .gm-conflict-top { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,1fr); gap:1.5rem; align-items:center; }
-  .gm-conflict-resistance { display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:.2rem .7rem; }
-  .gm-conflict-resistance strong { color:#f2c879; font-size:2rem; }
-  .gm-conflict-resistance small { color:#999; }
-  .gm-conflict-resistance .resistance-controls { grid-column:1 / -1; margin-top:.35rem; }
-  .gm-conflict-card > p { margin:.8rem 0 .25rem; }
+    .gm-conflict-card > p { margin:.8rem 0 .25rem; }
   .gm-conflict-status { margin-bottom:0 !important; }
   .gm-conflict-actions { display:flex; align-items:center; gap:.85rem; flex-wrap:wrap; margin-top:1rem; }
   .conflict-toggle-button { border:1px solid #b58d4c; border-radius:6px; background:#b58d4c; color:#171717; padding:.65rem 1rem; font-weight:750; cursor:pointer; transition:background .2s ease,border-color .2s ease; }
@@ -3032,20 +2998,13 @@
   .check-row { display:flex; align-items:flex-start; gap:.6rem; margin:.4rem 0; padding:.5rem; background:#222427; border-radius:5px; }
   .check-row input { width:auto; margin:.2rem 0 0; }
   .check-row small { display:block; color:#999; margin-top:.2rem; }
-  .danger-levels, .resistance-controls { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .danger-levels { display:flex; flex-wrap:wrap; gap:.5rem; }
   .participant-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; margin:.7rem 0; }
   .participant-list .check-row { margin:0; }
   .danger-levels button.active { background:#6d542b; border-color:#d8b66f; color:#fff; }
-  .resistance-value { color:#f2c879; font-size:3rem; font-weight:750; margin:.4rem 0; }
   .control-subcard { margin:1rem 0 0; padding:1rem; background:#222427; }
   .control-subcard h3 { margin:0 0 .5rem; }
   .control-subcard h4 { margin:.8rem 0 .4rem; color:#d8b66f; }
-  .resistance-card { max-width:520px; }
-  .resistance-summary { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:.7rem 0 .3rem; }
-  .resistance-summary div { display:flex; align-items:baseline; gap:.65rem; }
-  .resistance-summary strong { color:#f2c879; font-size:1.8rem; }
-  .resistance-summary small { color:#999; }
-  .compact-resistance-controls button { padding:.4rem .7rem; font-size:.82rem; }
   .gm-adjust-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
   .gm-adjust-row .stepper { gap:.45rem; }
   .gm-adjust-row .stepper button { width:1.75rem; height:1.75rem; font-size:1rem; }
