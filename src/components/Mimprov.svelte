@@ -2354,7 +2354,28 @@
       </section>
       <section class="important-others-section">
         <h2>Otros personajes</h2>
-        <section class="card gm-npc-settings">
+      <section class="important-others-section">
+        <h2>Personajes importantes guardados ({sharedGmNpcs.length})</h2>
+        {#if sharedGmNpcs.length}
+          <div class="gm-npc-list">
+            {#each sharedGmNpcs as entry (entry.id)}
+              <article class="gm-npc-card" class:gm-npc-hidden={entry.hidden}>
+                <div class="gm-npc-heading">
+                  <div><small>{entry.hidden ? 'Oculto para jugadores' : 'Visible para jugadores'}</small><h3>{entry.npc.name}</h3></div>
+                  <div class="gm-npc-actions">
+                    <button class="secondary" disabled={gmNpcShareBusy} on:click={() => setGmNpcHidden(entry.id, !entry.hidden)}>{entry.hidden ? 'Mostrar' : 'Ocultar'}</button>
+                    <button class="secondary danger-button" disabled={gmNpcShareBusy} on:click={() => deleteGmNpc(entry.id)}>Eliminar</button>
+                  </div>
+                </div>
+                <div class="gm-npc-details"><section><h4>Aspecto</h4><p>{entry.npc.appearance}</p></section><section><h4>Carácter</h4><p>{entry.npc.personality}</p></section></div>
+              </article>
+            {/each}
+          </div>
+        {:else}
+          <p class="muted">Todavía no has guardado personajes importantes.</p>
+        {/if}
+      </section>
+      <section class="card gm-npc-settings">
           <h3>Generación de personajes importantes</h3>
           <label for="gm-npc-genre">Ambientación</label>
           <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre}>
@@ -2394,27 +2415,7 @@
           </article>
         {/if}
       </section>
-      <section class="important-others-section">
-        <h2>Personajes importantes guardados ({sharedGmNpcs.length})</h2>
-        {#if sharedGmNpcs.length}
-          <div class="gm-npc-list">
-            {#each sharedGmNpcs as entry (entry.id)}
-              <article class="gm-npc-card" class:gm-npc-hidden={entry.hidden}>
-                <div class="gm-npc-heading">
-                  <div><small>{entry.hidden ? 'Oculto para jugadores' : 'Visible para jugadores'}</small><h3>{entry.npc.name}</h3></div>
-                  <div class="gm-npc-actions">
-                    <button class="secondary" disabled={gmNpcShareBusy} on:click={() => setGmNpcHidden(entry.id, !entry.hidden)}>{entry.hidden ? 'Mostrar' : 'Ocultar'}</button>
-                    <button class="secondary danger-button" disabled={gmNpcShareBusy} on:click={() => deleteGmNpc(entry.id)}>Eliminar</button>
-                  </div>
-                </div>
-                <div class="gm-npc-details"><section><h4>Aspecto</h4><p>{entry.npc.appearance}</p></section><section><h4>Carácter</h4><p>{entry.npc.personality}</p></section></div>
-              </article>
-            {/each}
-          </div>
-        {:else}
-          <p class="muted">Todavía no has guardado personajes importantes.</p>
-        {/if}
-      </section>
+
     </main>
   {:else if $isGM && activeTab === 'pnj-notas'}
     <main class="content gm-content">
