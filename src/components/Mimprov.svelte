@@ -2309,6 +2309,8 @@
         }}
         conflictActive={visibleConflictActive}
         effortCoins={visibleEffortCoins}
+        effortMitigation={effortMitigation}
+        onAdjustEffortMitigation={adjustEffortMitigation}
         spells={playerMagicRecord?.spells || []}
         magicEnabled={magicEnabled}
         catalogSpells={MAGIC_CATALOG}
@@ -2584,6 +2586,8 @@
             onToggleEquipment={(itemId) => { gmSheetEquipmentIds = gmSheetEquipmentIds.includes(itemId) ? [] : [itemId]; }}
             conflictActive={!!gmTracker.conflict?.active && (!Array.isArray(gmTracker.conflict?.participantIds) || gmTracker.conflict.participantIds.includes(selectedPlayerId))}
             effortCoins={gmSheetEffortCoins}
+            effortMitigation={gmSheetEffortMitigation}
+            onAdjustEffortMitigation={adjustGmSheetEffortMitigation}
             spells={gmSheetSpells}
             magicEnabled={magicEnabled}
             catalogSpells={MAGIC_CATALOG}
