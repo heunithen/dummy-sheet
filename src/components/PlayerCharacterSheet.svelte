@@ -241,7 +241,7 @@
             {#each [...new Set(catalogSpells.map((spell) => spell.category))] as category}
               <div class="spell-category"><h4>{category}</h4>
                 {#each catalogSpells.filter((spell) => spell.category === category) as spell}
-                  <article class="spell-catalog-item"><div><strong>{spell.name}</strong><p>{spell.effect}</p><small>{spell.magnitude === 'extraordinary' ? 'Magia extraordinaria' : spell.magnitude === 'moderate' ? 'Magia moderada' : 'Truco simple'} · Coste: {spell.willCost} Voluntad</small></div>
+                  <article class="spell-catalog-item"><div><strong>{spell.name}</strong><p>{spell.effect}</p><small>{spell.magnitude === 'extraordinary' ? 'Magia extraordinaria' : spell.magnitude === 'moderate' ? 'Magia moderada' : 'Truco simple'} · Riesgo {spell.risk || (spell.magnitude === 'extraordinary' ? 'Alto' : spell.magnitude === 'moderate' ? 'Medio' : 'Bajo')}</small></div>
                     {#if characterSpells.some((known) => known.id === spell.id)}<span class="spell-added">Agregado</span>{:else}<button type="button" class="spell-add-button" on:click={() => onAddSpell(spell)}>Agregar</button>{/if}
                   </article>
                 {/each}
