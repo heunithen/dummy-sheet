@@ -1107,11 +1107,11 @@
       return;
     }
     if (gmSheetEffortCoins <= 0) return;
-    gmSheetEffortMitigation = 0;
     const approach = mode === 'reroll' ? (gmSheetLastRoll?.approach || gmSheetApproach) : gmSheetApproach;
     const state = STATES.find((item) => item.enfoque === approach)?.name;
     if (!state || gmSheetStates.includes(state)) { gmSheetError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.'; return; }
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
+    gmSheetEffortMitigation = Math.min(gmSheetEffortMitigation, Math.max(0, gmSheetEffortCoins - 1));
     if (mode === 'extra-die') { gmSheetEffortBonus = 1; gmSheetError = ''; return; }
     if (!gmSheetLastRoll?.retryNotation || !Number.isFinite(gmSheetLastRoll.retryPool)) return;
     await sendDiceRoll(gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, approach, true, gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name, gmSheetLastRoll.riskLevel || 'Ninguno', gmSheetEffortMitigation);
@@ -1173,9 +1173,9 @@
       return false;
     }
     if (visibleEffortCoins <= 0) return false;
-    effortMitigation = 0;
     if (mode === 'reroll' && (!lastRoll || !lastRoll.retryNotation || !Number.isFinite(lastRoll.retryPool))) return false;
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
+    effortMitigation = Math.min(effortMitigation, visibleEffortCoins);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
     appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: mode === 'reroll' ? 'Gastaste 1 moneda para repetir la tirada.' : 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
@@ -1234,6 +1234,7 @@
       tracker.will = nextWill;
       tracker.effortCoins = currentCoins - coinsSpent;
       gmSheetEffortMitigation = 0;
+      if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
       OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: currentCoins - coinsSpent }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
