@@ -1407,77 +1407,75 @@
   }
 
 
-  function isGmNpcShared(index: number) {
-    return sharedGmNpcs.some((entry) => entry.index === index);
-  }
-
-  const gmNpcShareTimers = new Map<number, ReturnType<typeof setTimeout>>();
-  function updateGmNpc(index: number) {
-    gmNpcCharacters = [...gmNpcCharacters];
-    saveGmNpcCharacters();
-    const pending = gmNpcShareTimers.get(index);
-    if (pending) clearTimeout(pending);
-    if (!OBR.isAvailable || !isGmNpcShared(index)) return;
-    gmNpcShareTimers.set(index, setTimeout(async () => {
-      gmNpcShareTimers.delete(index);
-      try {
-        const metadata = await OBR.room.getMetadata();
-        const current = Array.isArray(metadata?.[SHARED_GM_NPCS_KEY]) ? metadata[SHARED_GM_NPCS_KEY] : [];
-        const next = current.map((entry: any) => entry.index === index ? { index, npc: clone(gmNpcCharacters[index]) } : entry);
-        await OBR.room.setMetadata({ [SHARED_GM_NPCS_KEY]: next });
-        sharedGmNpcs = next;
-      } catch (error) { console.error('No se pudo sincronizar el PNJ editado', error); }
-    }, 250));
-  }
-
   let gmNpcShareBusy = false;
 
-  async function toggleGmNpcShare(index: number) {
+  function updateGmNpc() {
+    gmNpcCharacters = [...gmNpcCharacters];
+    saveGmNpcCharacters();
+  }
+
+  async function saveCurrentGmNpc() {
     if (!$isGM || !OBR.isAvailable || gmNpcShareBusy) return;
-    const currentNpc = gmNpcCharacters[index];
-    if (!currentNpc) return;
+    const npc = gmNpcCharacters[0];
+    if (!npc?.name?.trim() || !npc.appearance?.trim() || !npc.personality?.trim()) {
+      await OBR.notification.show('Completa nombre, aspecto y carácter antes de guardar.', 'WARNING');
+      return;
+    }
     gmNpcShareBusy = true;
     try {
-      // Leer siempre el estado persistido más reciente para no perder otros PNJ
-      // cuando se comparten varios seguidos.
       const metadata = await OBR.room.getMetadata();
-      const current = Array.isArray(metadata?.[SHARED_GM_NPCS_KEY])
-        ? metadata[SHARED_GM_NPCS_KEY] as Array<{ index: number; npc: GmNpc }>
-        : [];
-      const alreadyShared = current.some((entry) => entry.index === index);
-      const next = alreadyShared
-        ? current.filter((entry) => entry.index !== index)
-        : [...current.filter((entry) => entry.index !== index), { index, npc: clone(currentNpc) }];
+      const current = normalizeSharedGmNpcs(metadata?.[SHARED_GM_NPCS_KEY]);
+      const next = [...current, { id: `npc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, npc: clone(npc), hidden: false }];
       await OBR.room.setMetadata({ [SHARED_GM_NPCS_KEY]: next });
-
-      // Confirmar el valor escrito en Owlbear antes de actualizar los botones.
-      const confirmedMetadata = await OBR.room.getMetadata();
-      syncSharedGmNpcs(confirmedMetadata);
-      const confirmed = Array.isArray(confirmedMetadata?.[SHARED_GM_NPCS_KEY])
-        ? confirmedMetadata[SHARED_GM_NPCS_KEY] as Array<{ index: number; npc: GmNpc }>
-        : [];
-      const confirmedState = confirmed.some((entry) => entry.index === index);
-      if (confirmedState !== !alreadyShared) {
-        throw new Error('Owlbear no confirmó el cambio de estado del PNJ.');
-      }
-      await OBR.notification.show(
-        alreadyShared ? 'PNJ eliminado de PNJ importantes.' : 'PNJ compartido con los jugadores.',
-        'SUCCESS'
-      );
+      syncSharedGmNpcs(await OBR.room.getMetadata());
+      await OBR.notification.show('Personaje guardado en Personajes importantes.', 'SUCCESS');
+      gmNpcCharacters = [createGmNpc(selectedGmNpcGenre, npc.nameGender || 'masculine')];
+      saveGmNpcCharacters();
     } catch (error) {
-      console.error('No se pudo actualizar la lista de PNJ importantes', error);
-      let detail = error instanceof Error ? error.message : String(error);
-      await OBR.notification.show('No se pudo actualizar el PNJ: ' + detail.slice(0, 160), 'ERROR');
-    } finally {
-      gmNpcShareBusy = false;
-    }
+      console.error('No se pudo guardar el PNJ importante', error);
+      await OBR.notification.show('No se pudo guardar el personaje.', 'ERROR');
+    } finally { gmNpcShareBusy = false; }
+  }
+
+  async function setGmNpcHidden(id: string, hidden: boolean) {
+    if (!$isGM || !OBR.isAvailable || gmNpcShareBusy) return;
+    gmNpcShareBusy = true;
+    try {
+      const metadata = await OBR.room.getMetadata();
+      const current = normalizeSharedGmNpcs(metadata?.[SHARED_GM_NPCS_KEY]);
+      await OBR.room.setMetadata({ [SHARED_GM_NPCS_KEY]: current.map((entry) => entry.id === id ? { ...entry, hidden } : entry) });
+      syncSharedGmNpcs(await OBR.room.getMetadata());
+    } catch (error) {
+      console.error('No se pudo cambiar la visibilidad del PNJ', error);
+      await OBR.notification.show('No se pudo actualizar la visibilidad.', 'ERROR');
+    } finally { gmNpcShareBusy = false; }
+  }
+
+  async function deleteGmNpc(id: string) {
+    if (!$isGM || !OBR.isAvailable || gmNpcShareBusy) return;
+    gmNpcShareBusy = true;
+    try {
+      const metadata = await OBR.room.getMetadata();
+      const current = normalizeSharedGmNpcs(metadata?.[SHARED_GM_NPCS_KEY]);
+      await OBR.room.setMetadata({ [SHARED_GM_NPCS_KEY]: current.filter((entry) => entry.id !== id) });
+      syncSharedGmNpcs(await OBR.room.getMetadata());
+      await OBR.notification.show('Personaje eliminado de la lista.', 'SUCCESS');
+    } catch (error) {
+      console.error('No se pudo eliminar el PNJ', error);
+      await OBR.notification.show('No se pudo eliminar el personaje.', 'ERROR');
+    } finally { gmNpcShareBusy = false; }
+  }
+
+  function normalizeSharedGmNpcs(shared: any): Array<{ id: string; npc: GmNpc; hidden?: boolean }> {
+    if (!Array.isArray(shared)) return [];
+    return shared.flatMap((entry: any) => {
+      if (!entry?.npc?.name || !entry.npc.appearance || !entry.npc.personality) return [];
+      return [{ id: String(entry.id || `legacy-${entry.index ?? Math.random().toString(36).slice(2)}`), npc: entry.npc, hidden: entry.hidden === true }];
+    });
   }
 
   function syncSharedGmNpcs(metadata: any) {
-    const shared = metadata?.[SHARED_GM_NPCS_KEY];
-    sharedGmNpcs = Array.isArray(shared)
-      ? shared.filter((entry: any) => Number.isInteger(entry?.index) && entry.index >= 0 && entry.index < 5 && entry.npc?.name && entry.npc?.appearance && entry.npc?.personality)
-      : [];
+    sharedGmNpcs = normalizeSharedGmNpcs(metadata?.[SHARED_GM_NPCS_KEY]);
   }
 
   function updateLinesVeils(field: 'lines' | 'veils', value: string) {
@@ -1515,88 +1513,60 @@
     try {
       const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) || 'fantasy';
       const migratedGenre: Record<string, GmNpcGenre> = {
-        fantasy: 'fantasy',
-        scifi: 'cyberpunk',
-        horror: 'contemporary-horror',
-        modern: 'contemporary-horror',
-        postapocalyptic: 'cyberpunk'
+        fantasy: 'fantasy', scifi: 'cyberpunk', horror: 'contemporary-horror',
+        modern: 'contemporary-horror', postapocalyptic: 'cyberpunk'
       };
       const normalizedGenre = migratedGenre[savedGenre] || savedGenre;
       selectedGmNpcGenre = GM_NPC_GENRES.some((genre) => genre.id === normalizedGenre) ? normalizedGenre as GmNpcGenre : 'fantasy';
       const raw = localStorage.getItem(key) || localStorage.getItem('mimprov-gm-npcs-v1-' + room);
       const stored = raw ? JSON.parse(raw) : [];
-      const valid = Array.isArray(stored) && stored.length === 5 && stored.every((npc: any) =>
-        npc?.genre === selectedGmNpcGenre && npc.name && npc.appearance && npc.personality && (npc.nameGender === 'masculine' || npc.nameGender === 'feminine')
-      );
-      gmNpcCharacters = valid
-        ? stored
-        : Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre));
+      const previousDraft = Array.isArray(stored) ? stored.find((npc: any) => npc?.name && npc?.appearance && npc?.personality) : null;
+      gmNpcCharacters = [previousDraft ? { ...previousDraft } : createGmNpc(selectedGmNpcGenre)];
+      if (previousDraft?.genre && GM_NPC_GENRES.some((genre) => genre.id === previousDraft.genre)) selectedGmNpcGenre = previousDraft.genre;
     } catch {
       selectedGmNpcGenre = 'fantasy';
-      gmNpcCharacters = Array.from({ length: 5 }, () => createGmNpc(selectedGmNpcGenre));
+      gmNpcCharacters = [createGmNpc(selectedGmNpcGenre)];
     }
     saveGmNpcCharacters();
   }
 
   function changeGmNpcGenre() {
-    gmNpcCharacters = Array.from({ length: 5 }, (_, index) =>
-      createGmNpc(selectedGmNpcGenre, gmNpcCharacters[index]?.nameGender || 'masculine')
-    );
+    gmNpcCharacters = [createGmNpc(selectedGmNpcGenre, gmNpcCharacters[0]?.nameGender || 'masculine')];
     saveGmNpcCharacters();
   }
 
   function changeGmNpcGender(index: number, gender: GmNpcNameGender) {
-    const npc = gmNpcCharacters[index];
-    if (!npc) return;
+    const npc = gmNpcCharacters[0]; if (!npc) return;
     const appearanceGender: AppearanceGender = gender === 'feminine' ? 'female' : 'male';
     const age = npc.appearanceAge || APPEARANCE_AGES[Math.floor(Math.random() * APPEARANCE_AGES.length)].value;
-    gmNpcCharacters[index] = {
-      ...npc,
-      nameGender: gender,
-      name: getRandomGmNpcName(npc.genre, gender),
-      appearanceGender,
-      appearanceAge: age,
-      appearance: getRandomAppearance(age, appearanceGender)
-    };
-    updateGmNpc(index);
+    gmNpcCharacters = [{ ...npc, nameGender: gender, name: getRandomGmNpcName(npc.genre, gender), appearanceGender, appearanceAge: age, appearance: getRandomAppearance(age, appearanceGender) }];
+    updateGmNpc();
   }
 
   function rerollGmNpcName(index: number) {
-    const npc = gmNpcCharacters[index];
-    if (!npc) return;
+    const npc = gmNpcCharacters[0]; if (!npc) return;
     const gender = npc.nameGender || 'masculine';
-    gmNpcCharacters[index] = { ...npc, name: getRandomGmNpcName(npc.genre, gender), nameGender: gender };
-    updateGmNpc(index);
+    gmNpcCharacters = [{ ...npc, name: getRandomGmNpcName(npc.genre, gender), nameGender: gender }];
+    updateGmNpc();
   }
 
   function rerollGmNpcAppearance(index: number) {
-    const npc = gmNpcCharacters[index];
-    if (!npc) return;
+    const npc = gmNpcCharacters[0]; if (!npc) return;
     const age = npc.appearanceAge || 'adult';
     const gender = npc.appearanceGender || (npc.nameGender === 'feminine' ? 'female' : 'male');
-    gmNpcCharacters[index] = { ...npc, appearance: getRandomAppearance(age, gender) };
-    updateGmNpc(index);
+    gmNpcCharacters = [{ ...npc, appearance: getRandomAppearance(age, gender) }];
+    updateGmNpc();
   }
 
   function rerollGmNpcPersonality(index: number) {
-    const npc = gmNpcCharacters[index];
-    if (!npc) return;
-    gmNpcCharacters[index] = { ...npc, personality: getRandomGmNpcPersonality(npc.genre) };
-    updateGmNpc(index);
+    const npc = gmNpcCharacters[0]; if (!npc) return;
+    gmNpcCharacters = [{ ...npc, personality: getRandomGmNpcPersonality(npc.genre) }];
+    updateGmNpc();
   }
 
   async function rerollGmNpc(index: number) {
-    gmNpcCharacters = gmNpcCharacters.map((npc, i) => i === index ? createGmNpc(selectedGmNpcGenre, npc.nameGender || 'masculine') : npc);
+    gmNpcCharacters = [createGmNpc(selectedGmNpcGenre, gmNpcCharacters[0]?.nameGender || 'masculine')];
     saveGmNpcCharacters();
-    if (OBR.isAvailable && isGmNpcShared(index)) {
-      try {
-        const metadata = await OBR.room.getMetadata();
-        const current = Array.isArray(metadata?.[SHARED_GM_NPCS_KEY]) ? metadata[SHARED_GM_NPCS_KEY] : [];
-        const next = current.map((entry: any) => entry.index === index ? { index, npc: clone(gmNpcCharacters[index]) } : entry);
-        await OBR.room.setMetadata({ [SHARED_GM_NPCS_KEY]: next });
-        sharedGmNpcs = next;
-      } catch (error) { console.error('No se pudo actualizar el PNJ importante', error); }
-    }
   }
 
   function loadGmTracker() {
