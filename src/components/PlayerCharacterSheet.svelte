@@ -213,7 +213,7 @@
         <h2>Estados</h2>
         <div class="state-list">
           {#each Object.keys(stateDetails) as state}
-            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} on:click={() => onToggleState(state)}>
+            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
               <strong>{state}</strong><small>{stateDetails[state]}</small>
               <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
             </button>
