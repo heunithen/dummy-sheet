@@ -1096,7 +1096,7 @@
     gmSheetEffortBonus = 0;
   }
 
-  function adjustGmSheetEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; gmSheetEffortMitigation = Math.max(0, Math.min(gmSheetEffortCoins, gmSheetEffortMitigation + delta)); }
+  function adjustGmSheetEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; const available = Math.max(0, gmSheetEffortCoins - (gmSheetEffortBonus > 0 ? 1 : 0)); gmSheetEffortMitigation = Math.max(0, Math.min(available, gmSheetEffortMitigation + delta)); }
 
   async function spendGmSheetEffort(mode: 'extra-die' | 'reroll') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
@@ -1106,13 +1106,14 @@
       return;
     }
     if (gmSheetEffortCoins <= 0) return;
+    gmSheetEffortMitigation = 0;
     const approach = mode === 'reroll' ? (gmSheetLastRoll?.approach || gmSheetApproach) : gmSheetApproach;
     const state = STATES.find((item) => item.enfoque === approach)?.name;
     if (!state || gmSheetStates.includes(state)) { gmSheetError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.'; return; }
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
     if (mode === 'extra-die') { gmSheetEffortBonus = 1; gmSheetError = ''; return; }
     if (!gmSheetLastRoll?.retryNotation || !Number.isFinite(gmSheetLastRoll.retryPool)) return;
-    await sendDiceRoll(gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, approach, true, gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, 0, '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
+    await sendDiceRoll(gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, approach, true, gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name, gmSheetLastRoll.riskLevel || 'Ninguno', gmSheetEffortMitigation);
   }
 
   async function rollDice() {
@@ -1148,7 +1149,7 @@
     return true;
   }
 
-  function adjustEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; effortMitigation = Math.max(0, Math.min(visibleEffortCoins, effortMitigation + delta)); }
+  function adjustEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; const available = Math.max(0, visibleEffortCoins - (effortDiceBonus > 0 ? 1 : 0)); effortMitigation = Math.max(0, Math.min(available, effortMitigation + delta)); }
 
   async function spendEffort(mode: 'extra-die' | 'reroll') {
     if (pendingDiceRoll) return false;
@@ -1171,6 +1172,7 @@
       return false;
     }
     if (visibleEffortCoins <= 0) return false;
+    effortMitigation = 0;
     if (mode === 'reroll' && (!lastRoll || !lastRoll.retryNotation || !Number.isFinite(lastRoll.retryPool))) return false;
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
@@ -1232,7 +1234,7 @@
       tracker.effortCoins = currentCoins - coinsSpent;
       gmSheetEffortMitigation = 0;
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: currentCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: currentCoins - coinsSpent }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss - coinsSpent} Voluntad perdida; ${coinsSpent} moneda(s) amortiguaron el daño.` : '';
@@ -1960,6 +1962,7 @@
     const adjustment = delta + (hadSelectedEffortDie ? 1 : 0);
     visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + adjustment));
     effortDiceBonus = 0;
+    effortMitigation = 0;
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
     if (hadSelectedEffortDie) appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda reiniciado', detail: 'El ajuste manual canceló el dado adicional y devolvió la moneda reservada.', timestamp: Date.now() });
