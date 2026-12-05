@@ -1,133 +1,145 @@
 <script lang="ts">
-  import cityMap from '../../Antigua.json';
+  import { onMount } from 'svelte';
+  import cityMapSvg from '../assets/antigua.svg?raw';
 
-  const mapData: any = cityMap;
-  const layerNames: Record<string, string> = {
-    earth: 'Terreno', water: 'Agua', rivers: 'Ríos', roads: 'Caminos',
-    walls: 'Murallas', planks: 'Pasarelas', buildings: 'Edificios',
-    prisms: 'Torres', squares: 'Plazas', greens: 'Zonas verdes',
-    fields: 'Campos', trees: 'Árboles', districts: 'Distritos'
-  };
-  const colors: Record<string, string> = {
-    earth: '#b8a47d', water: '#668d9a', rivers: '#668d9a',
-    roads: '#776c5d', walls: '#4d4944', planks: '#8a7256',
-    buildings: '#8e8170', prisms: '#6f6256', squares: '#b5a78b',
-    greens: '#74846a', fields: '#9b9a69', trees: '#536b4c',
-    districts: '#d5bd82'
-  };
-  const layers = (mapData.features as any[]).filter((f) => f.id !== 'values');
-  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-
-  function collectPoints(value: any): void {
-    if (!Array.isArray(value)) return;
-    if (value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
-      bounds.minX = Math.min(bounds.minX, value[0]);
-      bounds.maxX = Math.max(bounds.maxX, value[0]);
-      bounds.minY = Math.min(bounds.minY, value[1]);
-      bounds.maxY = Math.max(bounds.maxY, value[1]);
-      return;
-    }
-    value.forEach(collectPoints);
-  }
-  layers.forEach((layer) => {
-    if (layer.coordinates) collectPoints(layer.coordinates);
-    if (layer.geometries) layer.geometries.forEach((geometry: any) => collectPoints(geometry.coordinates));
-  });
-  const mapWidth = bounds.maxX - bounds.minX;
-  const mapHeight = bounds.maxY - bounds.minY;
-  let view = { x: bounds.minX, y: bounds.minY, w: mapWidth, h: mapHeight };
-  let visible: Record<string, boolean> = Object.fromEntries(layers.map((layer) => [layer.id, true]));
+  let mapHost: HTMLDivElement;
+  let svgElement: SVGSVGElement;
+  const initialView = { x: -6458.19, y: -6979.92, w: 13013.55, h: 13865.44 };
+  let view = { ...initialView };
+  const layers = [
+    { id: 'earth', label: 'Terreno' },
+    { id: 'water', label: 'Agua' },
+    { id: 'rivers', label: 'Ríos' },
+    { id: 'roads', label: 'Caminos' },
+    { id: 'walls', label: 'Murallas' },
+    { id: 'planks', label: 'Pasarelas' },
+    { id: 'buildings', label: 'Edificios' },
+    { id: 'prisms', label: 'Torres' },
+    { id: 'squares', label: 'Plazas' },
+    { id: 'greens', label: 'Zonas verdes' },
+    { id: 'fields', label: 'Campos' },
+    { id: 'trees', label: 'Árboles' },
+    { id: 'districts', label: 'Límites y nombres de distritos' }
+  ];
+  let visible: Record<string, boolean> = Object.fromEntries(layers.map(layer => [layer.id, true]));
   let dragging = false;
-  let dragStart = { x: 0, y: 0, viewX: 0, viewY: 0 };
+  let lastPointer = { x: 0, y: 0 };
 
-  function ringsToPath(rings: any[]): string {
-    return (rings || []).map((ring) => ring.map((point: number[], i: number) =>
-      `${i === 0 ? 'M' : 'L'}${point[0]},${point[1]}`
-    ).join(' ') + ' Z').join(' ');
+  function applyView() {
+    if (svgElement) svgElement.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
   }
-  function geometryPath(geometry: any): string {
-    if (!geometry) return '';
-    if (geometry.type === 'Polygon') return ringsToPath(geometry.coordinates);
-    if (geometry.type === 'MultiPolygon') return geometry.coordinates.map(ringsToPath).join(' ');
-    if (geometry.type === 'GeometryCollection') return (geometry.geometries || []).map(geometryPath).join(' ');
-    return '';
+
+  function setLayer(id: string, enabled: boolean) {
+    visible[id] = enabled;
+    if (!svgElement) return;
+    const group = svgElement.querySelector(`#layer-${id}`);
+    if (group) (group as SVGGElement).style.display = enabled ? '' : 'none';
+    if (id === 'districts') {
+      const labels = svgElement.querySelector('#layer-district-labels');
+      if (labels) (labels as SVGGElement).style.display = enabled ? '' : 'none';
+    }
+    visible = { ...visible };
   }
-  function labelPoint(geometry: any): { x: number; y: number } | null {
-    if (!geometry?.coordinates?.[0]?.length) return null;
-    const ring = geometry.coordinates[0];
-    const points = ring.slice(0, -1);
-    if (!points.length) return null;
-    return {
-      x: points.reduce((sum: number, p: number[]) => sum + p[0], 0) / points.length,
-      y: points.reduce((sum: number, p: number[]) => sum + p[1], 0) / points.length
+
+  function zoom(factor: number, clientX?: number, clientY?: number) {
+    if (!svgElement) return;
+    const rect = svgElement.getBoundingClientRect();
+    const px = clientX === undefined ? 0.5 : (clientX - rect.left) / rect.width;
+    const py = clientY === undefined ? 0.5 : (clientY - rect.top) / rect.height;
+    const nextW = Math.min(initialView.w * 5, Math.max(initialView.w * 0.018, view.w * factor));
+    const nextH = nextW * (initialView.h / initialView.w);
+    view = {
+      x: view.x + (view.w - nextW) * px,
+      y: view.y + (view.h - nextH) * py,
+      w: nextW,
+      h: nextH
     };
+    applyView();
   }
-  function wheel(event: WheelEvent) {
+
+  function resetView() {
+    view = { ...initialView };
+    applyView();
+  }
+
+  function handleWheel(event: WheelEvent) {
     event.preventDefault();
-    const factor = event.deltaY < 0 ? 0.85 : 1.18;
-    const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width;
-    const py = (event.clientY - rect.top) / rect.height;
-    const w = Math.min(mapWidth * 8, Math.max(mapWidth * 0.025, view.w * factor));
-    const h = w * (view.h / view.w);
-    view = { x: view.x + (view.w - w) * px, y: view.y + (view.h - h) * py, w, h };
+    zoom(event.deltaY < 0 ? 0.84 : 1.19, event.clientX, event.clientY);
   }
+
   function pointerDown(event: PointerEvent) {
+    if (event.button !== 0) return;
     dragging = true;
-    dragStart = { x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y };
-    (event.currentTarget as SVGSVGElement).setPointerCapture(event.pointerId);
+    lastPointer = { x: event.clientX, y: event.clientY };
+    svgElement.setPointerCapture(event.pointerId);
   }
+
   function pointerMove(event: PointerEvent) {
     if (!dragging) return;
-    const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
-    view = { ...view, x: dragStart.viewX - (event.clientX - dragStart.x) / rect.width * view.w, y: dragStart.viewY - (event.clientY - dragStart.y) / rect.height * view.h };
+    const rect = svgElement.getBoundingClientRect();
+    const dx = (event.clientX - lastPointer.x) / rect.width * view.w;
+    const dy = (event.clientY - lastPointer.y) / rect.height * view.h;
+    lastPointer = { x: event.clientX, y: event.clientY };
+    view = { ...view, x: view.x - dx, y: view.y - dy };
+    applyView();
   }
+
   function pointerUp() { dragging = false; }
-  function resetView() { view = { x: bounds.minX, y: bounds.minY, w: mapWidth, h: mapHeight }; }
+
+  onMount(() => {
+    svgElement = mapHost.querySelector('svg') as SVGSVGElement;
+    if (!svgElement) return;
+    svgElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svgElement.style.width = '100%';
+    svgElement.style.height = '100%';
+    svgElement.style.display = 'block';
+    svgElement.style.touchAction = 'none';
+    svgElement.style.cursor = 'grab';
+    svgElement.addEventListener('wheel', handleWheel, { passive: false });
+    svgElement.addEventListener('pointerdown', pointerDown);
+    svgElement.addEventListener('pointermove', pointerMove);
+    svgElement.addEventListener('pointerup', pointerUp);
+    svgElement.addEventListener('pointercancel', pointerUp);
+    applyView();
+    return () => {
+      svgElement?.removeEventListener('wheel', handleWheel);
+      svgElement?.removeEventListener('pointerdown', pointerDown);
+      svgElement?.removeEventListener('pointermove', pointerMove);
+      svgElement?.removeEventListener('pointerup', pointerUp);
+      svgElement?.removeEventListener('pointercancel', pointerUp);
+    };
+  });
 </script>
 
 <section class="city-map-panel">
   <header class="city-map-heading">
-    <div><div class="eyebrow">CARTOGRAFÍA DE LA CIUDAD</div><h1>{mapData.name || 'Ciudad sin nombre'}</h1><p>Mapa de la ciudad y sus distritos.</p></div>
-    <button type="button" class="secondary" on:click={resetView}>Restablecer vista</button>
+    <div>
+      <div class="eyebrow">CARTOGRAFÍA DE LA CIUDAD</div>
+      <h1>Ciudad de Antigua</h1>
+      <p>Plano general de la ciudad y sus catorce distritos.</p>
+    </div>
+    <div class="map-actions">
+      <button type="button" class="secondary" on:click={() => zoom(0.78)}>＋</button>
+      <button type="button" class="secondary" on:click={() => zoom(1.28)}>−</button>
+      <button type="button" class="secondary" on:click={resetView}>Vista completa</button>
+    </div>
   </header>
+
   <div class="city-map-layout">
     <aside class="city-map-layers">
-      <h2>Capas</h2>
+      <h2>Capas del mapa</h2>
       {#each layers as layer (layer.id)}
-        <label><input type="checkbox" bind:checked={visible[layer.id]} /><span>{layerNames[layer.id] || layer.id}</span></label>
+        <label>
+          <input type="checkbox" checked={visible[layer.id]} on:change={(event) => setLayer(layer.id, event.currentTarget.checked)} />
+          <span>{layer.label}</span>
+        </label>
       {/each}
-      <p>Arrastra para desplazarte y usa la rueda del ratón para acercar o alejar.</p>
+      <div class="map-help">Arrastra el mapa para desplazarte. Usa la rueda del ratón o los botones para acercar y alejar.</div>
     </aside>
-    <div class="city-map-canvas">
-      <svg viewBox="{view.x} {view.y} {view.w} {view.h}" preserveAspectRatio="xMidYMid meet"
-        on:wheel={wheel} on:pointerdown={pointerDown} on:pointermove={pointerMove}
-        on:pointerup={pointerUp} on:pointercancel={pointerUp} role="img" aria-label="Mapa de Ciudad de Antigua">
-        <rect x={bounds.minX} y={bounds.minY} width={mapWidth} height={mapHeight} fill="#d0c3a3" />
-        {#each layers as layer (layer.id)}
-          {#if visible[layer.id]}
-            {#if layer.id === 'trees'}
-              {#each layer.coordinates as point}
-                <circle cx={point[0]} cy={point[1]} r={mapWidth * 0.0014} fill={colors.trees} />
-              {/each}
-            {:else if layer.id === 'districts'}
-              {#each layer.geometries as district (district.name)}
-                <path d={geometryPath(district)} fill="none" stroke={colors.districts} stroke-width={mapWidth * 0.0007} stroke-dasharray="{mapWidth * 0.003} {mapWidth * 0.002}" />
-                {@const label = labelPoint(district)}
-                {#if label}
-                  <text x={label.x} y={label.y} text-anchor="middle" dominant-baseline="middle" font-size={mapWidth * 0.006} font-weight="700" fill="#332d25" stroke="#d0c3a3" stroke-width={mapWidth * 0.00035} paint-order="stroke">{district.name}</text>
-                {/if}
-              {/each}
-            {:else}
-              <path d={geometryPath(layer)} fill={['earth','buildings','prisms','squares','greens','fields','water'].includes(layer.id) ? colors[layer.id] : 'none'}
-                fill-rule="evenodd" stroke={colors[layer.id] || '#554b3d'}
-                stroke-width={mapWidth * (layer.id === 'roads' ? 0.0015 : 0.00065)}
-                stroke-linecap="round" stroke-linejoin="round" />
-            {/if}
-          {/if}
-        {/each}
-        <text x={(bounds.minX + bounds.maxX) / 2} y={bounds.minY + mapHeight * 0.035} text-anchor="middle" font-size={mapWidth * 0.014} font-weight="800" letter-spacing={mapWidth * 0.0015} fill="#29251f" stroke="#d0c3a3" stroke-width={mapWidth * 0.0007} paint-order="stroke">{mapData.name}</text>
-      </svg>
+    <div class="city-map-frame" bind:this={mapHost}>
+      {@html cityMapSvg}
+      <div class="map-compass" aria-hidden="true">N<span>▲</span></div>
+      <div class="map-scale">CIUDAD DE ANTIGUA · CARTOGRAFÍA</div>
     </div>
   </div>
 </section>
@@ -135,16 +147,26 @@
 <style>
   .city-map-panel { display:grid; gap:1rem; }
   .city-map-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
-  .city-map-heading h1 { margin:.2rem 0; }
+  .city-map-heading h1 { margin:.2rem 0; font-family:Georgia,serif; letter-spacing:.025em; }
   .city-map-heading p { margin:.25rem 0; color:#aaa; }
-  .city-map-layout { display:grid; grid-template-columns:190px minmax(0,1fr); gap:1rem; min-height:65vh; }
-  .city-map-layers { padding:1rem; border:1px solid #454545; border-radius:9px; background:#202226; }
-  .city-map-layers h2 { margin:0 0 .8rem; font-size:1.05rem; }
-  .city-map-layers label { display:flex; align-items:center; gap:.55rem; margin:.55rem 0; color:#ddd; font-size:.9rem; }
-  .city-map-layers input { width:auto; }
-  .city-map-layers p { margin-top:1rem; color:#999; font-size:.78rem; line-height:1.4; }
-  .city-map-canvas { min-width:0; min-height:65vh; overflow:hidden; border:1px solid #565047; border-radius:9px; background:#d0c3a3; }
-  .city-map-canvas svg { display:block; width:100%; height:65vh; min-height:520px; touch-action:none; cursor:grab; }
-  .city-map-canvas svg:active { cursor:grabbing; }
-  @media(max-width:760px) { .city-map-layout { grid-template-columns:1fr; } .city-map-layers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.2rem .7rem; } .city-map-layers h2,.city-map-layers p { grid-column:1/-1; } .city-map-heading { flex-wrap:wrap; } }
+  .map-actions { display:flex; gap:.45rem; flex-wrap:wrap; }
+  .map-actions button { min-width:42px; }
+  .city-map-layout { display:grid; grid-template-columns:220px minmax(0,1fr); gap:1rem; min-height:68vh; }
+  .city-map-layers { align-self:start; padding:1rem; border:1px solid #49443a; border-radius:9px; background:#202226; }
+  .city-map-layers h2 { margin:0 0 .9rem; color:#e5d7b6; font-family:Georgia,serif; font-size:1.08rem; }
+  .city-map-layers label { display:flex; align-items:flex-start; gap:.55rem; margin:.68rem 0; color:#ddd4c1; font-size:.88rem; line-height:1.3; cursor:pointer; }
+  .city-map-layers input { width:auto; margin-top:.12rem; accent-color:#b89a62; }
+  .map-help { border-top:1px solid #49443a; margin-top:1rem; padding-top:.8rem; color:#aaa18f; font-size:.78rem; line-height:1.45; }
+  .city-map-frame { position:relative; min-width:0; height:70vh; min-height:540px; overflow:hidden; border:1px solid #75674e; border-radius:8px; background:#d9cba7; box-shadow:0 8px 28px #0005; }
+  .city-map-frame :global(svg) { width:100%; height:100%; }
+  .map-compass { position:absolute; top:16px; right:18px; display:grid; justify-items:center; gap:0; width:34px; padding:5px 0; color:#423827; border:1px solid #77684d; border-radius:3px; background:#e5d8b9d9; font:700 .72rem Georgia,serif; pointer-events:none; }
+  .map-compass span { font-size:1rem; line-height:1; }
+  .map-scale { position:absolute; right:12px; bottom:10px; padding:4px 7px; color:#514633; border:1px solid #887957; background:#e4d7b8d9; font:700 .62rem Georgia,serif; letter-spacing:.12em; pointer-events:none; }
+  @media(max-width:760px) {
+    .city-map-layout { grid-template-columns:1fr; }
+    .city-map-layers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.2rem .7rem; }
+    .city-map-layers h2,.map-help { grid-column:1/-1; }
+    .city-map-heading { flex-wrap:wrap; }
+    .city-map-frame { height:60vh; min-height:420px; }
+  }
 </style>
