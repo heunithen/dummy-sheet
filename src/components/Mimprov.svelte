@@ -1242,6 +1242,13 @@
              playerMagicRecord = { spells: (savedMagic.spells || []).filter((spell: any) => MAGIC_CATALOG.some((catalog) => catalog.id === spell.id || catalog.name === spell.name)) };
             const syncStates = (metadata: any) => {
               magicEnabled = metadata?.[MAGIC_ENABLED_KEY] !== false;
+              if (role === 'PLAYER' && !magicEnabled && character.traits.includes('Iniciado en lo arcano')) {
+                character.traits = character.traits.filter((trait: string) => trait !== 'Iniciado en lo arcano');
+                playerMagicRecord = { spells: [] };
+                selectedMagicSpellId = '';
+                updateCharacter();
+                OBR.player.setMetadata({ [PLAYER_MAGIC_KEY]: { spells: [] } }).catch((error) => console.error('No se pudo limpiar la magia de la ficha', error));
+              }
               const allStates = metadata?.[STATE_KEY] || {};
               visibleStates = Array.isArray(allStates[$currentPlayerId]) ? allStates[$currentPlayerId].filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
               const conflict = metadata?.[CONFLICT_KEY] || {};
