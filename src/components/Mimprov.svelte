@@ -2376,11 +2376,11 @@
             </div>
             <div class="gm-npc-field">
               <div class="gm-npc-field-heading"><label for="gm-npc-name">Nombre</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcName(0)}>🎲 Nombre</button></div>
-              <input id="gm-npc-name" value={npc.name} on:input={(event) => { npc.name = event.currentTarget.value; updateGmNpc(); }} />
+              <input id="gm-npc-name" value={npc.name} on:input={(event) => { gmNpcCharacters[0].name = event.currentTarget.value; updateGmNpc(); }} />
             </div>
             <div class="gm-npc-details">
-              <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for="gm-npc-appearance">Aspecto</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcAppearance(0)}>🎲 Aspecto</button></div><textarea id="gm-npc-appearance" rows="3" value={npc.appearance} on:input={(event) => { npc.appearance = event.currentTarget.value; updateGmNpc(); }}></textarea></section>
-              <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for="gm-npc-personality">Personalidad / carácter</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcPersonality(0)}>🎲 Personalidad</button></div><textarea id="gm-npc-personality" rows="3" value={npc.personality} on:input={(event) => { npc.personality = event.currentTarget.value; updateGmNpc(); }}></textarea></section>
+              <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for="gm-npc-appearance">Aspecto</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcAppearance(0)}>🎲 Aspecto</button></div><textarea id="gm-npc-appearance" rows="3" value={npc.appearance} on:input={(event) => { gmNpcCharacters[0].appearance = event.currentTarget.value; updateGmNpc(); }}></textarea></section>
+              <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for="gm-npc-personality">Personalidad / carácter</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcPersonality(0)}>🎲 Personalidad</button></div><textarea id="gm-npc-personality" rows="3" value={npc.personality} on:input={(event) => { gmNpcCharacters[0].personality = event.currentTarget.value; updateGmNpc(); }}></textarea></section>
             </div>
           </article>
         {/if}
