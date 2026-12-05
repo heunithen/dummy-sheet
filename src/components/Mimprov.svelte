@@ -1097,7 +1097,7 @@
     gmSheetEffortBonus = 0;
   }
 
-  function adjustGmSheetEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; const available = Math.max(0, gmSheetEffortCoins - (gmSheetEffortBonus > 0 ? 1 : 0)); gmSheetEffortMitigation = Math.max(0, Math.min(available, gmSheetEffortMitigation + delta)); }
+  function adjustGmSheetEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; const available = Math.max(0, gmSheetEffortCoins); gmSheetEffortMitigation = Math.max(0, Math.min(available, gmSheetEffortMitigation + delta)); }
 
   async function spendGmSheetEffort(mode: 'extra-die' | 'reroll') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
@@ -1150,7 +1150,7 @@
     return true;
   }
 
-  function adjustEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; const available = Math.max(0, visibleEffortCoins - (effortDiceBonus > 0 ? 1 : 0)); effortMitigation = Math.max(0, Math.min(available, effortMitigation + delta)); }
+  function adjustEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; const available = Math.max(0, visibleEffortCoins); effortMitigation = Math.max(0, Math.min(available, effortMitigation + delta)); }
 
   async function spendEffort(mode: 'extra-die' | 'reroll') {
     if (pendingDiceRoll) return false;
