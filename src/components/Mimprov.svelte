@@ -576,7 +576,6 @@
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
   let rollToastTimer: ReturnType<typeof setTimeout> | null = null;
   let lastDisplayedRollNoticeId = '';
-  let conflictToast: { title: string; detail: string; type: 'victory-decisive' | 'victory-resistance' | 'defeat' } | null = null;
   let conflictToastTimer: ReturnType<typeof setTimeout> | null = null;
   let rollHistory: Array<{ id: string; timestamp: number; approach: string; dice: number[]; kept: number; result: string; critical: boolean; notation: string }> = [];
   let rollHistoryKey = '';
@@ -1364,7 +1363,7 @@
               }
               saveGmTracker();
             } catch (error) {
-              console.error('No se pudo contabilizar la ronda del conflicto', error);
+              console.error('No se pudo registrar la tirada con riesgo del conflicto', error);
             }
           });
           OBR.broadcast.onMessage(WILL_ADJUST_CHANNEL, async (event) => {
@@ -1447,11 +1446,6 @@
             const notice = event.data as any;
             if (!notice?.rollId || !notice?.result) return;
             showRollNotification(String(notice.result), String(notice.rollId));
-          });
-          OBR.broadcast.onMessage(CONFLICT_RESULT_CHANNEL, (event) => {
-            const notice = event.data as any;
-            if (!notice?.id || !notice?.type || !notice?.title) return;
-            showConflictNotification(notice);
           });
           OBR.broadcast.onMessage(`${DICE_PLUS_SOURCE}/roll-result`, handleDicePlusResult);
           OBR.broadcast.onMessage(`${DICE_PLUS_SOURCE}/roll-error`, handleDicePlusError);
@@ -1901,15 +1895,6 @@
     }
   }
 
-  function showConflictNotification(notice: { title: string; detail: string; type: 'victory-decisive' | 'victory-resistance' | 'defeat' }) {
-    conflictToast = { title: notice.title, detail: notice.detail, type: notice.type };
-    if (conflictToastTimer) clearTimeout(conflictToastTimer);
-    conflictToastTimer = setTimeout(() => {
-      conflictToast = null;
-      conflictToastTimer = null;
-    }, 6500);
-  }
-
   function resolveConflict() {
     const conflict = gmTracker.conflict || { active: false, danger: 'Bajo', resistance: null };
     conflict.active = false;
@@ -1993,12 +1978,6 @@
 </svelte:head>
 
 <div class="app-shell">
-  {#if conflictToast}
-    <div class="system-conflict-toast {conflictToast.type}" role="status" aria-live="assertive">
-      <strong>{conflictToast.title}</strong>
-      <span>{conflictToast.detail}</span>
-    </div>
-  {/if}
   {#if rollToast}<div class="system-roll-toast {rollToast.type}" role="status" aria-live="assertive">{rollToast.text}</div>{/if}
   {#if !$isGM && sessionStarted}
     <nav class="main-tabs">
@@ -2731,7 +2710,7 @@
           <li>Se recomiendan dos tiradas con riesgo por jugador durante un conflicto; nunca se deberían superar tres por jugador. Es una referencia para el Narrador, no un límite automático de la aplicación.</li>
           <li>La Resistencia base equivale a 2 puntos por participante. El Narrador puede ajustarla para representar la escala o fortaleza de la oposición.</li>
           <li>Cada dado que muestre un 6 reduce la Resistencia en 1. Un 5 logra la acción con una consecuencia, pero no reduce Resistencia. Un fracaso pierde Voluntad según el peligro: <strong>Bajo −1, Medio −2, Alto −3</strong>.</li>
-          <li>El conflicto puede terminar cuando la Resistencia llega a 0, cuando se cumple el objetivo, cuando todos los participantes llegan a 0 Voluntad o cuando el Narrador determina que la situación se ha resuelto.</li>
+          <li>La victoria se obtiene cuando la Resistencia del enemigo llega a 0. Si el conflicto termina antes de agotar la Resistencia, el Narrador determina el desenlace; no hay otros tipos de victoria o derrota automáticos.</li>
           <li>El Narrador administra el nivel de peligro, la Resistencia y los Estados de los personajes. El Riesgo determina el coste del fracaso, no la dificultad de la oposición.</li>
         </ul>
       </section>
@@ -3081,13 +3060,6 @@
     .trait-picker { grid-template-columns:1fr; }
     .trait-picker button { grid-column:1; grid-row:auto; }
   }
-  .system-conflict-toast { position:fixed; z-index:10001; top:1.2rem; left:50%; transform:translateX(-50%); display:grid; gap:.25rem; width:min( min(90vw, 34rem), calc(100vw - 2rem)); box-sizing:border-box; padding:1rem 1.4rem; border:2px solid currentColor; border-radius:9px; text-align:center; box-shadow:0 8px 28px #000b; animation:conflict-toast-in .35s ease-out; pointer-events:none; }
-  .system-conflict-toast strong { font-size:clamp(1.25rem, 4vw, 1.9rem); letter-spacing:.06em; }
-  .system-conflict-toast span { font-size:.95rem; line-height:1.4; }
-  .system-conflict-toast.victory-decisive { color:#d8ffe2; background:#145b32; border-color:#55c878; }
-  .system-conflict-toast.victory-resistance { color:#fff0c4; background:#725019; border-color:#e2bd61; }
-  .system-conflict-toast.defeat { color:#ffe0e0; background:#741f28; border-color:#ff6666; }
-  @keyframes conflict-toast-in { from { opacity:0; transform:translate(-50%, -18px) scale(.97); } to { opacity:1; transform:translate(-50%, 0) scale(1); } }
   .system-roll-toast { position: fixed; z-index: 10000; top: 1.2rem; left: 50%; transform: translateX(-50%); padding: .9rem 1.6rem; border: 2px solid currentColor; border-radius: 8px; font-size: clamp(1.1rem, 3vw, 1.65rem); font-weight: 900; letter-spacing: .04em; text-align: center; box-shadow: 0 8px 28px #0009; animation: roll-toast-in .2s ease-out; pointer-events: none; }
   .system-roll-toast.success { color: #fff; background: #218b45; border-color: #55c878; }
   .system-roll-toast.consequence { color: #171717; background: #f2c533; border-color: #d5a900; }
