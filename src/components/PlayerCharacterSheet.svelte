@@ -211,7 +211,7 @@
           <div class="will-adjust-controls effort-adjust-controls" aria-label="Reservar monedas para amortiguar el riesgo">
             <button type="button" on:click={() => onAdjustEffortMitigation(-1)} disabled={effortMitigation <= 0 || pendingRoll}>−</button>
             <span>{effortMitigation} para amortiguar riesgo</span>
-            <button type="button" on:click={() => onAdjustEffortMitigation(1)} disabled={effortMitigation >= Math.max(0, effortCoins - (effortDiceBonus > 0 ? 1 : 0)) || pendingRoll}>+</button>
+            <button type="button" on:click={() => onAdjustEffortMitigation(1)} disabled={effortMitigation >= effortCoins || pendingRoll}>+</button>
           </div>
           {#if effortMitigation > 0}<p class="effort-bonus">Si fracasas con riesgo, cada moneda reservada reduce en 1 la pérdida de Voluntad. Solo se gastan si amortiguan una pérdida.</p>{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
