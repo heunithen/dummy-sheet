@@ -1171,6 +1171,7 @@
     if (mode === 'reroll' && (!lastRoll || !lastRoll.retryNotation || !Number.isFinite(lastRoll.retryPool))) return false;
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+    if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
     appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: mode === 'reroll' ? 'Gastaste 1 moneda para repetir la tirada.' : 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
     if (mode === 'extra-die') { effortDiceBonus = 1; dicePlusError = ''; }
     else if (lastRoll) {
@@ -1938,7 +1939,7 @@
     }
     updateCharacter(); editingCharacter = false;
   }
-  function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); }
+  function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad', error)); }
   function adjustEffortCoins(delta: number) {
     if (![-1, 1].includes(delta)) return;
     const hadSelectedEffortDie = effortDiceBonus > 0;
@@ -1946,6 +1947,7 @@
     visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + adjustment));
     effortDiceBonus = 0;
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+    if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
     if (hadSelectedEffortDie) appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda reiniciado', detail: 'El ajuste manual canceló el dado adicional y devolvió la moneda reservada.', timestamp: Date.now() });
   }
   function restCharacter() {
