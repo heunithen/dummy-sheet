@@ -608,6 +608,15 @@
   $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj' && activeTab !== 'pnj-notas') activeTab = 'gm';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
+  // Incluye la ficha local del jugador actual aunque PartyStore aún no haya refrescado sus metadatos.
+  $: playerImportantMembers = (() => {
+    const members = [...partyMembers];
+    if (!$isGM && character?.created === true && $currentPlayerId && !members.some((player) => player.id === $currentPlayerId)) {
+      const ownPlayer = myPlayer || { id: $currentPlayerId, name: '', role: 'PLAYER', metadata: {} };
+      members.push({ ...ownPlayer, metadata: { ...(ownPlayer.metadata || {}), [DATA_KEY]: clone(character) } });
+    }
+    return members;
+  })();
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
@@ -2272,9 +2281,9 @@
       <h1>Personajes importantes</h1>
       <section class="important-protagonists-section">
         <h2>Protagonistas</h2>
-        {#if partyMembers.length}
+        {#if playerImportantMembers.length}
           <div class="important-protagonists-grid">
-            {#each partyMembers as player (player.id)}
+            {#each playerImportantMembers as player (player.id)}
               {@const protagonist = getPlayerCharacter(player)}
               <article class="important-protagonist-card">
                 {#if protagonist?.portrait}<img src={protagonist.portrait} alt="Retrato de {protagonist.name || 'personaje'}" />{/if}
