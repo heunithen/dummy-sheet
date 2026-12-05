@@ -7,6 +7,8 @@
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
   export let effortCoins = 3;
+  export let effortMitigation = 0;
+  export let onAdjustEffortMitigation: (delta: number) => void = () => {};
   export let spells: any[] = [];
   export let catalogSpells: readonly any[] = [];
   export let selectedSpellId = '';
@@ -95,7 +97,7 @@
   $: groupedEquipment = character?.inventory || [];
   $: characterSpells = spells || [];
   $: selectedSpell = characterSpells.find((spell) => spell.id === selectedSpellId);
-  $: canCastSelectedSpell = !selectedSpell || Number(character.will || 0) >= Number(selectedSpell.willCost || 0);
+  $: canCastSelectedSpell = true;
 </script>
 
 <svelte:window on:pointerup={cancelHold} />
@@ -151,8 +153,8 @@
             </button>
           {/each}
         </div>
-        <p class="hold-roll-hint" class:hold-roll-disabled={!canStartRoll}>{canStartRoll ? 'Mantén presionada cualquier zona libre de la hoja para lanzar los dados.' : selectedSpell && !selectedTrait ? 'Selecciona también un Rasgo para lanzar este conjuro.' : selectedSpell && !canCastSelectedSpell ? `No tienes suficiente Voluntad. Necesitas ${selectedSpell.willCost} y tienes ${character.will}.` : 'Selecciona un Enfoque para habilitar la tirada.'}</p>
-        {#if selectedSpell && selectedTrait && canCastSelectedSpell}<p class="hint">Tirada de {selectedSpell.name}: Enfoque + Rasgo. Coste: {selectedSpell.willCost} Voluntad.</p>{/if}
+        <p class="hold-roll-hint" class:hold-roll-disabled={!canStartRoll}>{canStartRoll ? 'Mantén presionada cualquier zona libre de la hoja para lanzar los dados.' : selectedSpell && !selectedTrait ? 'Selecciona también un Rasgo para lanzar este conjuro.' : 'Selecciona un Enfoque para habilitar la tirada.'}</p>
+        {#if selectedSpell && selectedTrait}<p class="hint">Tirada de {selectedSpell.name}: Enfoque + Rasgo. Riesgo {selectedSpell.risk || (selectedSpell.magnitude === 'extraordinary' ? 'Alto' : selectedSpell.magnitude === 'moderate' ? 'Medio' : 'Bajo')}.</p>{/if}
       </section>
 
       <section class="sheet-panel">
@@ -194,10 +196,10 @@
         </section>
 
         <section class="sheet-panel resource-panel">
-          <h2>Monedas de sobreesfuerzo</h2>
+          <h2>Monedas de esfuerzo</h2>
           <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
             {#each Array.from({ length: 3 }) as _, index}
-              <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar moneda para añadir un dado" disabled={index >= effortCoins || pendingRoll || effortDiceBonus > 0} on:click={() => onSpendEffort('extra-die')}>✦</button>
+              <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar moneda para añadir un dado" disabled={index >= effortCoins || pendingRoll || effortDiceBonus > 0 || index < effortMitigation} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
             <strong class="resource-value">{effortCoins} / 3</strong>
           </div>
@@ -206,6 +208,12 @@
             <span>Ajustar monedas</span>
             <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 3} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
           </div>
+          <div class="will-adjust-controls effort-adjust-controls" aria-label="Reservar monedas para amortiguar el riesgo">
+            <button type="button" on:click={() => onAdjustEffortMitigation(-1)} disabled={effortMitigation <= 0 || pendingRoll}>−</button>
+            <span>{effortMitigation} para amortiguar riesgo</span>
+            <button type="button" on:click={() => onAdjustEffortMitigation(1)} disabled={effortMitigation >= Math.max(0, effortCoins - (effortDiceBonus > 0 ? 1 : 0)) || pendingRoll}>+</button>
+          </div>
+          {#if effortMitigation > 0}<p class="effort-bonus">Si fracasas con riesgo, cada moneda reservada reduce en 1 la pérdida de Voluntad. Solo se gastan si amortiguan una pérdida.</p>{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
           {#if lastRoll?.retryNotation}<button type="button" class="effort-reroll" on:click={() => onSpendEffort('reroll')} disabled={pendingRoll || effortCoins <= 0}>↻ Repetir tirada</button>{/if}
           {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con 1d6 por la moneda de esfuerzo.</p>{/if}
@@ -246,7 +254,7 @@
           <div class="spell-grid">
             {#each characterSpells as spell}
               <button type="button" class="spell" class:selected-spell={selectedSpellId === spell.id} class:muted-spell={!!selectedSpellId && selectedSpellId !== spell.id} aria-pressed={selectedSpellId === spell.id} on:click={() => onSelectSpell(spell.id)}>
-                <strong>{spell.name || 'Conjuro'}</strong><p>{spell.effect}</p><small>{spell.magnitude === 'extraordinary' ? 'Magia extraordinaria' : spell.magnitude === 'moderate' ? 'Magia moderada' : 'Truco simple'} · Coste: {spell.willCost || 0} Voluntad</small>
+                <strong>{spell.name || 'Conjuro'}</strong><p>{spell.effect}</p><small>{spell.magnitude === 'extraordinary' ? 'Magia extraordinaria' : spell.magnitude === 'moderate' ? 'Magia moderada' : 'Truco simple'} · Riesgo {spell.risk || (spell.magnitude === 'extraordinary' ? 'Alto' : spell.magnitude === 'moderate' ? 'Medio' : 'Bajo')}</small>
                 <span class="spell-select-label">{selectedSpellId === spell.id ? 'Conjuro seleccionado · volver a pulsar para quitar' : 'Seleccionar conjuro'}</span>
               </button>
             {/each}
@@ -254,7 +262,7 @@
         {:else}<p class="empty-copy">No has añadido conjuros.</p>{/if}
         {#if selectedSpellId && characterSpells.find((spell) => spell.id === selectedSpellId)}
           {@const activeSpell = characterSpells.find((spell) => spell.id === selectedSpellId)}
-          <p class="spell-cost-note">Coste de lanzamiento: <strong>{activeSpell.willCost} Voluntad</strong>. La Voluntad se descuenta al resolver la tirada, incluso si falla.</p>
+          <p class="spell-cost-note">La magia siempre implica riesgo. Se aplica el mayor entre el riesgo del conjuro y el de la situación.</p>
         {/if}
       </section>
       {/if}
