@@ -17,6 +17,7 @@
   const MAGIC_ENABLED_KEY = 'com.heunithen.dummysheet-mimprov/magic-enabled';
   const WILL_ADJUST_CHANNEL = 'com.heunithen.dummysheet-mimprov/will-adjust';
   const RESOURCE_UPDATE_CHANNEL = 'com.heunithen.dummysheet-mimprov/resource-update';
+  const PLAYER_RESOURCE_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/player-resource-sync';
   const WILL_SYNC_KEY = 'com.heunithen.dummysheet-mimprov/will-sync';
   const ROLL_MODIFIER_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/roll-modifier-sync';
   const ROLL_MODIFIER_KEY = 'com.heunithen.dummysheet-mimprov/roll-modifiers';
@@ -565,6 +566,14 @@
   let effortDiceBonus = 0;
   let rollHelp = false;
   let selectedPlayerId = '';
+  let gmSheetApproach = '';
+  let gmSheetTrait = '';
+  let gmSheetModifier: 'normal' | 'advantage' | 'disadvantage' = 'normal';
+  let gmSheetEquipmentIds: number[] = [];
+  let gmSheetEffortBonus = 0;
+  let gmSheetLastRoll: any = null;
+  let gmSheetSelectedSpellId = '';
+  let gmSheetError = '';
   let selectedApproach = '';
   let sheetApproachSelected = false;
   let selectedTrait = '';
@@ -610,7 +619,7 @@
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
-  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'pnj' && activeTab !== 'pnj-notas') activeTab = 'gm';
+  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas') activeTab = 'gm';
   $: if (!$isGM && !magicEnabled && activeTab === 'magia') activeTab = 'hoja';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
@@ -627,6 +636,16 @@
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
+  $: gmSheetCharacter = selectedPlayer ? { ...getPlayerCharacter(selectedPlayer), will: Number(gmTracker.players?.[selectedPlayerId]?.will ?? getPlayerCharacter(selectedPlayer)?.will ?? 0) } : undefined;
+  $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
+  $: gmSheetEffortCoins = Math.max(0, Math.min(3, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 3)));
+  $: gmSheetSpells = selectedPlayer?.metadata?.[PLAYER_MAGIC_KEY]?.spells || [];
+  $: gmSheetSelectedSpell = gmSheetSpells.find((spell: any) => spell.id === gmSheetSelectedSpellId);
+  $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
+  $: gmSheetStatePenalty = gmSheetStates.some((stateName) => { const state = STATES.find((item) => item.name === stateName); return stateName !== 'Abrumado' && !!state && (state.enfoque === gmSheetApproach || state.enfoque === 'Todos'); }) ? 1 : 0;
+  $: gmSheetForcedLow = gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0;
+  $: gmSheetDicePool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length + (gmSheetModifier === 'advantage' ? 1 : gmSheetModifier === 'disadvantage' ? -1 : 0) - gmSheetStatePenalty + gmSheetEffortBonus);
+  $: gmSheetNotation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? '1d6' : '2d6kl1') : gmSheetDicePool <= 0 ? '2d6kl1' : `${gmSheetDicePool}d6kh1`;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
 
@@ -1976,6 +1995,7 @@
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'pnj-notas'} on:click={() => { activeTab = 'pnj-notas'; }}>Notas del narrador</button>
+      <button class:active={activeTab === 'pnj-fichas'} on:click={() => { activeTab = 'pnj-fichas'; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetLastRoll = null; }}>Hojas de personaje</button>
     </nav>
   {/if}
 
@@ -2427,6 +2447,71 @@
         <textarea id="player-notes" class="player-notes" bind:value={character.notes} on:input={updateCharacter} placeholder="Escribe aquí tus notas de la partida..." rows="18"></textarea>
         <small class="muted">Guardado automático.</small>
       </section>
+    </main>
+  {:else if $isGM && activeTab === 'pnj-fichas'}
+    <main class="content gm-content gm-character-sheets-content">
+      <div class="eyebrow">FICHAS DE LA PARTIDA</div>
+      <h1>Hojas de personaje</h1>
+      {#if partyMembers.length}
+        <section class="gm-sheet-picker" aria-label="Seleccionar personaje">
+          {#each partyMembers as player (player.id)}
+            {@const sheetCharacter = getPlayerCharacter(player)}
+            <button type="button" class:active={selectedPlayerId === player.id} on:click={() => { selectedPlayerId = player.id; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetEquipmentIds = []; gmSheetLastRoll = null; gmSheetSelectedSpellId = ''; gmSheetEffortBonus = 0; gmSheetError = ''; }}>
+              <strong>{sheetCharacter?.name || player.name || 'Personaje sin nombre'}</strong>
+              <small>{player.name || 'Jugador'}</small>
+            </button>
+          {/each}
+        </section>
+        {#if gmSheetCharacter?.created}
+          <PlayerCharacterSheet
+            character={gmSheetCharacter}
+            states={gmSheetStates}
+            activeStates={gmSheetStates}
+            onToggleState={(stateName) => toggleState(selectedPlayerId, stateName)}
+            selectedEquipmentIds={gmSheetSelectedEquipment}
+            onToggleEquipment={(itemId) => { gmSheetEquipmentIds = gmSheetEquipmentIds.includes(itemId) ? [] : [itemId]; }}
+            conflictActive={!!gmTracker.conflict?.active && (!Array.isArray(gmTracker.conflict?.participantIds) || gmTracker.conflict.participantIds.includes(selectedPlayerId))}
+            effortCoins={gmSheetEffortCoins}
+            spells={gmSheetSpells}
+            magicEnabled={magicEnabled}
+            catalogSpells={MAGIC_CATALOG}
+            selectedSpellId={gmSheetSelectedSpellId}
+            canAddSpells={false}
+            onSelectSpell={(id) => { gmSheetSelectedSpellId = gmSheetSelectedSpellId === id ? '' : id; gmSheetError = ''; }}
+            onAddSpell={() => {}}
+            {traitLabel}
+            {equipmentDisplayName}
+            traitDescription={(trait) => trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : gmSheetCharacter.customTraits?.[trait] || TRAIT_DESCRIPTIONS[trait]?.long || TRAIT_DESCRIPTIONS[trait]?.short || 'Rasgo personalizado acordado con el Narrador.'}
+            selectedApproach={gmSheetApproach}
+            approachSelected={!!gmSheetApproach}
+            selectedTrait={gmSheetTrait}
+            rollModifier={gmSheetModifier}
+            onSelectRollModifier={(modifier) => { gmSheetModifier = gmSheetModifier === modifier ? 'normal' : modifier; }}
+            dicePool={gmSheetDicePool}
+            forcedLowRoll={gmSheetForcedLow}
+            effortDiceBonus={gmSheetEffortBonus}
+            pendingRoll={!!pendingDiceRoll}
+            rollError={gmSheetError}
+            lastRoll={gmSheetLastRoll}
+            onSelectApproach={(name) => { gmSheetApproach = gmSheetApproach === name ? '' : name; }}
+            onSelectTrait={(name) => { gmSheetTrait = gmSheetTrait === name ? '' : name; }}
+            onRoll={rollGmSheetDice}
+            onSpendEffort={spendGmSheetEffort}
+            onAdjustWill={adjustGmSheetWill}
+            onAdjustEffort={adjustGmSheetEffort}
+            onEdit={() => {}}
+            onSaveCharacter={() => {}}
+            onDeleteSavedCharacter={() => {}}
+            onUploadPortrait={() => {}}
+            onRemovePortrait={() => {}}
+            showManagementActions={false}
+          />
+        {:else}
+          <section class="card"><p class="muted">Selecciona un personaje con una ficha creada para visualizarla.</p></section>
+        {/if}
+      {:else}
+        <section class="card"><p class="muted">Todavía no hay personajes creados en la sala.</p></section>
+      {/if}
     </main>
   {:else if $isGM && activeTab === 'pnj'}
     <main class="content gm-content">
@@ -2888,6 +2973,10 @@
   .conflict-toggle-button.conflict-running { background:#a52b32; border-color:#e0525b; color:#fff; }
   .conflict-roll-progress { color:#f2c879; font-weight:700; margin-left:.3rem; }
   .gm-characters-section { margin-top:1.4rem; }
+  .gm-sheet-picker { display:flex; flex-wrap:wrap; gap:.55rem; margin:1rem 0 1.3rem; }
+  .gm-sheet-picker button { display:grid; gap:.2rem; min-width:150px; text-align:left; padding:.7rem .9rem; border:1px solid #484b50; border-radius:7px; background:#222427; color:#eee; cursor:pointer; }
+  .gm-sheet-picker button.active { border-color:#d8b66f; background:#3b3223; }
+  .gm-sheet-picker button small { color:#aaa; }
   .gm-character-list { display:grid; gap:.55rem; width:min(100%, 440px); margin-left:auto; }
   .gm-character-list .gm-player { min-width:0; border:1px solid #484b50; border-radius:7px; background:#222427; overflow:hidden; }
   .gm-character-list .gm-player[open] { border-color:#8d7040; }
