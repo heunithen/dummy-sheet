@@ -22,6 +22,7 @@
   const SESSION_RESET_CHANNEL = 'com.heunithen.dummysheet-mimprov/session-reset';
   const DICE_PLUS_SOURCE = 'com.heunithen.dummysheet-mimprov';
   const ROLL_NOTICE_CHANNEL = 'com.heunithen.dummysheet-mimprov/roll-notification';
+  const ROLL_NOTICE_KEY = 'com.heunithen.dummysheet-mimprov/roll-notice';
   const SESSION_LOG_CHANNEL = 'com.heunithen.dummysheet-mimprov/session-log';
   const CONFLICT_RESULT_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-result';
   const CONFLICT_ROLL_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-roll';
@@ -568,6 +569,7 @@
   let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number } | null = null;
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
   let rollToastTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastDisplayedRollNoticeId = '';
   let conflictToast: { title: string; detail: string; type: 'victory-decisive' | 'victory-resistance' | 'defeat' } | null = null;
   let conflictToastTimer: ReturnType<typeof setTimeout> | null = null;
   let rollHistory: Array<{ id: string; timestamp: number; approach: string; dice: number[]; kept: number; result: string; critical: boolean; notation: string }> = [];
@@ -1054,7 +1056,9 @@
     return actualLoss;
   }
 
-  function showRollNotification(result: string) {
+  function showRollNotification(result: string, rollId = '') {
+    if (rollId && rollId === lastDisplayedRollNoticeId) return;
+    if (rollId) lastDisplayedRollNoticeId = rollId;
     const type = result === 'Fracaso' ? 'failure' : result === 'Éxito con consecuencia' ? 'consequence' : 'success';
     const text = type === 'failure' ? '¡FALLO!' : type === 'consequence' ? '¡ÉXITO CON CONSECUENCIA!' : '¡ÉXITO!';
     rollToast = { text, type };
@@ -1092,7 +1096,9 @@
       OBR.broadcast.sendMessage(CONFLICT_ROLL_CHANNEL, { rollId: roll.rollId, riskId: roll.singleRiskId, playerId: $currentPlayerId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo cerrar la tirada con riesgo', error));
     }
     resetSheetRollSelection();
+    showRollNotification(finalResult, roll.rollId);
     OBR.broadcast.sendMessage(ROLL_NOTICE_CHANNEL, { rollId: roll.rollId, result: finalResult }, { destination: 'ALL' }).catch((error) => console.error('No se pudo anunciar el resultado de la tirada', error));
+    OBR.room.setMetadata({ [ROLL_NOTICE_KEY]: { rollId: roll.rollId, result: finalResult, timestamp: Date.now() } }).catch((error) => console.error('No se pudo sincronizar el aviso de resultado mediante la sala', error));
     OBR.broadcast.sendMessage(CONFLICT_ROLL_CHANNEL, { rollId: roll.rollId, playerId: $currentPlayerId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo registrar la tirada del conflicto', error));
 
     if (critical) {
@@ -1142,6 +1148,14 @@
           syncGenre(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGenre);
           const syncSession = (metadata: any) => { sessionStarted = metadata?.[SESSION_KEY]?.active === true; };
+          const syncRollNotice = (metadata: any, initial = false) => {
+            const notice = metadata?.[ROLL_NOTICE_KEY];
+            if (!notice?.rollId || !notice?.result || notice.rollId === lastDisplayedRollNoticeId) return;
+            lastDisplayedRollNoticeId = String(notice.rollId);
+            if (!initial) showRollNotification(String(notice.result), String(notice.rollId));
+          };
+          syncRollNotice(await OBR.room.getMetadata(), true);
+          OBR.room.onMetadataChange((metadata) => syncRollNotice(metadata));
           syncSession(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSession);
           const syncConflict = (metadata: any) => {
@@ -1374,7 +1388,7 @@
                     OBR.broadcast.onMessage(ROLL_NOTICE_CHANNEL, (event) => {
             const notice = event.data as any;
             if (!notice?.rollId || !notice?.result) return;
-            showRollNotification(String(notice.result));
+            showRollNotification(String(notice.result), String(notice.rollId));
           });
           OBR.broadcast.onMessage(CONFLICT_RESULT_CHANNEL, (event) => {
             const notice = event.data as any;
