@@ -1029,8 +1029,8 @@
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, retryNotation, retryPool, spellName,
         conflictActive: conflictActive || !!singleRollRisk,
-        riskLevel: highestRisk(singleRollRisk?.danger, spellRisk), danger: highestRisk(singleRollRisk?.danger, spellRisk), mitigationCoins,
-        singleRiskId: singleRollRisk?.id, targetPlayerId, targetPlayerName
+        riskLevel: highestRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), spellRisk), danger: highestRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), spellRisk), mitigationCoins,
+        singleRiskId: singleRollRisk?.id || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.id : undefined), targetPlayerId, targetPlayerName
       };
       if (singleRollRisk) visibleConflictActive = true;
       lastRoll = { dice: [], kept: 0, pool, result: effortReroll ? 'Repitiendo todos los dados…' : 'Tirando en Dice+…', critical: false, notation };
@@ -1079,6 +1079,7 @@
     if (![-1, 1].includes(delta) || !gmSheetCharacter) return;
     const refund = gmSheetEffortBonus > 0 ? 1 : 0;
     gmSheetEffortBonus = 0;
+    gmSheetEffortMitigation = 0;
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins + delta + refund);
   }
 
@@ -2242,7 +2243,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 2 puntos de Voluntad (sin superar el máximo). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada sin adquirir un Estado, o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Al repetir todos los dados, adquieres el Estado asociado al Enfoque utilizado. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada, repetir todos los dados ignorando penalizaciones o amortiguar el Riesgo en cualquier tirada: cada moneda reduce en 1 la pérdida de Voluntad. La amortiguación solo gasta monedas si fracasas y efectivamente reducen la pérdida. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, tiras 1d6 en esa tirada. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2795,7 +2796,7 @@
           <li><strong>Rasgos:</strong> conserva los 2 Rasgos fijos y escoge otros 2. Cada Rasgo aporta +1 dado cuando resulta directamente relevante. «Iniciado en lo arcano» es opcional. También puedes elegir «Personalizado», escribir un nombre y una descripción, y acordar su alcance con el Narrador.</li>
           <li><strong>Equipo:</strong> cada Rasgo proporciona tres espacios de objetos asociados. Debes completar al menos 12 objetos para terminar la creación.</li>
           <li><strong>Voluntad:</strong> comienzas con 4 puntos y tu máximo inicial también es 4.</li>
-          <li><strong>Monedas de esfuerzo:</strong> comienzas con 3 monedas. El arquetipo y el concepto forman juntos la identidad del personaje: puedes gastar una moneda cuando la acción esté relacionada con el arquetipo o con el concepto. Puedes añadir 1d6 a una tirada sin adquirir un Estado, o volver a lanzar todos sus dados. Solo al repetir todos los dados adquieres el Estado asociado al Enfoque utilizado. No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga asociado un Estado que afecte al personaje. Después de adquirir el Estado al repetir, no puedes gastar otra moneda en esa misma tirada. El saldo se administra desde tu ficha.</li>
+          <li><strong>Monedas de esfuerzo:</strong> comienzas con 3 monedas. Para añadir 1d6 o repetir dados, la acción debe relacionarse con tu Arquetipo o Concepto. También puedes amortiguar el Riesgo en cualquier tirada: cada moneda reduce en 1 la pérdida de Voluntad. Solo se gastan las monedas que reduzcan una pérdida efectiva. Al repetir todos los dados adquieres el Estado asociado al Enfoque utilizado.</li>
         </ul>
       </section>
 
@@ -2812,7 +2813,7 @@
           <li><strong>Ventaja:</strong> añade 1 dado a la reserva.</li>
           <li><strong>Desventaja:</strong> resta 1 dado a la reserva. Ventaja y Desventaja se cancelan entre sí.</li>
           <li><strong>Equipo:</strong> no concede dados por sí mismo; puede ser necesario para usar un Rasgo o justificar Ventaja.</li>
-          <li><strong>Monedas de esfuerzo:</strong> además de sus usos habituales, cada moneda puede cubrir 1 punto del coste fijo de Voluntad de un conjuro. Las monedas gastadas para pagar magia no se pueden reutilizar en esa tirada. Las monedas restantes pueden añadir 1d6 sin adquirir un Estado o repetir todos los dados ignorando penalizaciones de Estados y Desventaja. Solo al repetir todos los dados adquieres el Estado asociado al Enfoque utilizado.</li>
+          <li><strong>Monedas de esfuerzo:</strong> además de añadir 1d6 o repetir todos los dados, puedes reservarlas para amortiguar el Riesgo en cualquier tirada. Cada moneda reduce en 1 punto la pérdida de Voluntad si fracasas; solo se gastan las que efectivamente reducen esa pérdida.</li>
           <li><strong>Reserva de 0 o menos:</strong> tira 2d6 y conserva el resultado menor.</li>
         </ul>
         <p>En una tirada normal se conserva el dado más alto. Con desventaja también se conserva el más alto de los dados que se tiren.</p>
@@ -2855,7 +2856,7 @@
         <ul>
           <li>El jugador señala brevemente cómo la acción se relaciona con su Arquetipo o Concepto; el Narrador decide si es pertinente para la ficción. No hace falta una justificación extensa.</li>
           <li>Antes de una tirada, puedes gastar una moneda para añadir un dado a la reserva sin adquirir un Estado. Si estás Abrumado, esta es la única excepción a sus 2d6: esa tirada se realiza con 1d6.</li>
-          <li>Al lanzar un conjuro, también puedes gastar monedas para cubrir su coste fijo de Voluntad: cada moneda cubre 1 punto. Puedes combinar monedas y Voluntad. Las monedas utilizadas para pagar el conjuro se descuentan y no pueden utilizarse de nuevo; las monedas restantes conservan todos sus usos habituales, incluida la repetición de todos los dados después de la tirada.</li>
+          <li>En cualquier tirada, puedes reservar monedas para amortiguar el Riesgo: cada moneda reduce en 1 punto la pérdida de Voluntad si fracasas. Solo se gastan las monedas que efectivamente reduzcan la pérdida; no necesitas justificar su uso con tu Arquetipo o Concepto.</li>
           <li>Después de una tirada, puedes gastar una moneda para repetir todos los dados ignorando las penalizaciones de Estados y Desventaja. Debes aceptar el nuevo resultado y adquieres el Estado asociado al Enfoque utilizado. Si estás Abrumado, la repetición sigue siendo de 2d6 y conservas el menor.</li>
           <li>No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al repetir todos los dados con una moneda en una tirada válida, adquieres el Estado correspondiente al Enfoque utilizado: Mermado (Instinto), Debilitado (Tenacidad), Ansioso (Disciplina) o Confundido (Ingenio). Añadir 1d6 no concede un Estado. Después de adquirir el Estado al repetir, no puedes gastar otra moneda en esa misma tirada.</li>
           <li>El descanso no recupera monedas de esfuerzo.</li>
@@ -2878,7 +2879,7 @@
           <li>El conflicto no tiene rondas ni una duración fija. El Narrador decide cuándo pedir una tirada con riesgo y cuándo termina la situación.</li>
           <li>Se recomiendan dos tiradas con riesgo por jugador durante un conflicto; nunca se deberían superar tres por jugador. Es una referencia para el Narrador, no un límite automático de la aplicación.</li>
           <li>Un resultado de 6 representa un avance importante hacia el objetivo. Un 5 permite realizar la acción, pero con una consecuencia. El Narrador interpreta el alcance de cada resultado según la situación; ningún resultado termina automáticamente el conflicto.</li>
-          <li>Un fracaso pierde Voluntad según el peligro: <strong>Bajo −1, Medio −2, Alto −3</strong>.</li>
+          <li>Un fracaso pierde Voluntad según el Riesgo: <strong>Bajo −1, Medio −2, Alto −3</strong>. Las monedas de esfuerzo pueden reducir esa pérdida en 1 por moneda, en cualquier tirada.</li>
           <li>La victoria, la retirada, la negociación o cualquier otro desenlace dependen de lo ocurrido en la ficción y del criterio del Narrador. No hay condiciones de victoria o derrota automáticas.</li>
           <li>El nivel de peligro orienta el coste del fracaso, no establece una dificultad numérica para la oposición.</li>
         </ul>
@@ -2886,9 +2887,9 @@
 
       <section class="card">
         <h2>8. Magia</h2>
-        <p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: el resultado depende exclusivamente de la tirada.</p>
-        <p>Cada conjuro conserva su coste fijo de Voluntad, indicado en el catálogo. Puedes pagarlo con Voluntad, con monedas de esfuerzo o combinando ambos recursos. Cada moneda cubre 1 punto del coste de Voluntad. Los recursos se descuentan al iniciar el lanzamiento; si la tirada fracasa, el coste igualmente se pierde y se aplica además la pérdida de Voluntad correspondiente al fracaso.</p>
-        <p>Las monedas utilizadas para pagar el conjuro dejan de estar disponibles. Las monedas restantes conservan sus funciones habituales: añadir 1d6 antes de una tirada o repetir todos los dados después de ella, respetando las reglas de esfuerzo.</p>
+        <p>Todos los conjuros requieren una tirada normal. La magnitud no añade dados ni éxitos adicionales: determina el Riesgo mínimo del conjuro. Truco simple: Riesgo bajo (1); magia moderada: Riesgo medio (2); magia extraordinaria: Riesgo alto (3).</p>
+        <p>La magia siempre implica Riesgo, incluso fuera de un conflicto. Si la situación también tiene Riesgo, se aplica el nivel más alto entre ambos. Solo pierdes Voluntad si fracasas (resultado 1–4); no existe un coste adicional de lanzamiento.</p>
+        <p>Puedes amortiguar esa pérdida con monedas de esfuerzo en cualquier tirada. Cada moneda reduce en 1 punto la pérdida de Voluntad y solo se gasta si efectivamente la reduce. Esta opción no evita otras consecuencias narrativas del fracaso.</p>
         <p>La resistencia a los efectos de control mental se resuelve narrativamente según la tirada y la situación, sin una tirada opuesta independiente. Los conjuros no requieren concentración y pueden mantenerse varios simultáneamente. Sus duraciones se indican en el catálogo.</p>
       </section>
       <section class="card">
