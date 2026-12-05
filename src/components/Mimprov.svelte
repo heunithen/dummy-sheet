@@ -8,6 +8,7 @@
   import { GM_NPC_GENRES, getRandomGmNpcPersonality, type GmNpcGenre } from '../data/gm-npc-library';
   import { getRandomGmNpcName, type GmNpcNameGender } from '../data/gm-npc-name-library';
   import PlayerCharacterSheet from './PlayerCharacterSheet.svelte';
+  import CityMap from './CityMap.svelte';
 
   const DATA_KEY = 'com.heunithen.dummysheet-mimprov/sheet';
   const STATE_KEY = 'com.heunithen.dummysheet-mimprov/player-states';
@@ -622,7 +623,7 @@
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
-  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas') activeTab = 'gm';
+  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas' && activeTab !== 'mapa') activeTab = 'gm';
   $: if (!$isGM && !magicEnabled && activeTab === 'magia') activeTab = 'hoja';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
@@ -2091,6 +2092,7 @@
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'pnj-notas'} on:click={() => { activeTab = 'pnj-notas'; }}>Notas del narrador</button>
       <button class:active={activeTab === 'pnj-fichas'} on:click={() => { activeTab = 'pnj-fichas'; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetLastRoll = null; }}>Hojas de personaje</button>
+      <button class:active={activeTab === 'mapa'} on:click={() => { activeTab = 'mapa'; }}>Mapa</button>
     </nav>
   {/if}
 
@@ -2531,6 +2533,10 @@
         <section class="card"><p class="muted">El narrador todavía no ha compartido otros personajes.</p></section>
       {/if}
       </section>
+    </main>
+  {:else if $isGM && activeTab === 'mapa'}
+    <main class="content gm-content city-map-content">
+      <CityMap />
     </main>
   {:else if !$isGM && activeTab === 'notas'}
     <main class="content notes-content">
