@@ -1943,7 +1943,7 @@
     saveGmTracker();
   }
   function setConflictDanger(danger: string) {
-    if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null };
+    if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo' };
     const previous = gmTracker.conflict.danger;
     gmTracker.conflict.danger = danger;
     if (previous !== danger && gmTracker.conflict.active) {
@@ -2685,7 +2685,7 @@
 
       <section class="card">
         <h2>8. Magia</h2>
-        <p>Todos los conjuros requieren una tirada normal. Truco simple: sin éxitos adicionales; magia moderada: +1 éxito adicional; magia extraordinaria: +2 éxitos adicionales. Los éxitos adicionales solo amplían el efecto del conjuro si la tirada tiene éxito; no cuentan como resultados de 6, no reducen Resistencia ni generan críticos.</p>
+        <p>Todos los conjuros requieren una tirada normal. Truco simple: sin éxitos adicionales; magia moderada: +1 éxito adicional; magia extraordinaria: +2 éxitos adicionales. Los éxitos adicionales solo amplían el efecto del conjuro si la tirada tiene éxito; no cuentan como resultados de 6 ni generan críticos.</p>
         <p>El personaje debe tener Voluntad suficiente al comenzar el lanzamiento. Primero se resuelve la tirada y después se descuenta el coste, tanto si tiene éxito como si fracasa. Si fracasa, también se aplica la pérdida de Voluntad correspondiente.</p>
         <p>La resistencia a los efectos de control mental se resuelve narrativamente según la tirada y la situación, sin una tirada opuesta independiente. Los conjuros no requieren concentración y pueden mantenerse varios simultáneamente. Sus duraciones se indican en el catálogo.</p>
       </section>
