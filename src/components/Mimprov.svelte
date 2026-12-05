@@ -1356,6 +1356,12 @@
           OBR.broadcast.onMessage(SESSION_LOG_CHANNEL, async (event) => {
             const data = event.data as any;
             if (!data?.id || !data?.playerId) return;
+            // El aviso visual no debe depender de que Owlbear pueda resolver
+            // connectionId: esa comprobación puede fallar aunque el mensaje sí llegue.
+            // La validación de identidad se mantiene para guardar el registro compartido.
+            if (role === 'GM' && data.type === 'roll' && data.result) {
+              showRollNotification(String(data.result), String(data.id));
+            }
             try {
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
@@ -1364,9 +1370,6 @@
                 if (sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               } else if (sender.role !== 'GM' || data.playerId !== $currentPlayerId) return;
               appendSessionLog({ ...data, playerName: sender.role === 'GM' ? data.playerName : (sender.name || data.playerName) }, false);
-              if (role === 'GM' && sender.role === 'PLAYER' && data.type === 'roll' && data.result) {
-                showRollNotification(String(data.result), String(data.id));
-              }
             } catch (error) { console.error('No se pudo recibir el registro de sesión', error); }
           });
           OBR.broadcast.onMessage(CONFLICT_ROLL_CHANNEL, async (event) => {
