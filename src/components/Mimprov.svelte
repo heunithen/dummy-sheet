@@ -1155,6 +1155,7 @@
       effortDiceBonus = 0;
       visibleEffortCoins = Math.min(3, visibleEffortCoins + 1);
       localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+      if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
       appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda cancelado', detail: 'Cancelaste el dado adicional y devolviste la moneda de esfuerzo.', timestamp: Date.now() });
       dicePlusError = '';
       return true;
@@ -1469,6 +1470,20 @@
               console.error('No se pudo ajustar la Voluntad', error);
             }
           });
+          OBR.broadcast.onMessage(PLAYER_RESOURCE_SYNC_CHANNEL, async (event) => {
+            if (role !== 'GM') return;
+            const data = event.data as any;
+            if (!data?.playerId || !Number.isFinite(Number(data.effortCoins))) return;
+            try {
+              const party = await OBR.party.getPlayers();
+              const sender = party.find((player: any) => player.connectionId === event.connectionId);
+              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
+              const tracker = playerTracker(sender.id);
+              tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
+              if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(4, Math.floor(Number(data.will))));
+              saveGmTracker();
+            } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
+          });
           OBR.broadcast.onMessage(RESOURCE_UPDATE_CHANNEL, async (event) => {
             if (role !== 'PLAYER') return;
             const data = event.data as any;
@@ -1479,6 +1494,10 @@
               if (!sender || sender.role !== 'GM') return;
               const will = Math.max(0, Math.floor(Number(data.will) || 0));
               character = { ...character, will };
+              if (Number.isFinite(Number(data.effortCoins))) {
+                visibleEffortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
+                localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+              }
               updateCharacter();
             } catch (error) {
               console.error('No se pudieron actualizar los recursos desde el narrador', error);
