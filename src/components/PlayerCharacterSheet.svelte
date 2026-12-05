@@ -22,6 +22,7 @@
   export let onSaveCharacter: () => void = () => {};
   export let onDeleteSavedCharacter: () => void = () => {};
   export let isSavedInLibrary = false;
+  export let showManagementActions = true;
   export let onUploadPortrait: (event: Event) => void = () => {};
   export let onRemovePortrait: () => void = () => {};
   let portraitInput: HTMLInputElement;
@@ -128,6 +129,7 @@
           </div>
         </div>
       </div>
+      {#if showManagementActions}
       <div class="sheet-head-actions">
         <input bind:this={portraitInput} class="portrait-file-input" type="file" accept="image/*" aria-label="Seleccionar imagen del personaje" on:change={onUploadPortrait}>
         <button type="button" class="portrait-button" on:click={choosePortrait}>{character.portrait ? 'Cambiar imagen' : 'Subir imagen'}</button>
@@ -136,6 +138,7 @@
         <button type="button" class="library-save-button" on:click={onSaveCharacter}>Guardar</button>
         {#if isSavedInLibrary}<button type="button" class="library-delete-button" on:click={onDeleteSavedCharacter}>Eliminar guardado</button>{/if}
       </div>
+      {/if}
     </header>
 
     <div class="sheet-grid">
