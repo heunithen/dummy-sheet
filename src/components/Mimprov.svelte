@@ -48,7 +48,7 @@
     "name": "Ojo del rastro",
     "effect": "Percibes huellas, rastros y señales recientes que normalmente pasarían inadvertidos.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_2",
@@ -56,7 +56,7 @@
     "name": "Visión oculta",
     "effect": "Ves en la oscuridad o distingues detalles a gran distancia.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_3",
@@ -64,7 +64,7 @@
     "name": "Lectura de vestigios",
     "effect": "Obtienes impresiones sobre un objeto o lugar a partir de los rastros que conserva.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_4",
@@ -72,7 +72,7 @@
     "name": "Sentidos compartidos",
     "effect": "Percibes durante un breve tiempo a través de los sentidos de una criatura conocida.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_5",
@@ -80,7 +80,7 @@
     "name": "Voz distante",
     "effect": "Envías un mensaje breve a alguien cuya ubicación conoces.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_6",
@@ -88,7 +88,7 @@
     "name": "Lengua universal",
     "effect": "Comprendes y te haces entender por criaturas que hablan otros idiomas.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_7",
@@ -96,7 +96,7 @@
     "name": "Eco de los ausentes",
     "effect": "Formulas preguntas sencillas a un espíritu ligado al lugar u objeto.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_8",
@@ -104,7 +104,7 @@
     "name": "Manto protector",
     "effect": "Una fuerza invisible amortigua un golpe o peligro inmediato.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_9",
@@ -112,7 +112,7 @@
     "name": "Círculo de resguardo",
     "effect": "Delimita un área pequeña que dificulta la entrada de amenazas.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_10",
@@ -120,7 +120,7 @@
     "name": "Velo de resistencia",
     "effect": "Protege a una criatura de un elemento o peligro concreto durante un tiempo limitado.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_11",
@@ -128,7 +128,7 @@
     "name": "Barrera arcana",
     "effect": "Levanta una barrera que bloquea el paso o detiene una amenaza importante.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_12",
@@ -136,7 +136,7 @@
     "name": "Aliento vital",
     "effect": "Estabiliza a una criatura al borde de la muerte y la mantiene con vida.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_13",
@@ -144,7 +144,7 @@
     "name": "Manos restauradoras",
     "effect": "Cierra heridas leves y alivia el dolor de una criatura.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_14",
@@ -152,7 +152,7 @@
     "name": "Purificación",
     "effect": "Elimina una contaminación, veneno o influencia menor del cuerpo o de un objeto.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_15",
@@ -160,7 +160,7 @@
     "name": "Restauración profunda",
     "effect": "Revierte una alteración física o espiritual grave, si existe una forma razonable de hacerlo.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_16",
@@ -168,7 +168,7 @@
     "name": "Paso ligero",
     "effect": "Te desplazas brevemente sin hacer ruido y con mayor agilidad.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_17",
@@ -176,7 +176,7 @@
     "name": "Caída suspendida",
     "effect": "Reduce o anula el daño de una caída para una criatura.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_18",
@@ -184,7 +184,7 @@
     "name": "Salto imposible",
     "effect": "Permite superar de un salto una distancia u obstáculo extraordinarios.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_19",
@@ -192,7 +192,7 @@
     "name": "Umbral distante",
     "effect": "Abres un paso mágico entre dos lugares que puedes identificar con precisión.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_20",
@@ -200,7 +200,7 @@
     "name": "Lumbre evocada",
     "effect": "Creas una pequeña llama o fuente de luz que dura un tiempo limitado.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_21",
@@ -208,7 +208,7 @@
     "name": "Manos invisibles",
     "effect": "Manipulas objetos pequeños a distancia, como si una mano invisible los moviera.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_22",
@@ -216,7 +216,7 @@
     "name": "Forma prestada",
     "effect": "Alteras temporalmente un rasgo visible de tu apariencia o la de otra criatura.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_23",
@@ -224,7 +224,7 @@
     "name": "Materia mutable",
     "effect": "Cambias temporalmente la forma o consistencia de una cantidad limitada de materia.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_24",
@@ -232,7 +232,7 @@
     "name": "Raíces apresadoras",
     "effect": "Haces surgir raíces, lianas o fibras que inmovilizan a un objetivo o bloquean un paso.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_25",
@@ -240,7 +240,7 @@
     "name": "Orden imperceptible",
     "effect": "Implantas una instrucción breve y sencilla que una criatura puede resistir.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_26",
@@ -248,7 +248,7 @@
     "name": "Dominio elemental",
     "effect": "Manipulas una masa importante de agua, fuego, aire o tierra dentro de límites claros.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_27",
@@ -256,7 +256,7 @@
     "name": "Voluntad sometida",
     "effect": "Restringes temporalmente las acciones de una criatura que no logra resistir el conjuro.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_28",
@@ -264,7 +264,7 @@
     "name": "Proyectil arcano",
     "effect": "Lanzas un impacto mágico preciso contra un objetivo visible.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_29",
@@ -272,7 +272,7 @@
     "name": "Estallido elemental",
     "effect": "Provocas una explosión localizada de fuego, hielo, electricidad u otra fuerza elemental.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_30",
@@ -280,7 +280,7 @@
     "name": "Lanza devastadora",
     "effect": "Concentras energía en un ataque mágico de gran potencia contra un objetivo.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_31",
@@ -288,7 +288,7 @@
     "name": "Tormenta desatada",
     "effect": "Desatas una fuerza elemental sobre una zona amplia, afectando a varios objetivos expuestos.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_32",
@@ -296,7 +296,7 @@
     "name": "Imagen fugaz",
     "effect": "Creas una imagen o sonido breve que puede engañar a quien no lo examine de cerca.",
     "magnitude": "simple",
-    "willCost": 1
+    "risk": "Bajo"
   },
   {
     "id": "catalog_33",
@@ -304,7 +304,7 @@
     "name": "Rostro ajeno",
     "effect": "Adoptas la apariencia de otra persona durante un tiempo limitado.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_34",
@@ -312,7 +312,7 @@
     "name": "Escenario ilusorio",
     "effect": "Proyectas una escena compleja que altera lo que otros ven y oyen en un área.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   },
   {
     "id": "catalog_35",
@@ -320,7 +320,7 @@
     "name": "Familiar espiritual",
     "effect": "Llamas a un pequeño espíritu que observa, transmite señales o realiza tareas sencillas.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_36",
@@ -328,7 +328,7 @@
     "name": "Compañero salvaje",
     "effect": "Convocas temporalmente una criatura natural que puede ayudarte en tareas sencillas.",
     "magnitude": "moderate",
-    "willCost": 2
+    "risk": "Medio"
   },
   {
     "id": "catalog_37",
@@ -336,7 +336,7 @@
     "name": "Guardián espectral",
     "effect": "Invocas una presencia protectora que defiende un lugar o a una criatura durante un tiempo limitado.",
     "magnitude": "extraordinary",
-    "willCost": 3
+    "risk": "Alto"
   }
 ] as const;
   const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[] }> = {
@@ -564,6 +564,8 @@
   let visibleEffortCoins = 3;
   let visibleConflictActive = false;
   let effortDiceBonus = 0;
+  let effortMitigation = 0;
+  let gmSheetEffortMitigation = 0;
   let rollHelp = false;
   let selectedPlayerId = '';
   let gmSheetApproach = '';
@@ -591,7 +593,7 @@
   let sessionLogCopyStatus = '';
   let pendingRerollWillRecovery = 0;
   let dicePlusError = '';
-  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; singleRiskId?: string; spellCost?: number; spellName?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
+  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; riskLevel: string; mitigationCoins: number; singleRiskId?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
 
   function savePlayerNotes(event: Event) {
     playerNotes = (event.currentTarget as HTMLTextAreaElement).value;
@@ -603,6 +605,9 @@
     }
   }
 
+  function riskValue(level: string | undefined) { return ({ Bajo: 1, Medio: 2, Alto: 3 } as Record<string, number>)[String(level || '')] || 0; }
+  function highestRisk(first: string | undefined, second: string | undefined) { return riskValue(first) >= riskValue(second) ? (riskValue(first) ? String(first) : 'Ninguno') : String(second); }
+  function spellRiskLevel(spell: any) { return ['Bajo', 'Medio', 'Alto'].includes(spell?.risk) ? spell.risk : spell?.magnitude === 'extraordinary' ? 'Alto' : spell?.magnitude === 'moderate' ? 'Medio' : 'Bajo'; }
   function resetSheetRollSelection() {
     selectedApproach = '';
     sheetApproachSelected = false;
@@ -1016,14 +1021,15 @@
     });
   }
 
-  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, spellCost = 0, spellName = '', targetPlayerId = '', targetPlayerName = '') {
+  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, spellName = '', targetPlayerId = '', targetPlayerName = '', spellRisk = 'Ninguno', mitigationCoins = 0) {
     if (!OBR.isAvailable || !loaded || pendingDiceRoll) return;
     dicePlusError = '';
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       pendingDiceRoll = {
-        rollId, pool, notation, approach, effortReroll, retryNotation, retryPool, spellCost, spellName,
-        conflictActive: conflictActive || !!singleRollRisk, danger: 'Bajo',
+        rollId, pool, notation, approach, effortReroll, retryNotation, retryPool, spellName,
+        conflictActive: conflictActive || !!singleRollRisk,
+        riskLevel: highestRisk(singleRollRisk?.danger, spellRisk), danger: highestRisk(singleRollRisk?.danger, spellRisk), mitigationCoins,
         singleRiskId: singleRollRisk?.id, targetPlayerId, targetPlayerName
       };
       if (singleRollRisk) visibleConflictActive = true;
@@ -1079,8 +1085,6 @@
   async function rollGmSheetDice() {
     if (!$isGM || !selectedPlayer || !gmSheetCharacter || !gmSheetApproach || pendingDiceRoll) return;
     if (gmSheetSelectedSpell && !gmSheetTrait) { gmSheetError = 'Selecciona un Rasgo para lanzar este conjuro.'; return; }
-    const spellCost = Number(gmSheetSelectedSpell?.willCost || 0);
-    if (spellCost > Number(gmSheetCharacter.will || 0)) { gmSheetError = `No hay suficiente Voluntad para lanzar ${gmSheetSelectedSpell?.name || 'este conjuro'}.`; return; }
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
     const pool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length + (gmSheetModifier === 'advantage' ? 1 : gmSheetModifier === 'disadvantage' ? -1 : 0) - gmSheetStatePenalty + gmSheetEffortBonus);
@@ -1088,9 +1092,11 @@
     const retryPool = approachScore + traitBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus + (gmSheetModifier === 'advantage' ? 1 : 0);
     const retryNotation = gmSheetForcedLow ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     gmSheetError = '';
-    await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, spellCost, gmSheetSelectedSpell?.name || '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
+    await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, gmSheetSelectedSpell?.name || '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name, gmSheetSelectedSpell ? spellRiskLevel(gmSheetSelectedSpell) : 'Ninguno', gmSheetEffortMitigation);
     gmSheetEffortBonus = 0;
   }
+
+  function adjustGmSheetEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; gmSheetEffortMitigation = Math.max(0, Math.min(gmSheetEffortCoins, gmSheetEffortMitigation + delta)); }
 
   async function spendGmSheetEffort(mode: 'extra-die' | 'reroll') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
@@ -1121,15 +1127,10 @@
       return;
     }
     if (pendingDiceRoll) return;
-    const spellCost = Number(selectedMagicSpell?.willCost || 0);
-    if (selectedMagicSpell && spellCost > Number(character.will || 0)) {
-      dicePlusError = `No tienes suficiente Voluntad para lanzar ${selectedMagicSpell.name || 'este conjuro'} (necesitas ${spellCost}).`;
-      return;
-    }
     // La moneda de esfuerzo repite ignorando penalizaciones por Estados y Desventaja; conserva Ventaja si estaba activa.
     const retryPool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus + effortDiceBonus + (rollModifier === 'advantage' ? 1 : 0);
     const retryNotation = forcedLowRoll ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
-    await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool, selectedMagicSpell ? spellCost : 0, selectedMagicSpell?.name || 'el conjuro');
+    await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool, selectedMagicSpell?.name || '', '', '', selectedMagicSpell ? spellRiskLevel(selectedMagicSpell) : 'Ninguno', effortMitigation);
     effortDiceBonus = 0;
   }
 
@@ -1146,6 +1147,8 @@
       .catch((error) => console.error('No se pudo comunicar el Estado adquirido al narrador', error));
     return true;
   }
+
+  function adjustEffortMitigation(delta: number) { if (![-1, 1].includes(delta)) return; effortMitigation = Math.max(0, Math.min(visibleEffortCoins, effortMitigation + delta)); }
 
   async function spendEffort(mode: 'extra-die' | 'reroll') {
     if (pendingDiceRoll) return false;
@@ -1217,19 +1220,22 @@
     const result = failed ? 'Fracaso' : kept === 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
     const finalResult = critical ? 'Éxito crítico' : result;
     if (roll.targetPlayerId) {
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, retryNotation: roll.retryNotation, retryPool: roll.retryPool };
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel };
       const tracker = playerTracker(roll.targetPlayerId);
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
-      const nextWill = Math.max(0, Math.min(4, currentWill - Number(roll.spellCost || 0) + (critical ? 1 : 0)));
+      const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
+      const coinsSpent = Math.min(requestedRiskLoss, Number(roll.mitigationCoins || 0), Number(tracker.effortCoins ?? 3));
+      const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss + coinsSpent + (critical ? 1 : 0)));
       const currentCoins = Number(tracker.effortCoins ?? 3);
       tracker.will = nextWill;
-      tracker.effortCoins = currentCoins;
+      tracker.effortCoins = currentCoins - coinsSpent;
+      gmSheetEffortMitigation = 0;
       saveGmTracker();
       OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: currentCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
-      gmSheetError = roll.spellCost > 0 ? `Se gastaron ${roll.spellCost} puntos de Voluntad para lanzar ${roll.spellName || 'el conjuro'}.` : '';
+      gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss - coinsSpent} Voluntad perdida; ${coinsSpent} moneda(s) amortiguaron el daño.` : '';
       showRollNotification(finalResult, roll.rollId);
       OBR.broadcast.sendMessage(ROLL_NOTICE_CHANNEL, { rollId: roll.rollId, result: finalResult }, { destination: 'ALL' }).catch((error) => console.error('No se pudo anunciar el resultado de la tirada', error));
       return;
@@ -1238,11 +1244,19 @@
       dice, kept, pool: roll.pool,
       result: finalResult,
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
-      retryNotation: roll.retryNotation, retryPool: roll.retryPool
+      retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
-    // El resultado se anuncia a toda la sala mediante un mensaje visual de sistema.
-    if (roll.spellCost > 0) { character.will = Math.max(0, Number(character.will || 0) - roll.spellCost); updateCharacter(); dicePlusError = `Has gastado ${roll.spellCost} Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`; appendSessionLog({ type: 'will-lost', title: 'Voluntad gastada', detail: `Gastaste ${roll.spellCost} punto(s) de Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`, timestamp: Date.now() }); }
+    // El riesgo solo reduce Voluntad cuando la tirada fracasa. Las monedas reservadas amortiguan esa pérdida.
+    const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), riskValue(roll.riskLevel)) : 0;
+    const coinsSpent = Math.min(requestedRiskLoss, Number(roll.mitigationCoins || 0), visibleEffortCoins);
+    const actualRiskLoss = requestedRiskLoss - coinsSpent;
+    if (coinsSpent > 0) { visibleEffortCoins = Math.max(0, visibleEffortCoins - coinsSpent); localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins)); }
+    if (actualRiskLoss > 0) { adjustWill(-actualRiskLoss); appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${actualRiskLoss} Voluntad.`, timestamp: Date.now() }); }
+    if (coinsSpent > 0) appendSessionLog({ type: 'effort-mitigation', title: 'Riesgo amortiguado', detail: `Gastaste ${coinsSpent} moneda(s) de esfuerzo para reducir la pérdida de Voluntad.`, timestamp: Date.now() });
+    effortMitigation = 0;
+    if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras amortiguar el riesgo', error));
+    dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: pierdes ${actualRiskLoss} Voluntad${coinsSpent ? `; ${coinsSpent} moneda(s) amortiguaron el daño` : ''}.` : '';
     pendingDiceRoll = null;
     if (roll.singleRiskId) {
       visibleConflictActive = false;
@@ -1370,9 +1384,9 @@
               visibleStates = Array.isArray(allStates[$currentPlayerId]) ? allStates[$currentPlayerId].filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
               const conflict = metadata?.[CONFLICT_KEY] || {};
               conflictActive = conflict.active === true && (!Array.isArray(conflict.participantIds) || conflict.participantIds.includes($currentPlayerId)) && !(conflict.exemptIds || []).includes($currentPlayerId);
-              conflictDanger = 'Bajo';
+              conflictDanger = ['Bajo', 'Medio', 'Alto'].includes(conflict.danger) ? conflict.danger : 'Bajo';
               singleRollRisk = conflict.singleRollRisk?.active === true && typeof conflict.singleRollRisk.id === 'string'
-                ? { id: conflict.singleRollRisk.id, danger: 'Bajo' }
+                ? { id: conflict.singleRollRisk.id, danger: ['Bajo', 'Medio', 'Alto'].includes(conflict.singleRollRisk.danger) ? conflict.singleRollRisk.danger : conflictDanger }
                 : null;
               visibleConflictActive = conflictActive || singleRollRisk !== null;
               const modifiers = metadata?.[ROLL_MODIFIER_KEY] || {};
@@ -2032,7 +2046,8 @@
     if (active) {
       gmTracker.conflict.singleRollRisk = {
         active: true,
-        id: `risk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+        id: `risk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        danger: gmTracker.conflict.danger || 'Bajo'
       };
     } else {
       gmTracker.conflict.singleRollRisk = { ...(gmTracker.conflict.singleRollRisk || {}), active: false };
@@ -2348,7 +2363,7 @@
               <select bind:value={selectedMagicSpellId}>
                 <option value="">Tirada normal, sin magia</option>
                 {#each playerMagicRecord.spells as spell}
-                  <option value={spell.id}>{spell.name || spell.effect.slice(0, 90)} · {magicMagnitudeLabel(spell.magnitude)}{#if spell.willCost} · {spell.willCost} Voluntad{/if}</option>
+                  <option value={spell.id}>{spell.name || spell.effect.slice(0, 90)} · {magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</option>
                 {/each}
               </select>
             </label>
@@ -2458,7 +2473,7 @@
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Tirada con riesgo</h3>
-              <p>Activa esta opción para señalar que la próxima tirada realizada por cualquier jugador será una tirada con riesgo. Se consume al resolverse esa primera tirada. Puedes cancelarla antes de que alguien tire. La activación no aplica por sí sola una penalización ni una consecuencia automática. Como referencia, se recomiendan dos tiradas con riesgo por jugador durante el conflicto y nunca más de tres; el narrador decide cuándo pedirlas.</p>
+              <p>Activa esta opción para asignar el riesgo de la situación a la próxima tirada. Se combina con el riesgo propio de un conjuro y siempre se aplica el nivel más alto. Se consume al resolverse esa primera tirada.</p>
             </div>
             <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button>
           </div>
@@ -2470,12 +2485,12 @@
     </main>
   {:else if !$isGM && activeTab === 'magia'}
     <main class="content magic-content"><div class="eyebrow">CATÁLOGO DE CONJUROS</div><h1>Magia</h1>
-      <p class="magic-intro">Selecciona los conjuros que tu personaje conoce. Todos requieren una tirada normal. El coste de Voluntad se descuenta después de resolverla, tanto si tiene éxito como si fracasa.</p>{#if !character.traits.includes('Iniciado en lo arcano')}<section class="card"><p>Para escoger conjuros necesitas tener el Rasgo <strong>Iniciado en lo arcano</strong>. Añádelo a tu personaje durante la creación o edición de la ficha.</p></section>{/if}
+      <p class="magic-intro">Selecciona los conjuros que tu personaje conoce. La magia siempre requiere una tirada y siempre implica riesgo. La magnitud fija el riesgo mínimo del conjuro: bajo, medio o alto. Si la situación tiene un riesgo mayor, se aplica el nivel más alto.</p>{#if !character.traits.includes('Iniciado en lo arcano')}<section class="card"><p>Para escoger conjuros necesitas tener el Rasgo <strong>Iniciado en lo arcano</strong>. Añádelo a tu personaje durante la creación o edición de la ficha.</p></section>{/if}
       <section class="card"><h2>Catálogo de conjuros</h2><p class="muted">Puedes añadir directamente cualquier conjuro del catálogo a tu personaje.</p>
         {#each [...new Set(MAGIC_CATALOG.map((spell) => spell.category))] as category}
           <div class="magic-catalog-group"><h3>{category}</h3>
             {#each MAGIC_CATALOG.filter((spell) => spell.category === category) as spell}
-              <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Coste: {spell.willCost} Voluntad</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p>
+              <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p>
                 {#if !character.traits.includes('Iniciado en lo arcano')}<button class="secondary" disabled>Requiere «Iniciado en lo arcano»</button>{:else if playerMagicRecord?.spells?.some((item) => item.id === spell.id)}<button class="secondary" disabled>Ya está en tu lista</button>{:else}<button on:click={() => addCatalogSpell(spell)}>Añadir a mi personaje</button>{/if}
               </article>
             {/each}
@@ -2484,10 +2499,10 @@
       </section>
       {#if (playerMagicRecord?.spells || []).some((spell) => spell.source === 'catalog')}
         <section class="card"><h2>Mis conjuros</h2>{#each playerMagicRecord.spells.filter((spell) => spell.source === 'catalog') as spell}
-          <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Coste: {spell.willCost} Voluntad</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
+          <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud del conjuro no añade dados ni éxitos adicionales: el resultado depende exclusivamente de la tirada.</p><p>Cada conjuro conserva su coste fijo de Voluntad, indicado en el catálogo. Puedes pagar ese coste con puntos de Voluntad, con monedas de esfuerzo o combinando ambos recursos. Cada moneda de esfuerzo cubre 1 punto del coste de Voluntad. Los recursos utilizados para pagar el conjuro se descuentan al iniciar el lanzamiento; si la tirada fracasa, el coste igualmente se pierde y se aplica además la pérdida de Voluntad correspondiente al fracaso.</p><p>Las monedas utilizadas para pagar el conjuro dejan de estar disponibles. Las monedas que conserves siguen pudiéndose utilizar con normalidad para añadir 1d6 antes de una tirada o repetir todos los dados después de ella, respetando las reglas habituales de esfuerzo.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un riesgo, se compara con el riesgo del conjuro y se aplica el nivel más alto. Solo se pierde Voluntad si la tirada fracasa (resultado 1–4).</p><p>Las monedas de esfuerzo pueden amortiguar la pérdida de Voluntad por riesgo en cualquier tirada. Cada moneda reduce en 1 punto la pérdida. Esta opción no evita otras consecuencias narrativas del fracaso. Las monedas también conservan sus funciones de añadir 1d6 o repetir todos los dados.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
