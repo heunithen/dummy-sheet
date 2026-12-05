@@ -893,8 +893,8 @@
   }
   function spellDuration(name: string) { const durations: Record<string, string> = {"Ojo del rastro":"Hasta terminar de examinar el lugar.","Visión oculta":"Mientras mantengas la mirada, hasta el final de la escena.","Lectura de vestigios":"Durante unos instantes al examinar el objeto o lugar.","Sentidos compartidos":"Unos minutos o hasta que se interrumpa el vínculo.","Voz distante":"Un único mensaje, al instante.","Lengua universal":"Hasta el final de la escena.","Eco de los ausentes":"Hasta formular tres preguntas o hasta que el eco se retire.","Manto protector":"Hasta amortiguar un peligro inmediato.","Círculo de resguardo":"Hasta el final de la escena o hasta que sea alterado.","Velo de resistencia":"Hasta el final de la escena.","Barrera arcana":"Hasta el final de la escena o hasta que sea quebrada.","Aliento vital":"Hasta recibir ayuda o sufrir un nuevo deterioro.","Manos restauradoras":"Efecto inmediato.","Purificación":"Efecto inmediato.","Restauración profunda":"Efecto inmediato.","Paso ligero":"Durante una maniobra o hasta el final de la escena.","Caída suspendida":"Hasta llegar al suelo.","Salto imposible":"Un único salto.","Umbral distante":"Un minuto.","Lumbre evocada":"Hasta una hora o hasta que se disipe.","Manos invisibles":"Hasta un minuto.","Forma prestada":"Hasta el final de la escena o hasta que se disipe.","Materia mutable":"Hasta el final de la escena; luego recupera su forma original.","Raíces apresadoras":"Hasta liberarse o terminar la escena.","Orden imperceptible":"Una única instrucción.","Dominio elemental":"Hasta el final de la escena, mientras el elemento siga al alcance.","Voluntad sometida":"Hasta el final de la escena; termina antes si el objetivo recibe daño o afronta un peligro inmediato.","Proyectil arcano":"Instantánea.","Estallido elemental":"Instantánea.","Lanza devastadora":"Instantánea.","Tormenta desatada":"Una única descarga.","Imagen fugaz":"Unos segundos.","Rostro ajeno":"Hasta el final de la escena o hasta que se disipe.","Escenario ilusorio":"Hasta el final de la escena o hasta que se disipe.","Familiar espiritual":"Hasta el final de la escena o hasta que sea dispersado.","Compañero salvaje":"Hasta el final de la escena.","Guardián espectral":"Hasta el final de la escena o hasta que sea dispersado."}; return durations[name] || 'Según la descripción del conjuro.'; }
   function magicMagnitudeLabel(magnitude: string | undefined) {
-    if (magnitude === 'moderate') return 'Magia moderada (+1 éxito adicional)';
-    if (magnitude === 'extraordinary') return 'Magia extraordinaria (+2 éxitos adicionales)';
+    if (magnitude === 'moderate') return 'Magia moderada';
+    if (magnitude === 'extraordinary') return 'Magia extraordinaria';
     return 'Truco simple (sin éxitos adicionales)';
   }
 
@@ -955,7 +955,6 @@
     }
   }
   $: selectedMagicSpell = (playerMagicRecord?.spells || []).find((spell) => spell.id === selectedMagicSpellId);
-  $: selectedMagicSpellBonus = selectedMagicSpell?.magnitude === 'moderate' ? 1 : selectedMagicSpell?.magnitude === 'extraordinary' ? 2 : 0;
   $: selectedApproachScore = Number(character.approaches?.[selectedApproach] || 0);
   $: selectedTraitBonus = selectedTrait && character.traits.includes(selectedTrait) ? 1 : 0;
   $: validSelectedEquipmentIds = selectedEquipmentIds.filter((id) => character.inventory?.some((item: Item) => Number(item.id) === id));
@@ -2287,9 +2286,9 @@
             {#if lastRoll.critical}<p class="critical-reward">Éxito crítico: recuperas 1 punto de Voluntad.</p>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}
             {#if selectedMagicSpell && lastRoll.result !== 'Fracaso'}
-              <p class="critical-reward">Contribución mágica al conflicto: {lastRoll.dice.filter((die) => die === 6).length + selectedMagicSpellBonus} éxitos ({lastRoll.dice.filter((die) => die === 6).length} éxitos obtenidos + {selectedMagicSpellBonus} adicionales). Los éxitos adicionales no modifican el resultado narrativo ni cuentan para críticos.</p>
+              <p class="critical-reward">El conjuro se resuelve con el resultado normal de la tirada. Su magnitud no añade éxitos adicionales.</p>
             {:else if selectedMagicSpell}
-              <p class="muted">El conjuro no añade éxitos: la tirada fue un fracaso.</p>
+              <p class="muted">El conjuro fracasó: se aplica el resultado normal de la tirada.</p>
             {/if}
           </section>
         {/if}
@@ -2374,7 +2373,7 @@
           <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Coste: {spell.willCost} Voluntad</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal. Si la tirada tiene éxito, los éxitos adicionales amplían el efecto descrito; no se convierten en resultados de 6, no reducen Resistencia ni generan críticos.</p><p>Primero se resuelve la tirada y después se descuenta el coste de Voluntad. Debes tener Voluntad suficiente al comenzar el lanzamiento. Si fracasa, se aplica también la pérdida de Voluntad correspondiente al fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud del conjuro no añade dados ni éxitos adicionales: el resultado depende exclusivamente de la tirada.</p><p>Cada conjuro conserva su coste fijo de Voluntad, indicado en el catálogo. Puedes pagar ese coste con puntos de Voluntad, con monedas de esfuerzo o combinando ambos recursos. Cada moneda de esfuerzo cubre 1 punto del coste de Voluntad. Los recursos utilizados para pagar el conjuro se descuentan al iniciar el lanzamiento; si la tirada fracasa, el coste igualmente se pierde y se aplica además la pérdida de Voluntad correspondiente al fracaso.</p><p>Las monedas utilizadas para pagar el conjuro dejan de estar disponibles. Las monedas que conserves siguen pudiéndose utilizar con normalidad para añadir 1d6 antes de una tirada o repetir todos los dados después de ella, respetando las reglas habituales de esfuerzo.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2612,7 +2611,7 @@
           <li><strong>Ventaja:</strong> añade 1 dado a la reserva.</li>
           <li><strong>Desventaja:</strong> resta 1 dado a la reserva. Ventaja y Desventaja se cancelan entre sí.</li>
           <li><strong>Equipo:</strong> no concede dados por sí mismo; puede ser necesario para usar un Rasgo o justificar Ventaja.</li>
-          <li><strong>Monedas de esfuerzo:</strong> permiten añadir 1d6 sin adquirir un Estado, o repetir la tirada ignorando penalizaciones de Estados y Desventaja. Solo al repetir todos los dados adquieres el Estado asociado al Enfoque utilizado. No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Después de adquirir el Estado al repetir, no puedes gastar otra moneda en esa misma tirada.</li>
+          <li><strong>Monedas de esfuerzo:</strong> además de sus usos habituales, cada moneda puede cubrir 1 punto del coste fijo de Voluntad de un conjuro. Las monedas gastadas para pagar magia no se pueden reutilizar en esa tirada. Las monedas restantes pueden añadir 1d6 sin adquirir un Estado o repetir todos los dados ignorando penalizaciones de Estados y Desventaja. Solo al repetir todos los dados adquieres el Estado asociado al Enfoque utilizado.</li>
           <li><strong>Reserva de 0 o menos:</strong> tira 2d6 y conserva el resultado menor.</li>
         </ul>
         <p>En una tirada normal se conserva el dado más alto. Con desventaja también se conserva el más alto de los dados que se tiren.</p>
@@ -2655,6 +2654,7 @@
         <ul>
           <li>El jugador señala brevemente cómo la acción se relaciona con su Arquetipo o Concepto; el Narrador decide si es pertinente para la ficción. No hace falta una justificación extensa.</li>
           <li>Antes de una tirada, puedes gastar una moneda para añadir un dado a la reserva sin adquirir un Estado. Si estás Abrumado, esta es la única excepción a sus 2d6: esa tirada se realiza con 1d6.</li>
+          <li>Al lanzar un conjuro, también puedes gastar monedas para cubrir su coste fijo de Voluntad: cada moneda cubre 1 punto. Puedes combinar monedas y Voluntad. Las monedas utilizadas para pagar el conjuro se descuentan y no pueden utilizarse de nuevo; las monedas restantes conservan todos sus usos habituales, incluida la repetición de todos los dados después de la tirada.</li>
           <li>Después de una tirada, puedes gastar una moneda para repetir todos los dados ignorando las penalizaciones de Estados y Desventaja. Debes aceptar el nuevo resultado y adquieres el Estado asociado al Enfoque utilizado. Si estás Abrumado, la repetición sigue siendo de 2d6 y conservas el menor.</li>
           <li>No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al repetir todos los dados con una moneda en una tirada válida, adquieres el Estado correspondiente al Enfoque utilizado: Mermado (Instinto), Debilitado (Tenacidad), Ansioso (Disciplina) o Confundido (Ingenio). Añadir 1d6 no concede un Estado. Después de adquirir el Estado al repetir, no puedes gastar otra moneda en esa misma tirada.</li>
           <li>El descanso no recupera monedas de esfuerzo.</li>
@@ -2685,8 +2685,9 @@
 
       <section class="card">
         <h2>8. Magia</h2>
-        <p>Todos los conjuros requieren una tirada normal. Truco simple: sin éxitos adicionales; magia moderada: +1 éxito adicional; magia extraordinaria: +2 éxitos adicionales. Los éxitos adicionales solo amplían el efecto del conjuro si la tirada tiene éxito; no cuentan como resultados de 6 ni generan críticos.</p>
-        <p>El personaje debe tener Voluntad suficiente al comenzar el lanzamiento. Primero se resuelve la tirada y después se descuenta el coste, tanto si tiene éxito como si fracasa. Si fracasa, también se aplica la pérdida de Voluntad correspondiente.</p>
+        <p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: el resultado depende exclusivamente de la tirada.</p>
+        <p>Cada conjuro conserva su coste fijo de Voluntad, indicado en el catálogo. Puedes pagarlo con Voluntad, con monedas de esfuerzo o combinando ambos recursos. Cada moneda cubre 1 punto del coste de Voluntad. Los recursos se descuentan al iniciar el lanzamiento; si la tirada fracasa, el coste igualmente se pierde y se aplica además la pérdida de Voluntad correspondiente al fracaso.</p>
+        <p>Las monedas utilizadas para pagar el conjuro dejan de estar disponibles. Las monedas restantes conservan sus funciones habituales: añadir 1d6 antes de una tirada o repetir todos los dados después de ella, respetando las reglas de esfuerzo.</p>
         <p>La resistencia a los efectos de control mental se resuelve narrativamente según la tirada y la situación, sin una tirada opuesta independiente. Los conjuros no requieren concentración y pueden mantenerse varios simultáneamente. Sus duraciones se indican en el catálogo.</p>
       </section>
       <section class="card">
