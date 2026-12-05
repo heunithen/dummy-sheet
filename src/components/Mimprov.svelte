@@ -2354,7 +2354,7 @@
       </section>
       <section class="important-others-section">
         <h2>Otros personajes</h2>
-        <h2>Personajes importantes guardados ({sharedGmNpcs.length})</h2>
+        <h3>Personajes importantes guardados ({sharedGmNpcs.length})</h3>
         {#if sharedGmNpcs.length}
           <div class="gm-npc-list">
             {#each sharedGmNpcs as entry (entry.id)}
