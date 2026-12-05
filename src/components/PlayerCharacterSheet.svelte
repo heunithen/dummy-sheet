@@ -89,7 +89,7 @@
     Debilitado: 'Enfermedad, intoxicación o debilidad física. Afecta al Enfoque Tenacidad.',
     Ansioso: 'Miedo, terror o intimidación. Afecta al Enfoque Disciplina.',
     Confundido: 'Percepción o pensamiento alterados. Afecta al Enfoque Ingenio.',
-    Abrumado: 'Condición automática al llegar a 0 Voluntad.'
+    Abrumado: 'Siempre tira 2d6 y conserva el menor; con una moneda para añadir un dado, tira 1d6.'
   };
   $: groupedEquipment = character?.inventory || [];
   $: characterSpells = spells || [];
@@ -185,8 +185,8 @@
             <span>Ajustar Voluntad</span>
             <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= Number(character.maxWill || 4)} aria-label="Recuperar 1 punto de Voluntad">+</button>
           </div>
-          {#if Number(character.will) <= 0}
-            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor.</p>
+          {#if forcedLowRoll}
+            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor, salvo que uses una moneda para añadir un dado; entonces tiras 1d6.</p>
           {:else}<p class="hint">La Voluntad representa la capacidad del personaje para sostenerse frente a la presión.</p>{/if}
         </section>
 
@@ -205,17 +205,17 @@
           </div>
           {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
           {#if lastRoll?.retryNotation}<button type="button" class="effort-reroll" on:click={() => onSpendEffort('reroll')} disabled={pendingRoll || effortCoins <= 0}>↻ Repetir tirada</button>{/if}
-          {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: se mantienen los 2d6 y se conserva el menor.</p>{/if}
+          {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con 1d6 por la moneda de esfuerzo.</p>{/if}
         </section>
       </div>
 
       <section class="sheet-panel">
         <h2>Estados</h2>
         <div class="state-list">
-          {#each Object.keys(stateDetails).filter((state) => state !== 'Abrumado') as state}
-            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state)} aria-pressed={activeStates.includes(state)} on:click={() => onToggleState(state)}>
+          {#each Object.keys(stateDetails) as state}
+            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} on:click={() => onToggleState(state)}>
               <strong>{state}</strong><small>{stateDetails[state]}</small>
-              <span class="state-select-label">{activeStates.includes(state) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
+              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
             </button>
           {/each}
         </div>
