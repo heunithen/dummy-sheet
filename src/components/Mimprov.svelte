@@ -14,6 +14,7 @@
   const STATE_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/state-sync';
   const CONFLICT_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-sync';
   const CONFLICT_KEY = 'com.heunithen.dummysheet-mimprov/conflict';
+  const MAGIC_ENABLED_KEY = 'com.heunithen.dummysheet-mimprov/magic-enabled';
   const WILL_ADJUST_CHANNEL = 'com.heunithen.dummysheet-mimprov/will-adjust';
   const RESOURCE_UPDATE_CHANNEL = 'com.heunithen.dummysheet-mimprov/resource-update';
   const WILL_SYNC_KEY = 'com.heunithen.dummysheet-mimprov/will-sync';
@@ -534,7 +535,8 @@
   let activeTab = 'hoja';
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
-  let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null } };
+  let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null }, magicEnabled: true };
+  let magicEnabled = true;
   let conflictActive = false;
   let conflictDanger = 'Bajo';
   let singleRollRisk: { id: string; danger: string } | null = null;
@@ -608,6 +610,7 @@
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
   $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj' && activeTab !== 'pnj-notas') activeTab = 'gm';
+  $: if (!$isGM && !magicEnabled && activeTab === 'magia') activeTab = 'hoja';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
   // Incluye la ficha local del jugador actual aunque PartyStore aún no haya refrescado sus metadatos.
@@ -1238,6 +1241,7 @@
             selectedEquipmentIds = Array.isArray(savedEquipment) ? savedEquipment.map(Number).filter((id: number) => character.inventory.some((item: Item) => Number(item.id) === id)) : [];
              playerMagicRecord = { spells: (savedMagic.spells || []).filter((spell: any) => MAGIC_CATALOG.some((catalog) => catalog.id === spell.id || catalog.name === spell.name)) };
             const syncStates = (metadata: any) => {
+              magicEnabled = metadata?.[MAGIC_ENABLED_KEY] !== false;
               const allStates = metadata?.[STATE_KEY] || {};
               visibleStates = Array.isArray(allStates[$currentPlayerId]) ? allStates[$currentPlayerId].filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
               const conflict = metadata?.[CONFLICT_KEY] || {};
@@ -1617,6 +1621,8 @@
       gmTracker = raw ? JSON.parse(raw) : { players: {}, conflict: { danger: 'Bajo', resistance: null } };
       if (!gmTracker || typeof gmTracker !== 'object') gmTracker = { players: {}, conflict: { danger: 'Bajo', resistance: null } };
       if (!gmTracker.players || typeof gmTracker.players !== 'object') gmTracker.players = {};
+      if (typeof gmTracker.magicEnabled !== 'boolean') gmTracker.magicEnabled = true;
+      magicEnabled = gmTracker.magicEnabled;
       if (!gmTracker.conflict || typeof gmTracker.conflict !== 'object') gmTracker.conflict = { active: false, danger: 'Bajo', resistance: null };
       if (typeof gmTracker.conflict.active !== 'boolean') gmTracker.conflict.active = false;
       if (!['Bajo', 'Medio', 'Alto'].includes(gmTracker.conflict.danger)) gmTracker.conflict.danger = 'Bajo';
@@ -1637,7 +1643,7 @@
         allStates[id] = Array.isArray(tracker.states) ? [...tracker.states] : [];
         allRollModifiers[id] = ['advantage', 'disadvantage'].includes(tracker.rollModifier) ? tracker.rollModifier : 'normal';
       });
-      return OBR.room.setMetadata({ [STATE_KEY]: allStates, [ROLL_MODIFIER_KEY]: allRollModifiers, [CONFLICT_KEY]: clone(gmTracker.conflict) }).then(async () => {
+      return OBR.room.setMetadata({ [STATE_KEY]: allStates, [ROLL_MODIFIER_KEY]: allRollModifiers, [CONFLICT_KEY]: clone(gmTracker.conflict), [MAGIC_ENABLED_KEY]: gmTracker.magicEnabled !== false }).then(async () => {
         await OBR.broadcast.sendMessage(STATE_SYNC_CHANNEL, { states: allStates, rollModifiers: allRollModifiers }, { destination: 'ALL' });
         await OBR.broadcast.sendMessage(CONFLICT_SYNC_CHANNEL, clone(gmTracker.conflict), { destination: 'ALL' });
       }).catch((error) => {
@@ -1645,6 +1651,16 @@
         throw error;
       });
     }
+  }
+  function setMagicEnabled(enabled: boolean) {
+    gmTracker.magicEnabled = enabled;
+    magicEnabled = enabled;
+    if (!enabled) {
+      character.traits = character.traits.filter((trait: string) => trait !== 'Iniciado en lo arcano');
+      playerMagicRecord = { spells: [] };
+      selectedMagicSpellId = '';
+    }
+    saveGmTracker();
   }
   function playerTracker(id: string) {
     if (!gmTracker.players[id]) gmTracker.players[id] = { states: [], risk: 'Ninguno' };
@@ -1940,7 +1956,6 @@
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'pnj-notas'} on:click={() => { activeTab = 'pnj-notas'; }}>Notas del narrador</button>
-      <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
     </nav>
   {/if}
 
@@ -2019,7 +2034,7 @@
             <div class="selected-list"><strong>Rasgos fijos del arquetipo</strong>{#each character.traits.slice(0, 2) as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span><small>Fijo</small></div>{/each}</div>
             {#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<select value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:change={(event) => updateArchetypeKnowledge(event.currentTarget.value)}><option value="">Selecciona un conocimiento...</option>{#each knowledgeOptions(selectedGenre) as option}<option value={option}>{option}</option>{/each}</select></label>{/if}
             <div class="trait-picker">
-              <select bind:value={traitDraft}><option value="">Seleccionar Rasgo...</option>{#each TRAITS as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>
+              <select bind:value={traitDraft}><option value="">Seleccionar Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>
               {#if traitDraft === 'Conocedor de...'}<select bind:value={customTraitField}><option value="">Selecciona un conocimiento...</option>{#each knowledgeOptions(selectedGenre) as option}<option value={option}>{option}</option>{/each}</select>{:else if traitDraft === 'Personalizado'}<input bind:value={customTraitField} placeholder="Nombre del Rasgo"><textarea bind:value={customTraitDescription} rows="2" placeholder="Describe qué representa y cuándo se aplica."></textarea>{/if}
               <button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim()) || (traitDraft === 'Personalizado' && (!customTraitField.trim() || !customTraitDescription.trim()))}>Añadir</button>
             </div>
@@ -2059,7 +2074,7 @@
               <label>Apariencia<textarea bind:value={character.appearance} on:input={updateCharacter}></textarea></label>
               <label>Experiencia<input bind:value={character.experience} on:input={updateCharacter}></label>
               <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 4. Puedes repartir los 2 puntos adicionales entre cualquiera de los cuatro Enfoques. El punto inicial del arquetipo se conserva y ningún Enfoque puede superar 2.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= 2 || characterApproachTotal >= 4}>+</button></div></div>{/each}
-              <h3>Rasgos</h3>{#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<input list="mimprov-knowledge-options" value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:input={(event) => updateArchetypeKnowledge(event.currentTarget.value)} placeholder="Elige o escribe un conocimiento"></label><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}{#each character.traits as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}<div class="trait-picker"><select bind:value={traitDraft}><option value="">Añadir Rasgo...</option>{#each TRAITS as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>{#if traitDraft === 'Conocedor de...'}<input bind:value={customTraitField} list="mimprov-knowledge-options" placeholder="Elige o escribe un conocimiento"><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}<button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim())}>Añadir</button></div>
+              <h3>Rasgos</h3>{#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<input list="mimprov-knowledge-options" value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:input={(event) => updateArchetypeKnowledge(event.currentTarget.value)} placeholder="Elige o escribe un conocimiento"></label><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}{#each character.traits as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}<div class="trait-picker"><select bind:value={traitDraft}><option value="">Añadir Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>{#if traitDraft === 'Conocedor de...'}<input bind:value={customTraitField} list="mimprov-knowledge-options" placeholder="Elige o escribe un conocimiento"><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}<button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim())}>Añadir</button></div>
               <button on:click={finishEdit}>Guardar cambios</button>
             </div>
           {/if}
@@ -2124,9 +2139,10 @@
         conflictActive={visibleConflictActive}
         effortCoins={visibleEffortCoins}
         spells={playerMagicRecord?.spells || []}
+        magicEnabled={magicEnabled}
         catalogSpells={MAGIC_CATALOG}
         selectedSpellId={selectedMagicSpellId}
-        canAddSpells={character.traits.includes('Iniciado en lo arcano')}
+        canAddSpells={magicEnabled && character.traits.includes('Iniciado en lo arcano')}
         onSelectSpell={(id) => { selectedMagicSpellId = selectedMagicSpellId === id ? '' : id; dicePlusError = ''; }}
         onAddSpell={addCatalogSpell}
         {traitLabel}
@@ -2259,7 +2275,8 @@
       {#if activeTab === 'gm'}
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
       <h1>Controles</h1>
-      <p class="muted">Configura la dificultad del enfrentamiento, su Resistencia y cómo se activan las tiradas especiales.</p>
+      <p class="muted">Configura las reglas de la partida y los controles del conflicto.</p>
+      <section class="gm-conflict-section"><h2>Reglas de la partida</h2><section class="card gm-conflict-card"><div class="gm-control-block"><div class="gm-control-copy"><h3>Magia</h3><p>Activa o desactiva el uso de magia en esta partida. Al desactivarla, desaparece la sección de conjuros de las hojas y no se puede elegir «Iniciado en lo arcano» durante la creación de personajes.</p></div><button class="conflict-toggle-button" class:conflict-running={magicEnabled} on:click={() => setMagicEnabled(!magicEnabled)}>{magicEnabled ? 'Magia activada' : 'Magia desactivada'}</button></div></section></section>
       <section class="gm-conflict-section">
         <h2>1. Configurar el conflicto</h2>
         <section class="card gm-conflict-card">
