@@ -7,8 +7,6 @@
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
   export let effortCoins = 3;
-  export let effortMitigation = 0;
-  export let onAdjustEffortMitigation: (delta: number) => void = () => {};
   export let spells: any[] = [];
   export let catalogSpells: readonly any[] = [];
   export let selectedSpellId = '';
@@ -199,7 +197,7 @@
           <h2>Monedas de esfuerzo</h2>
           <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
             {#each Array.from({ length: 3 }) as _, index}
-              <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar moneda para añadir un dado" disabled={index >= effortCoins || pendingRoll || effortDiceBonus > 0 || index < effortMitigation} on:click={() => onSpendEffort('extra-die')}>✦</button>
+              <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar moneda para añadir un dado" disabled={index >= effortCoins || pendingRoll || effortDiceBonus > 0} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
             <strong class="resource-value">{effortCoins} / 3</strong>
           </div>
@@ -208,12 +206,6 @@
             <span>Ajustar monedas</span>
             <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 3} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
           </div>
-          <div class="will-adjust-controls effort-adjust-controls" aria-label="Reservar monedas para amortiguar el riesgo">
-            <button type="button" on:click={() => onAdjustEffortMitigation(-1)} disabled={effortMitigation <= 0 || pendingRoll}>−</button>
-            <span>{effortMitigation} para amortiguar riesgo</span>
-            <button type="button" on:click={() => onAdjustEffortMitigation(1)} disabled={effortMitigation >= effortCoins || pendingRoll}>+</button>
-          </div>
-          {#if effortMitigation > 0}<p class="effort-bonus">Si fracasas con riesgo, cada moneda reservada reduce en 1 la pérdida de Voluntad. Solo se gastan si amortiguan una pérdida.</p>{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
           {#if lastRoll?.retryNotation}<button type="button" class="effort-reroll" on:click={() => onSpendEffort('reroll')} disabled={pendingRoll || effortCoins <= 0}>↻ Repetir tirada</button>{/if}
           {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con 1d6 por la moneda de esfuerzo.</p>{/if}
