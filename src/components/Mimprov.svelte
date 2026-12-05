@@ -2354,8 +2354,7 @@
       </section>
       <section class="important-others-section">
         <h2>Otros personajes</h2>
-      <section class="important-others-section">
-        <h2>Personajes importantes guardados ({sharedGmNpcs.length})</h2>
+        <h3>Personajes importantes guardados ({sharedGmNpcs.length})</h2>
         {#if sharedGmNpcs.length}
           <div class="gm-npc-list">
             {#each sharedGmNpcs as entry (entry.id)}
@@ -2374,6 +2373,7 @@
         {:else}
           <p class="muted">Todavía no has guardado personajes importantes.</p>
         {/if}
+      </section>
       </section>
       <section class="card gm-npc-settings">
           <h3>Generación de personajes importantes</h3>
