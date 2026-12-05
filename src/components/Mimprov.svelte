@@ -533,6 +533,9 @@
   let equipmentDraft: string[] = [];
   let editingCharacter = false;
   let activeTab = 'hoja';
+  type SavedCharacter = { id: string; name: string; savedAt: number; character: Character; spells: any[]; states: string[] };
+  let savedCharacters: SavedCharacter[] = [];
+  $: savedCharactersKey = `mimprov-saved-characters-v1-${$currentPlayerId || 'local'}`;
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
   let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null }, magicEnabled: true };
@@ -612,6 +615,7 @@
   $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj' && activeTab !== 'pnj-notas') activeTab = 'gm';
   $: if (!$isGM && !magicEnabled && activeTab === 'magia') activeTab = 'hoja';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
+  $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
   // Incluye la ficha local del jugador actual aunque PartyStore aún no haya refrescado sus metadatos.
   $: playerImportantMembers = (() => {
@@ -780,6 +784,46 @@
   }
   function saveLocalCharacter() {
     localStorage.setItem('mimprov-character-v1', JSON.stringify(character));
+  }
+  function loadSavedCharacters() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(savedCharactersKey) || '[]');
+      savedCharacters = Array.isArray(parsed) ? parsed.filter((item: any) => item?.id && item?.character?.created) : [];
+    } catch { savedCharacters = []; }
+  }
+  function persistSavedCharacters() {
+    try { localStorage.setItem(savedCharactersKey, JSON.stringify(savedCharacters)); }
+    catch (error) { console.error('No se pudieron guardar los personajes', error); }
+  }
+  function saveCharacterToLibrary() {
+    if (!character.created) return;
+    const snapshot: SavedCharacter = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: character.name || 'Sin nombre', savedAt: Date.now(), character: clone(character), spells: clone(playerMagicRecord?.spells || []), states: [...(visibleStates || [])] };
+    savedCharacters = [...savedCharacters, snapshot];
+    persistSavedCharacters();
+    if (OBR.isAvailable) OBR.notification.show('Personaje guardado en Mis personajes.', 'SUCCESS');
+  }
+  async function useSavedCharacter(saved: SavedCharacter) {
+    if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
+    character = { ...blankCharacter(), ...clone(saved.character), approaches: normalizeApproaches(saved.character.approaches) };
+    playerMagicRecord = { spells: clone(saved.spells || []) };
+    visibleStates = [...(saved.states || [])];
+    approachDraft = { ...character.approaches };
+    updateCharacter();
+    editingCharacter = false;
+    if (OBR.isAvailable) {
+      try {
+        await OBR.player.setMetadata({ [DATA_KEY]: clone(character), [PLAYER_MAGIC_KEY]: clone(playerMagicRecord) });
+        const metadata = await OBR.room.getMetadata();
+        await OBR.room.setMetadata({ [STATE_KEY]: { ...(metadata?.[STATE_KEY] || {}), [$currentPlayerId]: [...visibleStates] } });
+      } catch (error) { console.error('No se pudo activar el personaje guardado', error); }
+    }
+    activeTab = 'hoja';
+  }
+  function deleteSavedCharacter(id: string) {
+    const saved = savedCharacters.find((item) => item.id === id);
+    if (!saved || !confirm(`¿Eliminar ${saved.name} de Mis personajes? Esto no elimina la ficha activa de la sala.`)) return;
+    savedCharacters = savedCharacters.filter((item) => item.id !== id);
+    persistSavedCharacters();
   }
   let saveTimer: any;
   function publishCharacter() {
@@ -1950,6 +1994,7 @@
   {#if !$isGM && sessionStarted}
     <nav class="main-tabs">
       <button class:active={activeTab === 'hoja' || activeTab === 'personaje'} on:click={() => { resetSheetRollSelection(); activeTab = character.created ? 'hoja' : 'personaje'; }}>Hoja de personaje</button>
+      <button class:active={activeTab === 'mis-personajes'} on:click={() => { activeTab = 'mis-personajes'; }}>Mis personajes</button>
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'notas'} on:click={() => { activeTab = 'notas'; }}>Notas</button>
@@ -2071,7 +2116,7 @@
         </section>
       {:else}
         <section class="character-sheet">
-          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
+          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={saveCharacterToLibrary}>Guardar en Mis personajes</button><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
           <section class="card extra-info"><h2>Datos del personaje</h2><p><strong>Edad:</strong> {character.age || '—'}</p><p><strong>Apariencia:</strong> {character.appearance || '—'}</p><p><strong>Experiencia:</strong> {character.experience || '—'}</p></section>
           {#if editingCharacter}
             <div class="card edit-card">
@@ -2105,6 +2150,25 @@
           <p class="sync-note">{OBR.isAvailable ? 'La ficha se sincroniza con Owlbear Rodeo.' : 'Modo de vista previa: la ficha se guarda en este navegador.'}</p>
         </section>
       {/if}
+    </main>
+  {:else if !$isGM && activeTab === 'mis-personajes'}
+    <main class="content character-sheet-content">
+      <section class="card">
+        <div class="history-heading"><div><h1>Mis personajes</h1><p class="muted">Guarda copias de tus personajes para volver a utilizarlos en esta u otras partidas desde este dispositivo.</p></div></div>
+        {#if savedCharacters.length}
+          <div class="saved-character-list">
+            {#each savedCharacters as saved}
+              <article class="saved-character-card">
+                {#if saved.character.portrait}<img src={saved.character.portrait} alt="Retrato de {saved.name}">{:else}<div class="saved-character-placeholder">?</div>{/if}
+                <div class="saved-character-info"><h2>{saved.name}</h2><p>{saved.character.archetype} · {saved.character.concept}</p><small>Guardado: {new Date(saved.savedAt).toLocaleDateString()}</small></div>
+                <div class="saved-character-actions"><button on:click={() => useSavedCharacter(saved)}>Usar personaje</button><button class="danger-button" on:click={() => deleteSavedCharacter(saved.id)}>Eliminar</button></div>
+              </article>
+            {/each}
+          </div>
+        {:else}
+          <p class="muted">Todavía no has guardado personajes. Abre una ficha creada y pulsa «Guardar en Mis personajes».</p>
+        {/if}
+      </section>
     </main>
   {:else if !$isGM && activeTab === 'hoja'}
     <main class="content character-sheet-content">
