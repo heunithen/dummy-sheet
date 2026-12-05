@@ -535,6 +535,7 @@
   let activeTab = 'hoja';
   type SavedCharacter = { id: string; name: string; savedAt: number; character: Character; spells: any[]; states: string[] };
   let savedCharacters: SavedCharacter[] = [];
+  let activeSavedCharacterId: string | null = null;
   const savedCharactersKey = 'mimprov-saved-characters-v1';
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
@@ -797,13 +798,18 @@
   }
   function saveCharacterToLibrary() {
     if (!character.created) return;
-    const snapshot: SavedCharacter = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: character.name || 'Sin nombre', savedAt: Date.now(), character: clone(character), spells: clone(playerMagicRecord?.spells || []), states: [...(visibleStates || [])] };
-    savedCharacters = [...savedCharacters, snapshot];
+    const savedAt = Date.now();
+    const snapshot: SavedCharacter = { id: activeSavedCharacterId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: character.name || 'Sin nombre', savedAt, character: clone(character), spells: clone(playerMagicRecord?.spells || []), states: [...(visibleStates || [])] };
+    const existingIndex = savedCharacters.findIndex((item) => item.id === snapshot.id);
+    if (existingIndex >= 0) savedCharacters = savedCharacters.map((item, index) => index === existingIndex ? snapshot : item);
+    else savedCharacters = [...savedCharacters, snapshot];
+    activeSavedCharacterId = snapshot.id;
     persistSavedCharacters();
     if (OBR.isAvailable) OBR.notification.show('Personaje guardado en Mis personajes.', 'SUCCESS');
   }
   async function useSavedCharacter(saved: SavedCharacter) {
     if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
+    activeSavedCharacterId = saved.id;
     character = { ...blankCharacter(), ...clone(saved.character), approaches: normalizeApproaches(saved.character.approaches) };
     playerMagicRecord = { spells: clone(saved.spells || []) };
     visibleStates = [...(saved.states || [])];
@@ -823,6 +829,7 @@
     const saved = savedCharacters.find((item) => item.id === id);
     if (!saved || !confirm(`¿Eliminar ${saved.name} de Mis personajes? Esto no elimina la ficha activa de la sala.`)) return;
     savedCharacters = savedCharacters.filter((item) => item.id !== id);
+    if (activeSavedCharacterId === id) activeSavedCharacterId = null;
     persistSavedCharacters();
   }
   let saveTimer: any;
@@ -1873,6 +1880,7 @@
   async function requestOwnCharacterDeletion() {
     if (!character.created) return;
     if (!confirm(`¿Eliminar tu personaje ${character.name || ''}? También se eliminarán los conjuros guardados en tu ficha.`)) return;
+    activeSavedCharacterId = null;
     if (!OBR.isAvailable || !$currentPlayerId) {
       character = blankCharacter();
       localStorage.removeItem('mimprov-character-v1');
@@ -2116,7 +2124,7 @@
         </section>
       {:else}
         <section class="character-sheet">
-          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={saveCharacterToLibrary}>Guardar en Mis personajes</button><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
+          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
           <section class="card extra-info"><h2>Datos del personaje</h2><p><strong>Edad:</strong> {character.age || '—'}</p><p><strong>Apariencia:</strong> {character.appearance || '—'}</p><p><strong>Experiencia:</strong> {character.experience || '—'}</p></section>
           {#if editingCharacter}
             <div class="card edit-card">
@@ -2239,6 +2247,9 @@
         onUploadPortrait={uploadCharacterPortrait}
         onRemovePortrait={removeCharacterPortrait}
         onEdit={() => { activeTab = 'personaje'; editingCharacter = true; }}
+        onSaveCharacter={saveCharacterToLibrary}
+        onDeleteSavedCharacter={() => activeSavedCharacterId && deleteSavedCharacter(activeSavedCharacterId)}
+        isSavedInLibrary={!!activeSavedCharacterId && savedCharacters.some((item) => item.id === activeSavedCharacterId)}
       />
       {/if}
     </main>
