@@ -30,8 +30,6 @@
   const SINGLE_RISK_ROLL_CHANNEL = 'com.heunithen.dummysheet-mimprov/single-risk-roll';
   const DELETE_CHARACTER_CHANNEL = 'com.heunithen.dummysheet-mimprov/delete-character';
   const PLAYER_MAGIC_KEY = 'com.heunithen.dummysheet-mimprov/player-magic';
-  const LINES_VEILS_KEY = 'com.heunithen.dummysheet-mimprov/lines-veils';
-  const LINES_VEILS_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/lines-veils-update';
   const EFFORT_STATE_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/effort-state-request';
   const PLAYER_NOTES_KEY = 'com.heunithen.dummysheet-mimprov/player-notes';
   const SHARED_GM_NPCS_KEY = 'com.heunithen.dummysheet-mimprov/shared-important-npcs';
@@ -552,7 +550,6 @@
   let sharedGmNpcs: Array<{ id: string; npc: GmNpc; hidden?: boolean }> = [];
   let selectedGenre = 'fantasy';
   let sessionStarted = false;
-  let linesVeils: { lines: string; veils: string } = { lines: '', veils: '' };
   let playerNotes = '';
   let playerNotesStorageKey = '';
   let effortCoinsStorageKey = 'mimprov-effort-coins-v1-local-local';
@@ -613,7 +610,7 @@
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
-  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj' && activeTab !== 'pnj-notas') activeTab = 'gm';
+  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'pnj' && activeTab !== 'pnj-notas') activeTab = 'gm';
   $: if (!$isGM && !magicEnabled && activeTab === 'magia') activeTab = 'hoja';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
@@ -1202,12 +1199,6 @@
           const syncSharedNpcs = (metadata: any) => syncSharedGmNpcs(metadata);
           syncSharedNpcs(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSharedNpcs);
-          const syncLinesVeils = (metadata: any) => {
-            const shared = metadata?.[LINES_VEILS_KEY] || { lines: '', veils: '' };
-            linesVeils = { lines: String(shared.lines || ''), veils: String(shared.veils || '') };
-            const room = OBR.room.id;
-            localStorage.setItem('mimprov-lines-veils-v1-' + room, JSON.stringify(linesVeils));
-          };
           const syncGenre = (metadata: any) => { const genre = metadata?.[GENRE_KEY]; selectedGenre = GENRES.some(item => item.id === genre) ? genre : 'fantasy'; };
           syncGenre(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGenre);
@@ -1243,22 +1234,6 @@
             }
           });
 
-          syncLinesVeils(await OBR.room.getMetadata());
-          OBR.room.onMetadataChange(syncLinesVeils);
-          OBR.broadcast.onMessage(LINES_VEILS_REQUEST_CHANNEL, async (event) => {
-            if (role !== 'GM') return;
-            const data = event.data as any;
-            if (!data || !['lines', 'veils'].includes(data.field) || typeof data.value !== 'string') return;
-            try {
-              const party = await OBR.party.getPlayers();
-              const sender = party.find((p: any) => p.connectionId === event.connectionId);
-              if (!sender || (sender.role !== 'PLAYER' && sender.role !== 'GM')) return;
-              const current = (await OBR.room.getMetadata())?.[LINES_VEILS_KEY] || { lines: '', veils: '' };
-              await OBR.room.setMetadata({ [LINES_VEILS_KEY]: { ...current, [data.field]: data.value.slice(0, 20000) } });
-            } catch (error) {
-              console.error('No se pudieron sincronizar las líneas y velos', error);
-            }
-          });
           if (role === 'PLAYER') {
             const metadata = await OBR.player.getMetadata();
             if (typeof metadata[PLAYER_NOTES_KEY] === 'string') {
@@ -1604,18 +1579,6 @@
     const room = OBR.isAvailable ? OBR.room.id : 'local';
     localStorage.setItem('mimprov-gm-npc-notes-v1-' + room, gmNpcNotes);
   }
-
-  function saveGmNpcCharacters() {
-    const room = OBR.isAvailable ? OBR.room.id : 'local';
-    localStorage.setItem('mimprov-gm-npcs-v2-' + room, JSON.stringify(gmNpcCharacters));
-    localStorage.setItem('mimprov-gm-npc-genre-v1-' + room, selectedGmNpcGenre);
-  }
-
-  function loadGmNpcCharacters() {
-    const room = OBR.isAvailable ? OBR.room.id : 'local';
-    const key = 'mimprov-gm-npcs-v2-' + room;
-    try {
-      const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) || 'fantasy';
       const migratedGenre: Record<string, GmNpcGenre> = {
         fantasy: 'fantasy', scifi: 'cyberpunk', horror: 'contemporary-horror',
         modern: 'contemporary-horror', postapocalyptic: 'cyberpunk'
@@ -2007,7 +1970,6 @@
       <button class:active={activeTab === 'hoja' || activeTab === 'personaje'} on:click={() => { resetSheetRollSelection(); activeTab = character.created ? 'hoja' : 'personaje'; }}>Hoja de personaje</button>
       <button class:active={activeTab === 'pnj-importantes'} on:click={() => { activeTab = 'pnj-importantes'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'notas'} on:click={() => { activeTab = 'notas'; }}>Notas</button>
-      <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Herramientas de seguridad</button>
       <button class:active={activeTab === 'mis-personajes'} on:click={() => { activeTab = 'mis-personajes'; }}>Personajes guardados</button>
       <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglas y sistema</button>
@@ -2016,7 +1978,6 @@
     <nav class="main-tabs">
       <button class:active={activeTab === 'gm'} on:click={() => { activeTab = 'gm'; }}>Controles</button>
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
-      <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'pnj-notas'} on:click={() => { activeTab = 'pnj-notas'; }}>Notas del narrador</button>
     </nav>
@@ -2630,26 +2591,6 @@
             <article class="session-log-entry log-{entry.type}">
               <div class="session-log-heading"><strong>{entry.title}</strong><time>{new Date(entry.timestamp).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time></div>
               {#if $isGM}<small class="session-log-player">{entry.playerName}</small>{/if}
-              <p>{entry.detail}</p>
-              {#if entry.result}<span class="session-log-result">{entry.result}</span>{/if}
-              {#if entry.dice?.length}<div class="history-dice">{#each entry.dice as die}<span class="die small-die">{die}</span>{/each}<span class="history-kept">Conservado: {entry.kept}</span></div>{/if}
-            </article>
-          {/each}
-        </div>
-      {:else}<section class="card"><p class="muted">Todavía no hay actividad registrada en esta sesión.</p></section>{/if}
-    </main>
-  {:else if activeTab === 'reglamento'}
-    <main class="content rules-content">
-      <div class="eyebrow">SISTEMA DE JUEGO</div>
-      <h1>Reglamento MIMPROV</h1>
-      <p class="rules-intro">Resumen de las reglas para jugadores y narrador. Esta sección es de consulta y no modifica las fichas ni el seguimiento de la partida.</p>
-
-      <section class="card">
-        <h2>1. Creación de personajes</h2>
-        <p>Cada personaje se define mediante su nombre, arquetipo, concepto, edad, apariencia, cuatro Enfoques, cuatro Rasgos y su equipo. Elige primero el arquetipo y después escribe el concepto.</p>
-        <ul>
-          <li><strong>Valiente:</strong> Tenacidad 1 e Instinto 1; Peleador y Superviviente.</li>
-          <li><strong>Místico:</strong> Disciplina 1 e Instinto 1; Observador y Conocedor de...</li>
           <li><strong>Investigador:</strong> Disciplina 1 e Ingenio 1; Investigador y Conocedor de...</li>
           <li><strong>Atlético:</strong> Tenacidad 1 e Instinto 1; Atlético y Superviviente.</li>
           <li><strong>Sociable:</strong> Disciplina 1 e Ingenio 1; Persuasivo y Liderazgo.</li>
@@ -2778,7 +2719,6 @@
   .magic-content .magic-intro { margin:.3rem 0 1.2rem; line-height:1.7; }
   .notes-intro { margin:.3rem 0 1.2rem; line-height:1.7; }
   .player-notes { min-height:24rem; line-height:1.65; resize:vertical; }
-  .shared-safety-text { min-height:12rem; line-height:1.65; resize:vertical; }
   .magic-content .field-hint { display:block; color:#999; text-align:right; font-size:.75rem; margin-top:.3rem; }
   .magic-content textarea { min-height:7rem; line-height:1.55; }
   .magic-message { color:#f2c879; margin:.8rem 0 0; }
