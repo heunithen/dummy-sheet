@@ -1151,8 +1151,11 @@
           const syncRollNotice = (metadata: any, initial = false) => {
             const notice = metadata?.[ROLL_NOTICE_KEY];
             if (!notice?.rollId || !notice?.result || notice.rollId === lastDisplayedRollNoticeId) return;
-            lastDisplayedRollNoticeId = String(notice.rollId);
-            if (!initial) showRollNotification(String(notice.result), String(notice.rollId));
+            if (initial) {
+              lastDisplayedRollNoticeId = String(notice.rollId);
+              return;
+            }
+            showRollNotification(String(notice.result), String(notice.rollId));
           };
           syncRollNotice(await OBR.room.getMetadata(), true);
           OBR.room.onMetadataChange((metadata) => syncRollNotice(metadata));
