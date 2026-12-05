@@ -1233,7 +1233,6 @@
               console.error('No se pudo sincronizar el estado del conflicto', error);
             }
           });
-
           if (role === 'PLAYER') {
             const metadata = await OBR.player.getMetadata();
             if (typeof metadata[PLAYER_NOTES_KEY] === 'string') {
@@ -1557,19 +1556,6 @@
     sharedGmNpcs = normalizeSharedGmNpcs(metadata?.[SHARED_GM_NPCS_KEY]);
   }
 
-  function updateLinesVeils(field: 'lines' | 'veils', value: string) {
-    linesVeils = { ...linesVeils, [field]: value };
-    if (!OBR.isAvailable) {
-      localStorage.setItem('mimprov-lines-veils-local', JSON.stringify(linesVeils));
-      return;
-    }
-    if ($isGM) {
-      OBR.room.setMetadata({ [LINES_VEILS_KEY]: { ...linesVeils } }).catch((error) => console.error('No se pudieron guardar las líneas y velos', error));
-    } else {
-      OBR.broadcast.sendMessage(LINES_VEILS_REQUEST_CHANNEL, { field, value }).catch((error) => console.error('No se pudo enviar el cambio de líneas y velos', error));
-    }
-  }
-
   function loadGmNpcNotes() {
     const room = OBR.isAvailable ? OBR.room.id : 'local';
     gmNpcNotes = localStorage.getItem('mimprov-gm-npc-notes-v1-' + room) || '';
@@ -1579,6 +1565,18 @@
     const room = OBR.isAvailable ? OBR.room.id : 'local';
     localStorage.setItem('mimprov-gm-npc-notes-v1-' + room, gmNpcNotes);
   }
+
+  function saveGmNpcCharacters() {
+    const room = OBR.isAvailable ? OBR.room.id : 'local';
+    localStorage.setItem('mimprov-gm-npcs-v2-' + room, JSON.stringify(gmNpcCharacters));
+    localStorage.setItem('mimprov-gm-npc-genre-v1-' + room, selectedGmNpcGenre);
+  }
+
+  function loadGmNpcCharacters() {
+    const room = OBR.isAvailable ? OBR.room.id : 'local';
+    const key = 'mimprov-gm-npcs-v2-' + room;
+    try {
+      const savedGenre = localStorage.getItem('mimprov-gm-npc-genre-v1-' + room) || 'fantasy';
       const migratedGenre: Record<string, GmNpcGenre> = {
         fantasy: 'fantasy', scifi: 'cyberpunk', horror: 'contemporary-horror',
         modern: 'contemporary-horror', postapocalyptic: 'cyberpunk'
@@ -2557,25 +2555,6 @@
         <small class="sync-note">Guardado automático activado.</small>
       </section>
     </main>
-  {:else if activeTab === 'lineas-velos'}
-    <main class="content lines-veils-content">
-      <div class="eyebrow">ACUERDOS DE SEGURIDAD DE LA PARTIDA</div>
-      <h1>Líneas y velos</h1>
-      <p class="notes-intro">Estos acuerdos son compartidos por toda la mesa. Cualquier participante puede leerlos, añadir contenido, modificarlo o borrarlo en cualquier momento.</p>
-      <section class="card">
-        <h2>Líneas</h2>
-        <p>Temas o contenidos que no deben aparecer en la partida. Se excluyen por completo.</p>
-        <label for="shared-lines">Límites acordados</label>
-        <textarea id="shared-lines" class="shared-safety-text" rows="8" bind:value={linesVeils.lines} on:input={(event) => updateLinesVeils('lines', event.currentTarget.value)} placeholder="Escribe aquí los temas que no deben aparecer en la partida..."></textarea>
-      </section>
-      <section class="card">
-        <h2>Velos</h2>
-        <p>Temas que pueden existir en la historia, pero que no se describen en detalle ni se representan directamente. Se dejan fuera de escena.</p>
-        <label for="shared-veils">Contenidos que quedan fuera de escena</label>
-        <textarea id="shared-veils" class="shared-safety-text" rows="8" bind:value={linesVeils.veils} on:input={(event) => updateLinesVeils('veils', event.currentTarget.value)} placeholder="Escribe aquí los temas que pueden existir, pero deben quedar fuera de escena..."></textarea>
-      </section>
-      <p class="sync-note">Los cambios se comparten con todos los participantes de la sala y cualquiera puede editarlos o eliminarlos.</p>
-    </main>
   {:else if activeTab === 'registro'}
     <main class="content session-log-content">
       <div class="eyebrow">HISTORIAL DE PARTIDA</div><h1>Registro</h1>
@@ -2591,6 +2570,26 @@
             <article class="session-log-entry log-{entry.type}">
               <div class="session-log-heading"><strong>{entry.title}</strong><time>{new Date(entry.timestamp).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time></div>
               {#if $isGM}<small class="session-log-player">{entry.playerName}</small>{/if}
+              <p>{entry.detail}</p>
+              {#if entry.result}<span class="session-log-result">{entry.result}</span>{/if}
+              {#if entry.dice?.length}<div class="history-dice">{#each entry.dice as die}<span class="die small-die">{die}</span>{/each}<span class="history-kept">Conservado: {entry.kept}</span></div>{/if}
+            </article>
+          {/each}
+        </div>
+      {:else}<section class="card"><p class="muted">Todavía no hay actividad registrada en esta sesión.</p></section>{/if}
+    </main>
+  {:else if activeTab === 'reglamento'}
+    <main class="content rules-content">
+      <div class="eyebrow">SISTEMA DE JUEGO</div>
+      <h1>Reglamento MIMPROV</h1>
+      <p class="rules-intro">Resumen de las reglas para jugadores y narrador. Esta sección es de consulta y no modifica las fichas ni el seguimiento de la partida.</p>
+
+      <section class="card">
+        <h2>1. Creación de personajes</h2>
+        <p>Cada personaje se define mediante su nombre, arquetipo, concepto, edad, apariencia, cuatro Enfoques, cuatro Rasgos y su equipo. Elige primero el arquetipo y después escribe el concepto.</p>
+        <ul>
+          <li><strong>Valiente:</strong> Tenacidad 1 e Instinto 1; Peleador y Superviviente.</li>
+          <li><strong>Místico:</strong> Disciplina 1 e Instinto 1; Observador y Conocedor de...</li>
           <li><strong>Investigador:</strong> Disciplina 1 e Ingenio 1; Investigador y Conocedor de...</li>
           <li><strong>Atlético:</strong> Tenacidad 1 e Instinto 1; Atlético y Superviviente.</li>
           <li><strong>Sociable:</strong> Disciplina 1 e Ingenio 1; Persuasivo y Liderazgo.</li>
