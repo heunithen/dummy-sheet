@@ -2248,17 +2248,7 @@
     <main class="content gm-content">
       {#if activeTab === 'gm'}
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div><h1>Controles</h1>
-      <p class="muted">Configura la ambientación de los PNJ y controla el peligro, la Resistencia y las tiradas de riesgo.</p>
-      <section class="card gm-npc-settings">
-        <h2>Generación de PNJ</h2>
-        <label for="gm-npc-genre">Ambientación</label>
-        <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre}>
-          {#each GM_NPC_GENRES as genre}
-            <option value={genre.id}>{genre.label}</option>
-          {/each}
-        </select>
-        <p class="muted">Al cambiar la ambientación, se generan cinco PNJ nuevos. El sexo se elige individualmente en cada ficha.</p>
-      </section>
+      <p class="muted">Controla el peligro, la Resistencia y las tiradas de riesgo.</p>
       <section class="gm-conflict-section">
         <h2>Gestión de conflictos</h2>
         <section class="card gm-conflict-card">
@@ -2385,7 +2375,17 @@
       </section>
       <section class="important-others-section">
         <h2>Otros personajes</h2>
-        <p class="muted">Los personajes de esta sección son administrados por el narrador. Elige el sexo de cada uno para generar nombres y aspecto acordes. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
+        <section class="card gm-npc-settings">
+          <h3>Generación de personajes importantes</h3>
+          <label for="gm-npc-genre">Ambientación</label>
+          <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre}>
+            {#each GM_NPC_GENRES as genre}
+              <option value={genre.id}>{genre.label}</option>
+            {/each}
+          </select>
+          <p class="muted">Al cambiar la ambientación, se generan cinco personajes nuevos. El sexo se elige individualmente en cada ficha.</p>
+        </section>
+        <p class="muted">Estos personajes son administrados por el narrador. Elige el sexo de cada uno para generar nombres y aspecto acordes. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
       <section class="card gm-npc-section">
         <div class="gm-npc-list">
           {#each gmNpcCharacters as npc, index (index)}
