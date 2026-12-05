@@ -751,6 +751,16 @@
     rollHistory = [];
     saveRollHistory();
   }
+  function clearSessionLog() {
+    const visibleEntries = sessionLog.filter(entry => $isGM || entry.playerId === $currentPlayerId);
+    if (!visibleEntries.length) return;
+    if (!window.confirm($isGM ? '¿Borrar todo el registro de la sesión en tu vista?' : '¿Borrar todas las entradas de tu registro personal?')) return;
+    sessionLog = $isGM ? [] : sessionLog.filter(entry => entry.playerId !== $currentPlayerId);
+    if (sessionLogKey) {
+      try { localStorage.setItem(sessionLogKey, JSON.stringify(sessionLog)); }
+      catch (error) { console.error('No se pudo limpiar el registro de sesión', error); }
+    }
+  }
   function resultDescription(result: string) {
     if (result === 'Éxito con consecuencia') return 'Tienes éxito en lo que intentaste, pero algo empeora o surge una complicación.';
     if (result === 'Éxito limpio' || result === 'Éxito crítico') return 'Consigues lo que intentaste sin sufrir una consecuencia adicional.';
@@ -1930,6 +1940,7 @@
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'pnj-notas'} on:click={() => { activeTab = 'pnj-notas'; }}>Notas del narrador</button>
+      <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
     </nav>
   {/if}
 
@@ -2502,12 +2513,13 @@
       </section>
       <p class="sync-note">Los cambios se comparten con todos los participantes de la sala y cualquiera puede editarlos o eliminarlos.</p>
     </main>
-  {:else if !$isGM && activeTab === 'registro'}
+  {:else if activeTab === 'registro'}
     <main class="content session-log-content">
       <div class="eyebrow">HISTORIAL DE PARTIDA</div><h1>Registro</h1>
       <p class="muted">Consulta las tiradas y los cambios de recursos registrados durante la sesión.</p>
       <div class="session-log-actions">
         <button class="primary-button" on:click={copySessionLog} disabled={!sessionLog.some(entry => $isGM || entry.playerId === $currentPlayerId)}>Copiar registro</button>
+        <button class="secondary" on:click={clearSessionLog} disabled={!sessionLog.some(entry => $isGM || entry.playerId === $currentPlayerId)}>Limpiar registro</button>
         {#if sessionLogCopyStatus}<span class="muted" role="status">{sessionLogCopyStatus}</span>{/if}
       </div>
       {#if sessionLog.filter(entry => !$isGM ? entry.playerId === $currentPlayerId : true).length}
