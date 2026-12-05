@@ -2460,8 +2460,8 @@
         <section class="card gm-conflict-card">
           <div class="gm-control-block">
             <div class="gm-control-copy">
-              <h3>Peligro</h3>
-              <p>Indica la intensidad de la amenaza. Elige Bajo, Medio o Alto según la situación. Este nivel queda registrado para orientar la narración; actualmente no modifica automáticamente los dados ni las tiradas.</p>
+              <h3>Riesgo de la situación</h3>
+              <p>Define cuánto perderá el personaje si fracasa una tirada con riesgo: Bajo (1), Medio (2) o Alto (3) puntos de Voluntad. Si se lanza un conjuro, se compara este nivel con el riesgo propio de su magnitud y se aplica el más alto.</p>
             </div>
             <div class="danger-levels">{#each ['Bajo', 'Medio', 'Alto'] as danger}<button class:active={gmTracker.conflict.danger === danger} class="secondary" on:click={() => setConflictDanger(danger)}>{danger}</button>{/each}</div>
           </div>
