@@ -605,7 +605,7 @@
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
-  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj') activeTab = 'gm';
+  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lineas-velos' && activeTab !== 'pnj' && activeTab !== 'pnj-notas') activeTab = 'gm';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
@@ -1900,7 +1900,7 @@
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
       <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
-      
+      <button class:active={activeTab === 'pnj-notas'} on:click={() => { activeTab = 'pnj-notas'; }}>Notas del narrador</button>
     </nav>
   {/if}
 
@@ -2406,9 +2406,16 @@
           <p class="muted">Todavía no has guardado personajes importantes.</p>
         {/if}
       </section>
+    </main>
+  {:else if $isGM && activeTab === 'pnj-notas'}
+    <main class="content gm-content">
+      <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
+      <h1>Notas del narrador</h1>
+      <p class="notes-intro">Notas privadas del narrador. Solo tú puedes verlas y se guardan automáticamente.</p>
       <section class="card gm-npc-notes">
-        <h3>Notas del narrador</h3>
-        <textarea rows="4" bind:value={gmNpcNotes} on:input={saveGmNpcNotes} placeholder="Anota aquí ideas, detalles o información relacionada con estos personajes..."></textarea>
+        <label for="gm-npc-notes">Notas de la partida</label>
+        <textarea id="gm-npc-notes" rows="18" bind:value={gmNpcNotes} on:input={saveGmNpcNotes} placeholder="Anota aquí ideas, detalles o información de la partida..."></textarea>
+        <small class="muted">Guardado automático.</small>
       </section>
     </main>
   {:else if !$isGM && activeTab === 'notas'}
