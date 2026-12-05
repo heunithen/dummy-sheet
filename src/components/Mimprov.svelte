@@ -2372,7 +2372,7 @@
                 {/each}
               </select>
             </label>
-            {#if selectedMagicSpell}<p class="muted">Conjuro seleccionado: {selectedMagicSpell.name || selectedMagicSpell.effect} · {magicMagnitudeLabel(selectedMagicSpell.magnitude)}{#if selectedMagicSpell.willCost} · Coste: {selectedMagicSpell.willCost} Voluntad{/if}. Se realiza esta misma tirada normal.</p>{/if}
+            {#if selectedMagicSpell}<p class="muted">Conjuro seleccionado: {selectedMagicSpell.name || selectedMagicSpell.effect} · {magicMagnitudeLabel(selectedMagicSpell.magnitude)} · Riesgo {spellRiskLevel(selectedMagicSpell)}. La magia siempre implica riesgo.</p>{/if}
           {/if}
           <label>Rasgo
             <select bind:value={selectedTrait}>
@@ -2570,7 +2570,7 @@
         <section class="gm-sheet-picker" aria-label="Seleccionar personaje">
           {#each partyMembers as player (player.id)}
             {@const sheetCharacter = getPlayerCharacter(player)}
-            <button type="button" class:active={selectedPlayerId === player.id} on:click={() => { selectedPlayerId = player.id; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetEquipmentIds = []; gmSheetLastRoll = null; gmSheetSelectedSpellId = ''; gmSheetEffortBonus = 0; gmSheetError = ''; }}>
+            <button type="button" class:active={selectedPlayerId === player.id} on:click={() => { selectedPlayerId = player.id; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetEquipmentIds = []; gmSheetLastRoll = null; gmSheetSelectedSpellId = ''; gmSheetEffortBonus = 0; gmSheetEffortMitigation = 0; gmSheetError = ''; }}>
               <strong>{sheetCharacter?.name || player.name || 'Personaje sin nombre'}</strong>
               <small>{player.name || 'Jugador'}</small>
             </button>
