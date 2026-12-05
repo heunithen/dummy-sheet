@@ -535,7 +535,7 @@
   let activeTab = 'hoja';
   type SavedCharacter = { id: string; name: string; savedAt: number; character: Character; spells: any[]; states: string[] };
   let savedCharacters: SavedCharacter[] = [];
-  $: savedCharactersKey = `mimprov-saved-characters-v1-${$currentPlayerId || 'local'}`;
+  const savedCharactersKey = 'mimprov-saved-characters-v1';
   let playerMagicRecord: any = { spells: [] };
   let selectedMagicSpellId = '';
   let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null }, magicEnabled: true };
@@ -3100,4 +3100,14 @@
   .session-log-entry.log-roll .session-log-result { background:#24486c; }
   .session-log-entry.log-will-lost .session-log-result { background:#762b32; }
   .session-log-entry.log-will-recovered .session-log-result,.session-log-entry.log-will-gained .session-log-result { background:#245b36; }
+  .saved-character-list { display:grid; gap:.8rem; margin-top:1rem; }
+  .saved-character-card { display:flex; align-items:center; gap:1rem; padding:1rem; border:1px solid #4b4b4b; border-radius:9px; background:#222427; }
+  .saved-character-card > img,.saved-character-placeholder { flex:0 0 64px; width:64px; height:64px; object-fit:cover; border-radius:7px; background:#34383d; }
+  .saved-character-placeholder { display:grid; place-items:center; color:#aaa; font-size:1.8rem; }
+  .saved-character-info { flex:1; min-width:0; }
+  .saved-character-info h2 { margin:0 0 .25rem; }
+  .saved-character-info p { margin:.2rem 0; color:#ccc; }
+  .saved-character-info small { color:#999; }
+  .saved-character-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+  @media(max-width:600px) { .saved-character-card { align-items:flex-start; flex-wrap:wrap; } .saved-character-actions { width:100%; } }
 </style>
