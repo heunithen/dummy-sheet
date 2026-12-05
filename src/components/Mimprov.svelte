@@ -2386,23 +2386,23 @@
         </section>
       </section>
       <section class="gm-conflict-section">
-        <h2>2. Activar el conflicto o una tirada especial</h2>
+        <h2>2. Activar el conflicto y la tirada con riesgo</h2>
         <section class="card gm-conflict-card">
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Conflicto</h3>
-              <p>Inicia el enfrentamiento cuando la configuración esté lista. Al activarlo, se registra a los jugadores conectados como participantes y se fija la Resistencia. Mientras esté activo no podrás cambiarla. El narrador decide cuándo termina y administra manualmente su desarrollo.</p>
+              <p>Inicia el conflicto cuando la configuración esté lista. Al activarlo, se registra a los jugadores conectados como participantes y se fija la Resistencia. Mientras esté activo no podrás cambiarla. No hay rondas ni una duración fija: el narrador decide cuándo termina y cuándo corresponde pedir una tirada con riesgo.</p>
             </div>
             <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button>
           </div>
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Tirada con riesgo</h3>
-              <p>Activa esta opción para señalar que la próxima tirada realizada por cualquier jugador será una tirada con riesgo. Se consume al resolverse esa primera tirada. Puedes cancelarla antes de que alguien tire. La activación no aplica por sí sola una penalización ni una consecuencia automática.</p>
+              <p>Activa esta opción para señalar que la próxima tirada realizada por cualquier jugador será una tirada con riesgo. Se consume al resolverse esa primera tirada. Puedes cancelarla antes de que alguien tire. La activación no aplica por sí sola una penalización ni una consecuencia automática. Como referencia, se recomiendan dos tiradas con riesgo por jugador durante el conflicto y nunca más de tres; el narrador decide cuándo pedirlas.</p>
             </div>
             <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button>
           </div>
-          <p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? 'Tirada con riesgo pendiente: la asumirá quien realice la próxima tirada.' : (gmTracker.conflict.active ? 'Conflicto activo. El narrador controla manualmente su duración y sus recursos.' : 'No hay un conflicto activo ni una tirada con riesgo pendiente.')}</p>
+          <p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? 'Tirada con riesgo pendiente: la asumirá quien realice la próxima tirada.' : (gmTracker.conflict.active ? 'Conflicto activo. Sin rondas: el narrador decide cuándo pedir tiradas con riesgo y cuándo termina.' : 'No hay un conflicto activo ni una tirada con riesgo pendiente.')}</p>
         </section>
       </section>
 
@@ -2727,11 +2727,11 @@
         <h2>7. Conflictos</h2>
         <p>El Narrador selecciona qué personajes participan. Solo ellos cuentan para la Resistencia y pueden contribuir a resolver el conflicto.</p>
         <ul>
-          <li>El conflicto dura un máximo de dos rondas. Cada participante dispone de una acción por ronda.</li>
-          <li>La Resistencia base equivale a 2 puntos por participante. El Narrador puede ajustarla antes de comenzar para representar la escala o fortaleza de la oposición.</li>
+          <li>El conflicto no tiene rondas ni una duración fija. El Narrador decide cómo evoluciona la situación y cuándo pedir una tirada con riesgo.</li>
+          <li>Se recomiendan dos tiradas con riesgo por jugador durante un conflicto; nunca se deberían superar tres por jugador. Es una referencia para el Narrador, no un límite automático de la aplicación.</li>
+          <li>La Resistencia base equivale a 2 puntos por participante. El Narrador puede ajustarla para representar la escala o fortaleza de la oposición.</li>
           <li>Cada dado que muestre un 6 reduce la Resistencia en 1. Un 5 logra la acción con una consecuencia, pero no reduce Resistencia. Un fracaso pierde Voluntad según el peligro: <strong>Bajo −1, Medio −2, Alto −3</strong>.</li>
-          <li>Victoria decisiva: la Resistencia llega a 0. Victoria por resistencia: al terminar la segunda ronda, la Voluntad conjunta de los participantes, incluidos los Abrumados, iguala o supera la Resistencia restante. La igualdad es victoria.</li>
-          <li>Derrota: todos los participantes llegan a 0 Voluntad o, al terminar la segunda ronda, la Voluntad conjunta es inferior a la Resistencia restante.</li>
+          <li>El conflicto puede terminar cuando la Resistencia llega a 0, cuando se cumple el objetivo, cuando todos los participantes llegan a 0 Voluntad o cuando el Narrador determina que la situación se ha resuelto.</li>
           <li>El Narrador administra el nivel de peligro, la Resistencia y los Estados de los personajes. El Riesgo determina el coste del fracaso, no la dificultad de la oposición.</li>
         </ul>
       </section>
@@ -2744,7 +2744,7 @@
       </section>
       <section class="card">
         <h2>9. Dirección de juego</h2>
-        <p>El Narrador determina cuándo una acción requiere una tirada, qué Enfoque corresponde, si un Rasgo resulta aplicable y qué consecuencias tiene el resultado. Durante un conflicto, ayudar a otro participante consume la acción de quien ayuda; el ayudante debe tener el mismo Rasgo y solo una persona puede ayudar en cada tirada. Las reglas no establecen rondas, turnos, ataques ni movimientos automáticos: esos elementos se resuelven según la situación y la dirección del narrador.</p>
+        <p>El Narrador determina cuándo una acción requiere una tirada, qué Enfoque corresponde, si un Rasgo resulta aplicable y qué consecuencias tiene el resultado. Durante un conflicto, ayudar a otro participante requiere tener el mismo Rasgo; solo una persona puede ayudar en cada tirada. No hay rondas ni turnos obligatorios: las acciones y su orden se resuelven según la situación y la dirección del Narrador.</p>
         <p>Las tiradas se realizan mediante Dice+. La aplicación sincroniza las fichas, la Voluntad, los Estados, las monedas de esfuerzo y el estado del conflicto con la sala de Owlbear Rodeo.</p>
       </section>
     </main>
