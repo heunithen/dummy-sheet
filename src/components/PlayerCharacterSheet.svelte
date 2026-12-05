@@ -11,6 +11,7 @@
   export let catalogSpells: readonly any[] = [];
   export let selectedSpellId = '';
   export let canAddSpells = false;
+  export let magicEnabled = true;
   export let onSelectSpell: (id: string) => void = () => {};
   export let onAddSpell: (spell: any) => void = () => {};
   let showSpellCatalog = false;
@@ -215,6 +216,7 @@
         </div>
       </section>
 
+      {#if magicEnabled}
       <section class="sheet-panel full">
         <div class="spell-heading"><h2>Magia</h2><button type="button" class="spell-add-button" disabled={!canAddSpells} on:click={() => showSpellCatalog = !showSpellCatalog}>{showSpellCatalog ? 'Cerrar catálogo' : '＋ Agregar conjuros'}</button></div>
         {#if !canAddSpells}<p class="empty-copy">Necesitas el Rasgo «Iniciado en lo arcano» para agregar conjuros.</p>{/if}
@@ -247,6 +249,7 @@
           <p class="spell-cost-note">Coste de lanzamiento: <strong>{activeSpell.willCost} Voluntad</strong>. La Voluntad se descuenta al resolver la tirada, incluso si falla.</p>
         {/if}
       </section>
+      {/if}
 
       <section class="sheet-panel full">
         <h2>Equipo</h2>
