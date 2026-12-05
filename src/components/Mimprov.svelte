@@ -2226,18 +2226,25 @@
   {:else if $isGM && activeTab === 'gm'}
     <main class="content gm-content">
       {#if activeTab === 'gm'}
-      <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div><h1>Controles</h1>
-      <p class="muted">Controla el peligro, la Resistencia y las tiradas de riesgo.</p>
+      <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
+      <h1>Controles</h1>
+      <p class="muted">Configura la dificultad del enfrentamiento, su Resistencia y cómo se activan las tiradas especiales.</p>
       <section class="gm-conflict-section">
-        <h2>Gestión de conflictos</h2>
+        <h2>1. Configurar el conflicto</h2>
         <section class="card gm-conflict-card">
-          <div class="gm-conflict-top">
-            <div class="gm-conflict-danger">
+          <div class="gm-control-block">
+            <div class="gm-control-copy">
               <h3>Peligro</h3>
-              <div class="danger-levels">{#each ['Bajo', 'Medio', 'Alto'] as danger}<button class:active={gmTracker.conflict.danger === danger} class="secondary" on:click={() => setConflictDanger(danger)}>{danger}</button>{/each}</div>
+              <p>Indica la intensidad de la amenaza. Elige Bajo, Medio o Alto según la situación. Este nivel queda registrado para orientar la narración; actualmente no modifica automáticamente los dados ni las tiradas.</p>
+            </div>
+            <div class="danger-levels">{#each ['Bajo', 'Medio', 'Alto'] as danger}<button class:active={gmTracker.conflict.danger === danger} class="secondary" on:click={() => setConflictDanger(danger)}>{danger}</button>{/each}</div>
+          </div>
+          <div class="gm-control-block">
+            <div class="gm-control-copy">
+              <h3>Resistencia</h3>
+              <p>Es el valor de referencia que el narrador puede ajustar para el conflicto. La base sugerida es de 2 puntos por cada jugador conectado. Puedes modificarla de uno en uno o restablecerla a ese valor sugerido antes de iniciar.</p>
             </div>
             <div class="gm-conflict-resistance">
-              <span class="muted">Resistencia</span>
               <strong>{gmTracker.conflict.resistance ?? initialConflictResistance}</strong>
               <small>Base sugerida: {initialConflictResistance}</small>
               <div class="resistance-controls compact-resistance-controls">
@@ -2247,8 +2254,26 @@
               </div>
             </div>
           </div>
-
-          <div class="gm-conflict-actions"><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button><p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? `Riesgo ${gmTracker.conflict.singleRollRisk.danger} pendiente: lo asumirá quien realice la primera tirada.` : (gmTracker.conflict.active ? 'Conflicto activo · administra manualmente su duración y los recursos.' : 'No hay un conflicto activo.')}</p></div>
+        </section>
+      </section>
+      <section class="gm-conflict-section">
+        <h2>2. Activar el conflicto o una tirada especial</h2>
+        <section class="card gm-conflict-card">
+          <div class="gm-control-block">
+            <div class="gm-control-copy">
+              <h3>Conflicto</h3>
+              <p>Inicia el enfrentamiento cuando la configuración esté lista. Al activarlo, se registra a los jugadores conectados como participantes y se fija la Resistencia. Mientras esté activo no podrás cambiarla. El narrador decide cuándo termina y administra manualmente su desarrollo.</p>
+            </div>
+            <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button>
+          </div>
+          <div class="gm-control-block">
+            <div class="gm-control-copy">
+              <h3>Tirada con riesgo</h3>
+              <p>Activa esta opción para señalar que la próxima tirada realizada por cualquier jugador será una tirada con riesgo. Se consume al resolverse esa primera tirada. Puedes cancelarla antes de que alguien tire. La activación no aplica por sí sola una penalización ni una consecuencia automática.</p>
+            </div>
+            <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button>
+          </div>
+          <p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? 'Tirada con riesgo pendiente: la asumirá quien realice la próxima tirada.' : (gmTracker.conflict.active ? 'Conflicto activo. El narrador controla manualmente su duración y sus recursos.' : 'No hay un conflicto activo ni una tirada con riesgo pendiente.')}</p>
         </section>
       </section>
 
@@ -2778,7 +2803,12 @@
   .gm-session-card p { margin:.35rem 0 .8rem; }
   .gm-session-card label { margin:.7rem 0 .35rem; }
   .gm-session-card select { margin-top:.25rem; }
-  .gm-conflict-card { margin:0; }
+  .gm-conflict-card { margin:0; display:grid; gap:1.1rem; }
+  .gm-control-block { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:1.2rem; align-items:center; padding-bottom:1rem; border-bottom:1px solid #414448; }
+  .gm-control-block:last-of-type { padding-bottom:0; border-bottom:0; }
+  .gm-control-copy { min-width:0; }
+  .gm-control-copy h3 { margin:0 0 .35rem; }
+  .gm-control-copy p { margin:0; color:#b8bbc0; line-height:1.5; }
   .gm-conflict-top { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,1fr); gap:1.5rem; align-items:center; }
   .gm-conflict-resistance { display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:.2rem .7rem; }
   .gm-conflict-resistance strong { color:#f2c879; font-size:2rem; }
