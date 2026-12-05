@@ -591,7 +591,7 @@
   let sessionLogCopyStatus = '';
   let pendingRerollWillRecovery = 0;
   let dicePlusError = '';
-  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; singleRiskId?: string; spellCost?: number; spellName?: string } | null = null;
+  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; singleRiskId?: string; spellCost?: number; spellName?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
 
   function savePlayerNotes(event: Event) {
     playerNotes = (event.currentTarget as HTMLTextAreaElement).value;
@@ -1016,7 +1016,7 @@
     });
   }
 
-  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, spellCost = 0, spellName = '') {
+  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, spellCost = 0, spellName = '', targetPlayerId = '', targetPlayerName = '') {
     if (!OBR.isAvailable || !loaded || pendingDiceRoll) return;
     dicePlusError = '';
     try {
@@ -1024,14 +1024,14 @@
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, retryNotation, retryPool, spellCost, spellName,
         conflictActive: conflictActive || !!singleRollRisk, danger: 'Bajo',
-        singleRiskId: singleRollRisk?.id
+        singleRiskId: singleRollRisk?.id, targetPlayerId, targetPlayerName
       };
       if (singleRollRisk) visibleConflictActive = true;
       lastRoll = { dice: [], kept: 0, pool, result: effortReroll ? 'Repitiendo todos los dados…' : 'Tirando en Dice+…', critical: false, notation };
       await OBR.broadcast.sendMessage('dice-plus/roll-request', {
         rollId,
         playerId: await OBR.player.getId(),
-        playerName: await OBR.player.getName(),
+        playerName: targetPlayerName || await OBR.player.getName(),
         rollTarget: 'everyone',
         diceNotation: notation + ' # MIMPROV',
         showResults: false,
@@ -1052,6 +1052,61 @@
         : (() => { try { return JSON.stringify(error); } catch { return String(error ?? 'Error desconocido'); } })();
       dicePlusError = `[MIMPROV 1.3.7] Error al enviar la solicitud a Dice+: ${detail || 'sin detalle'}.`;
     }
+  }
+
+  function updateGmSheetResources(will: number, effortCoins: number) {
+    if (!$isGM || !selectedPlayerId) return;
+    const tracker = playerTracker(selectedPlayerId);
+    tracker.will = Math.max(0, Math.min(4, Math.floor(Number(will) || 0)));
+    tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(effortCoins) || 0)));
+    saveGmTracker();
+    OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: selectedPlayerId, will: tracker.will, effortCoins: tracker.effortCoins }, { destination: 'ALL' })
+      .catch((error) => console.error('No se pudieron enviar los recursos a la ficha del jugador', error));
+  }
+
+  function adjustGmSheetWill(delta: number) {
+    if (![-1, 1].includes(delta) || !gmSheetCharacter) return;
+    updateGmSheetResources(Number(gmSheetCharacter.will || 0) + delta, gmSheetEffortCoins);
+  }
+
+  function adjustGmSheetEffort(delta: number) {
+    if (![-1, 1].includes(delta) || !gmSheetCharacter) return;
+    const refund = gmSheetEffortBonus > 0 ? 1 : 0;
+    gmSheetEffortBonus = 0;
+    updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins + delta + refund);
+  }
+
+  async function rollGmSheetDice() {
+    if (!$isGM || !selectedPlayer || !gmSheetCharacter || !gmSheetApproach || pendingDiceRoll) return;
+    if (gmSheetSelectedSpell && !gmSheetTrait) { gmSheetError = 'Selecciona un Rasgo para lanzar este conjuro.'; return; }
+    const spellCost = Number(gmSheetSelectedSpell?.willCost || 0);
+    if (spellCost > Number(gmSheetCharacter.will || 0)) { gmSheetError = `No hay suficiente Voluntad para lanzar ${gmSheetSelectedSpell?.name || 'este conjuro'}.`; return; }
+    const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
+    const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
+    const pool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length + (gmSheetModifier === 'advantage' ? 1 : gmSheetModifier === 'disadvantage' ? -1 : 0) - gmSheetStatePenalty + gmSheetEffortBonus);
+    const notation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? '1d6' : '2d6kl1') : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
+    const retryPool = approachScore + traitBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus + (gmSheetModifier === 'advantage' ? 1 : 0);
+    const retryNotation = gmSheetForcedLow ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
+    gmSheetError = '';
+    await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, spellCost, gmSheetSelectedSpell?.name || '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
+    gmSheetEffortBonus = 0;
+  }
+
+  async function spendGmSheetEffort(mode: 'extra-die' | 'reroll') {
+    if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
+    if (mode === 'extra-die' && gmSheetEffortBonus > 0) {
+      gmSheetEffortBonus = 0;
+      updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins + 1);
+      return;
+    }
+    if (gmSheetEffortCoins <= 0) return;
+    const approach = mode === 'reroll' ? (gmSheetLastRoll?.approach || gmSheetApproach) : gmSheetApproach;
+    const state = STATES.find((item) => item.enfoque === approach)?.name;
+    if (!state || gmSheetStates.includes(state)) { gmSheetError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.'; return; }
+    updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
+    if (mode === 'extra-die') { gmSheetEffortBonus = 1; gmSheetError = ''; return; }
+    if (!gmSheetLastRoll?.retryNotation || !Number.isFinite(gmSheetLastRoll.retryPool)) return;
+    await sendDiceRoll(gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, approach, true, gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, 0, '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
   }
 
   async function rollDice() {
@@ -1159,6 +1214,24 @@
     const failed = kept <= 4;
     const result = failed ? 'Fracaso' : kept === 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
     const finalResult = critical ? 'Éxito crítico' : result;
+    if (roll.targetPlayerId) {
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, retryNotation: roll.retryNotation, retryPool: roll.retryPool };
+      const tracker = playerTracker(roll.targetPlayerId);
+      const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
+      const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
+      const nextWill = Math.max(0, Math.min(4, currentWill - Number(roll.spellCost || 0) + (critical ? 1 : 0)));
+      const currentCoins = Number(tracker.effortCoins ?? 3);
+      tracker.will = nextWill;
+      tracker.effortCoins = currentCoins;
+      saveGmTracker();
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: currentCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
+      pendingDiceRoll = null;
+      gmSheetError = roll.spellCost > 0 ? `Se gastaron ${roll.spellCost} puntos de Voluntad para lanzar ${roll.spellName || 'el conjuro'}.` : '';
+      showRollNotification(finalResult, roll.rollId);
+      OBR.broadcast.sendMessage(ROLL_NOTICE_CHANNEL, { rollId: roll.rollId, result: finalResult }, { destination: 'ALL' }).catch((error) => console.error('No se pudo anunciar el resultado de la tirada', error));
+      return;
+    }
     lastRoll = {
       dice, kept, pool: roll.pool,
       result: finalResult,
