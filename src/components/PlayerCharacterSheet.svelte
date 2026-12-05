@@ -19,6 +19,9 @@
   export let equipmentDisplayName: (item: any) => string = (item) => item?.name || '';
   export let traitDescription: (trait: string) => string = () => '';
   export let onEdit: () => void = () => {};
+  export let onSaveCharacter: () => void = () => {};
+  export let onDeleteSavedCharacter: () => void = () => {};
+  export let isSavedInLibrary = false;
   export let onUploadPortrait: (event: Event) => void = () => {};
   export let onRemovePortrait: () => void = () => {};
   let portraitInput: HTMLInputElement;
@@ -130,6 +133,8 @@
         <button type="button" class="portrait-button" on:click={choosePortrait}>{character.portrait ? 'Cambiar imagen' : 'Subir imagen'}</button>
         {#if character.portrait}<button type="button" class="portrait-remove-button" on:click={onRemovePortrait}>Quitar imagen</button>{/if}
         <button class="edit-button" on:click={onEdit}>Editar ficha</button>
+        <button type="button" class="library-save-button" on:click={onSaveCharacter}>Guardar</button>
+        {#if isSavedInLibrary}<button type="button" class="library-delete-button" on:click={onDeleteSavedCharacter}>Eliminar guardado</button>{/if}
       </div>
     </header>
 
@@ -389,6 +394,8 @@
   h1 { margin:.25rem 0; color:var(--sheet-accent); font:800 clamp(1.5rem, 4vw, 2.2rem) Manrope, sans-serif; line-height:1.1; overflow-wrap:anywhere; }
   .identity-copy p { margin:.25rem 0 0; color:#c7c7c7; }
   .edit-button, .sheet-empty button { border:1px solid var(--sheet-accent); border-radius:7px; padding:.65rem 1rem; background:var(--sheet-accent); color:#171717; font-weight:700; cursor:pointer; }
+  .library-save-button, .library-delete-button { border:1px solid var(--sheet-gold); border-radius:7px; padding:.65rem .85rem; background:var(--sheet-panel-inner); color:var(--sheet-accent); font-weight:750; cursor:pointer; }
+  .library-delete-button { border-color:#a95b5b; color:#f0aaaa; }
   .sheet-grid { display:grid; grid-template-columns:1fr; gap:1rem; }
   .identity-details { display:flex; flex-wrap:wrap; gap:.35rem .9rem; margin-top:.55rem; color:var(--sheet-muted); font-size:.72rem; }
   .identity-details strong { color:var(--sheet-text); font-weight:650; }
