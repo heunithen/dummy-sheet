@@ -542,7 +542,7 @@
   let gmNpcCharacters: GmNpc[] = [];
   let selectedGmNpcGenre: GmNpcGenre = 'fantasy';
   let gmNpcNotes = '';
-  let sharedGmNpcs: Array<{ index: number; npc: GmNpc }> = [];
+  let sharedGmNpcs: Array<{ id: string; npc: GmNpc; hidden?: boolean }> = [];
   let selectedGenre = 'fantasy';
   let sessionStarted = false;
   let linesVeils: { lines: string; veils: string } = { lines: '', veils: '' };
@@ -2322,9 +2322,9 @@
       </section>
       <section class="important-others-section">
         <h2>Otros personajes</h2>
-      {#if sharedGmNpcs.length}
+      {#if sharedGmNpcs.some((entry) => !entry.hidden)}
         <div class="gm-npc-list">
-          {#each sharedGmNpcs as entry (entry.index)}
+          {#each sharedGmNpcs.filter((entry) => !entry.hidden) as entry (entry.id)}
             <article class="gm-npc-card">
               <div class="gm-npc-heading">
                 <div><small>Otro personaje</small><h3>{entry.npc.name}</h3></div>
@@ -2383,39 +2383,58 @@
               <option value={genre.id}>{genre.label}</option>
             {/each}
           </select>
-          <p class="muted">Al cambiar la ambientación, se generan cinco personajes nuevos. El sexo se elige individualmente en cada ficha.</p>
+          <p class="muted">Al cambiar la ambientación, se genera un nuevo personaje. Guarda los que quieras conservar antes de generar otro.</p>
         </section>
-        <p class="muted">Estos personajes son administrados por el narrador. Elige el sexo de cada uno para generar nombres y aspecto acordes. Edita cada campo directamente o genera solo el apartado que quieras cambiar.</p>
+        <p class="muted">Genera un personaje cada vez, ajusta sus datos y guárdalo en la lista de Personajes importantes. Después podrás generar otro sin perder los anteriores.</p>
       <section class="card gm-npc-section">
-        <div class="gm-npc-list">
-          {#each gmNpcCharacters as npc, index (index)}
-            <article class="gm-npc-card">
-              <div class="gm-npc-heading">
-                <div class="gm-npc-title"><small>{GM_NPC_GENRES.find((item) => item.id === selectedGmNpcGenre)?.label} · PNJ {index + 1}</small></div>
-                <div class="gm-npc-actions">
-                  <button class="secondary gm-npc-reroll" aria-label="Generar otro personaje completo" title="Generar otro personaje completo" on:click={() => rerollGmNpc(index)}>↻</button>
-                  <button class:shared={isGmNpcShared(index)} class="secondary gm-npc-share" disabled={gmNpcShareBusy} aria-pressed={isGmNpcShared(index)} title={isGmNpcShared(index) ? 'Dejar de compartir con los jugadores' : 'Compartir con los jugadores'} on:click={() => toggleGmNpcShare(index)}>{gmNpcShareBusy ? 'Guardando…' : isGmNpcShared(index) ? 'Compartido ✓' : 'Compartir'}</button>
-                </div>
+        {#if gmNpcCharacters[0]}
+          {@const npc = gmNpcCharacters[0]}
+          <article class="gm-npc-card">
+            <div class="gm-npc-heading">
+              <div class="gm-npc-title"><small>{GM_NPC_GENRES.find((item) => item.id === selectedGmNpcGenre)?.label} · Generador de PNJ</small></div>
+              <div class="gm-npc-actions">
+                <button class="secondary gm-npc-reroll" aria-label="Generar otro personaje completo" title="Generar otro personaje completo" on:click={() => rerollGmNpc(0)}>↻</button>
+                <button class="secondary gm-npc-share" disabled={gmNpcShareBusy} on:click={saveCurrentGmNpc}>{gmNpcShareBusy ? 'Guardando…' : 'Guardar en Personajes importantes'}</button>
               </div>
-              <div class="gm-npc-field">
-                <label for={`gm-npc-gender-${index}`}>Sexo</label>
-                <select id={`gm-npc-gender-${index}`} value={npc.nameGender || 'masculine'} on:change={(event) => changeGmNpcGender(index, event.currentTarget.value === 'feminine' ? 'feminine' : 'masculine')}>
-                  <option value="masculine">Hombre</option>
-                  <option value="feminine">Mujer</option>
-                </select>
-              </div>
-              <div class="gm-npc-field">
-                <div class="gm-npc-field-heading"><label for={`gm-npc-name-${index}`}>Nombre</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcName(index)} aria-label="Generar nombre aleatorio">🎲 Nombre</button></div>
-                <input id={`gm-npc-name-${index}`} value={npc.name} on:input={(event) => { npc.name = event.currentTarget.value; updateGmNpc(index); }} />
-              </div>
-              <div class="gm-npc-details">
-                <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for={`gm-npc-appearance-${index}`}>Aspecto</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcAppearance(index)}>🎲 Aspecto</button></div><textarea id={`gm-npc-appearance-${index}`} rows="3" value={npc.appearance} on:input={(event) => { npc.appearance = event.currentTarget.value; updateGmNpc(index); }}></textarea></section>
-                <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for={`gm-npc-personality-${index}`}>Personalidad / carácter</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcPersonality(index)}>🎲 Personalidad</button></div><textarea id={`gm-npc-personality-${index}`} rows="3" value={npc.personality} on:input={(event) => { npc.personality = event.currentTarget.value; updateGmNpc(index); }}></textarea></section>
-              </div>
-            </article>
-          {/each}
-        </div>
+            </div>
+            <div class="gm-npc-field">
+              <label for="gm-npc-gender">Sexo</label>
+              <select id="gm-npc-gender" value={npc.nameGender || 'masculine'} on:change={(event) => changeGmNpcGender(0, event.currentTarget.value === 'feminine' ? 'feminine' : 'masculine')}>
+                <option value="masculine">Hombre</option>
+                <option value="feminine">Mujer</option>
+              </select>
+            </div>
+            <div class="gm-npc-field">
+              <div class="gm-npc-field-heading"><label for="gm-npc-name">Nombre</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcName(0)}>🎲 Nombre</button></div>
+              <input id="gm-npc-name" value={npc.name} on:input={(event) => { npc.name = event.currentTarget.value; updateGmNpc(); }} />
+            </div>
+            <div class="gm-npc-details">
+              <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for="gm-npc-appearance">Aspecto</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcAppearance(0)}>🎲 Aspecto</button></div><textarea id="gm-npc-appearance" rows="3" value={npc.appearance} on:input={(event) => { npc.appearance = event.currentTarget.value; updateGmNpc(); }}></textarea></section>
+              <section class="gm-npc-field"><div class="gm-npc-field-heading"><label for="gm-npc-personality">Personalidad / carácter</label><button type="button" class="secondary gm-npc-field-reroll" on:click={() => rerollGmNpcPersonality(0)}>🎲 Personalidad</button></div><textarea id="gm-npc-personality" rows="3" value={npc.personality} on:input={(event) => { npc.personality = event.currentTarget.value; updateGmNpc(); }}></textarea></section>
+            </div>
+          </article>
+        {/if}
       </section>
+      <section class="important-others-section">
+        <h2>Personajes importantes guardados ({sharedGmNpcs.length})</h2>
+        {#if sharedGmNpcs.length}
+          <div class="gm-npc-list">
+            {#each sharedGmNpcs as entry (entry.id)}
+              <article class="gm-npc-card" class:gm-npc-hidden={entry.hidden}>
+                <div class="gm-npc-heading">
+                  <div><small>{entry.hidden ? 'Oculto para jugadores' : 'Visible para jugadores'}</small><h3>{entry.npc.name}</h3></div>
+                  <div class="gm-npc-actions">
+                    <button class="secondary" disabled={gmNpcShareBusy} on:click={() => setGmNpcHidden(entry.id, !entry.hidden)}>{entry.hidden ? 'Mostrar' : 'Ocultar'}</button>
+                    <button class="secondary danger-button" disabled={gmNpcShareBusy} on:click={() => deleteGmNpc(entry.id)}>Eliminar</button>
+                  </div>
+                </div>
+                <div class="gm-npc-details"><section><h4>Aspecto</h4><p>{entry.npc.appearance}</p></section><section><h4>Carácter</h4><p>{entry.npc.personality}</p></section></div>
+              </article>
+            {/each}
+          </div>
+        {:else}
+          <p class="muted">Todavía no has guardado personajes importantes.</p>
+        {/if}
       </section>
       <section class="card gm-npc-notes">
         <h3>Notas del narrador</h3>
