@@ -2002,12 +2002,12 @@
   {#if !$isGM && sessionStarted}
     <nav class="main-tabs">
       <button class:active={activeTab === 'hoja' || activeTab === 'personaje'} on:click={() => { resetSheetRollSelection(); activeTab = character.created ? 'hoja' : 'personaje'; }}>Hoja de personaje</button>
-      <button class:active={activeTab === 'mis-personajes'} on:click={() => { activeTab = 'mis-personajes'; }}>Mis personajes</button>
-      <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>
-      <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Líneas y velos</button>
-      <button class:active={activeTab === 'notas'} on:click={() => { activeTab = 'notas'; }}>Notas</button>
       <button class:active={activeTab === 'pnj-importantes'} on:click={() => { activeTab = 'pnj-importantes'; }}>Personajes importantes</button>
+      <button class:active={activeTab === 'notas'} on:click={() => { activeTab = 'notas'; }}>Notas</button>
+      <button class:active={activeTab === 'lineas-velos'} on:click={() => { activeTab = 'lineas-velos'; }}>Herramientas de seguridad</button>
+      <button class:active={activeTab === 'mis-personajes'} on:click={() => { activeTab = 'mis-personajes'; }}>Personajes guardados</button>
       <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
+      <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglas y sistema</button>
     </nav>
   {:else if $isGM}
     <nav class="main-tabs">
