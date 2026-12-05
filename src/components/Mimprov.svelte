@@ -38,6 +38,7 @@
     { name: 'Debilitado', enfoque: 'Tenacidad', detail: 'Enfermedad, intoxicación o debilidad física.' },
     { name: 'Ansioso', enfoque: 'Disciplina', detail: 'Miedo, terror o intimidación.' },
     { name: 'Confundido', enfoque: 'Ingenio', detail: 'Percepción o pensamiento alterados.' },
+    { name: 'Abrumado', enfoque: 'Todos', detail: 'Siempre tira 2d6 y conserva el menor. Con una moneda para añadir un dado, tira 1d6.' },
   ];
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
   const MAGIC_CATALOG = [
@@ -965,10 +966,10 @@
   $: selectedEquipmentBonus = validSelectedEquipmentIds.length;
   $: selectedState = activeStates.find((stateName) => {
     const state = STATES.find((item) => item.name === stateName);
-    return !!state && (state.enfoque === selectedApproach || state.enfoque === 'Todos');
+    return stateName !== 'Abrumado' && !!state && (state.enfoque === selectedApproach || state.enfoque === 'Todos');
   }) || '';
   $: selectedStatePenalty = selectedState ? 1 : 0;
-  $: displayedStates = [...visibleStates.filter((stateName) => stateName !== 'Incapacitado' && stateName !== 'Abrumado'), ...(Number(character.will) <= 0 ? ['Abrumado'] : [])];
+  $: displayedStates = [...visibleStates.filter((stateName) => stateName !== 'Incapacitado' && stateName !== 'Abrumado'), ...(activeStates.includes('Abrumado') || Number(character.will) <= 0 ? ['Abrumado'] : [])];
   $: characterApproachTotal = APPROACHES.reduce((sum, name) => sum + (Number(character.approaches?.[name]) || 0), 0);
   $: characterApproachesValid = characterApproachTotal === 4 && APPROACHES.every(name => {
     const value = Number(character.approaches?.[name]) || 0;
@@ -981,9 +982,9 @@
   }) && character.inventory.filter(item => item.trait === 'Personal').every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
-  $: dicePool = baseDicePool + effortDiceBonus + (rollModifier === 'advantage' ? 1 : rollModifier === 'disadvantage' ? -1 : 0);
-  $: forcedLowRoll = Number(character.will) <= 0;
-  $: diceNotation = forcedLowRoll || dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
+  $: forcedLowRoll = activeStates.includes('Abrumado') || Number(character.will) <= 0;
+  $: dicePool = forcedLowRoll ? (effortDiceBonus > 0 ? 1 : 2) : baseDicePool + effortDiceBonus + (rollModifier === 'advantage' ? 1 : rollModifier === 'disadvantage' ? -1 : 0);
+  $: diceNotation = forcedLowRoll ? (effortDiceBonus > 0 ? '1d6' : '2d6kl1') : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
 
   async function checkDicePlusReady(): Promise<boolean> {
     const requestId = `mimprov_ready_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -2148,9 +2149,9 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 2 puntos de Voluntad (sin superar el máximo). El descanso no recupera monedas de esfuerzo. Con 0 Voluntad, siempre tiras 2d6 y conservas el menor, sin importar ventaja o desventaja.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada sin adquirir un Estado, o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Al repetir todos los dados, adquieres el Estado asociado al Enfoque utilizado. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0) || forcedLowRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: añadir +1d6 no modifica la tirada. Puedes gastar una moneda para repetir los 2d6, conservando el menor.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada sin adquirir un Estado, o repetir todos los dados de la última tirada ignorando los Estados o Desventajas que resten dados. Al repetir todos los dados, adquieres el Estado asociado al Enfoque utilizado. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
-            {#if Number(character.will) <= 0}<section class="card"><h2>Condición: Abrumado</h2><p>Automática por tener 0 Voluntad. Sigues actuando, pero tiras 2d6 y conservas el menor. Desaparece al recuperar al menos 1 punto.</p></section>{/if}
+            {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, tiras 1d6 en esa tirada. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
           </div>
           <p class="sync-note">{OBR.isAvailable ? 'La ficha se sincroniza con Owlbear Rodeo.' : 'Modo de vista previa: la ficha se guarda en este navegador.'}</p>
@@ -2696,9 +2697,9 @@
           <li><strong>Debilitado — Tenacidad:</strong> enfermedad, intoxicación o debilidad física.</li>
           <li><strong>Ansioso — Disciplina:</strong> miedo, terror o intimidación.</li>
           <li><strong>Confundido — Ingenio:</strong> percepción o pensamiento alterados.</li>
-          <li><strong>Abrumado no es un Estado:</strong> es una condición automática al llegar a 0 Voluntad. El personaje sigue actuando, pero tira 2d6 y conserva el menor, incluso con Ventaja o Desventaja. Solo obtiene un crítico si ambos dados muestran 6. Desaparece al recuperar al menos 1 punto.</li>
+          <li><strong>Abrumado:</strong> mientras esté activo, el personaje tira 2d6 y conserva el menor, sin importar la reserva, la Ventaja, la Desventaja ni otros Estados. Si gasta una moneda para añadir un dado, esa tirada se realiza con 1d6. También se activa automáticamente al llegar a 0 Voluntad y desaparece al recuperar al menos 1 punto.</li>
         </ul>
-        <p>Descansar no elimina Estados. Cada Estado debe resolverse mediante su propio procedimiento; quitar uno no elimina los demás. Abrumado no es un Estado seleccionable: aparece automáticamente al llegar a 0 Voluntad y desaparece al recuperar al menos 1 punto.</p>
+        <p>Descansar no elimina Estados. Cada Estado debe resolverse mediante su propio procedimiento; quitar uno no elimina los demás. Abrumado puede activarse como Estado y también aparece automáticamente al llegar a 0 Voluntad; si se activa por esta última causa, desaparece al recuperar al menos 1 punto.</p>
       </section>
 
       <section class="card">
@@ -2706,8 +2707,8 @@
         <p>Cada personaje recibe 3 monedas de esfuerzo al comienzo de cada sesión. Las monedas no gastadas no se acumulan: al iniciar una nueva sesión, todos vuelven a tener 3.</p>
         <ul>
           <li>El jugador señala brevemente cómo la acción se relaciona con su Arquetipo o Concepto; el Narrador decide si es pertinente para la ficción. No hace falta una justificación extensa.</li>
-          <li>Antes de una tirada, puedes gastar una moneda para añadir 1d6 a la reserva sin adquirir un Estado. Si estás Abrumado, esta opción no modifica la tirada: debes respetar los 2d6 y conservar el menor.</li>
-          <li>Después de una tirada, puedes gastar una moneda para repetir todos los dados ignorando las penalizaciones de Estados y Desventaja. Debes aceptar el nuevo resultado y adquieres el Estado asociado al Enfoque utilizado. Si estás Abrumado, repites 2d6 y conservas el menor.</li>
+          <li>Antes de una tirada, puedes gastar una moneda para añadir un dado a la reserva sin adquirir un Estado. Si estás Abrumado, esta es la única excepción a sus 2d6: esa tirada se realiza con 1d6.</li>
+          <li>Después de una tirada, puedes gastar una moneda para repetir todos los dados ignorando las penalizaciones de Estados y Desventaja. Debes aceptar el nuevo resultado y adquieres el Estado asociado al Enfoque utilizado. Si estás Abrumado, la repetición sigue siendo de 2d6 y conservas el menor.</li>
           <li>No puedes gastar una moneda en una tirada cuyo Enfoque ya tenga un Estado asociado que afecte al personaje. Al repetir todos los dados con una moneda en una tirada válida, adquieres el Estado correspondiente al Enfoque utilizado: Mermado (Instinto), Debilitado (Tenacidad), Ansioso (Disciplina) o Confundido (Ingenio). Añadir 1d6 no concede un Estado. Después de adquirir el Estado al repetir, no puedes gastar otra moneda en esa misma tirada.</li>
           <li>El descanso no recupera monedas de esfuerzo.</li>
         </ul>
