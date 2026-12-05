@@ -1087,7 +1087,7 @@
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool
     };
-    appendSessionLog({ type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
+    appendSessionLog({ id: roll.rollId, type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El resultado se anuncia a toda la sala mediante un mensaje visual de sistema.
     if (roll.spellCost > 0) { character.will = Math.max(0, Number(character.will || 0) - roll.spellCost); updateCharacter(); dicePlusError = `Has gastado ${roll.spellCost} Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`; appendSessionLog({ type: 'will-lost', title: 'Voluntad gastada', detail: `Gastaste ${roll.spellCost} punto(s) de Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`, timestamp: Date.now() }); }
     pendingDiceRoll = null;
@@ -1292,6 +1292,9 @@
                 if (sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               } else if (sender.role !== 'GM' || data.playerId !== $currentPlayerId) return;
               appendSessionLog({ ...data, playerName: sender.role === 'GM' ? data.playerName : (sender.name || data.playerName) }, false);
+              if (role === 'GM' && sender.role === 'PLAYER' && data.type === 'roll' && data.result) {
+                showRollNotification(String(data.result), String(data.id));
+              }
             } catch (error) { console.error('No se pudo recibir el registro de sesión', error); }
           });
           OBR.broadcast.onMessage(CONFLICT_ROLL_CHANNEL, async (event) => {
