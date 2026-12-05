@@ -546,7 +546,9 @@
   type GmNpc = { genre: GmNpcGenre; name: string; appearance: string; personality: string; nameGender?: GmNpcNameGender; appearanceAge?: AppearanceAge; appearanceGender?: AppearanceGender };
   let gmNpcCharacters: GmNpc[] = [];
   let selectedGmNpcGenre: GmNpcGenre = 'fantasy';
-  let gmNpcNotes = '';
+  type GmSavedNote = { id: string; text: string; savedAt: number };
+  let gmNpcNoteDraft = '';
+  let gmNpcNotes: GmSavedNote[] = [];
   let sharedGmNpcs: Array<{ id: string; npc: GmNpc; hidden?: boolean }> = [];
   let selectedGenre = 'fantasy';
   let sessionStarted = false;
@@ -1556,14 +1558,48 @@
     sharedGmNpcs = normalizeSharedGmNpcs(metadata?.[SHARED_GM_NPCS_KEY]);
   }
 
-  function loadGmNpcNotes() {
+  function gmNpcNotesStorageKey() {
     const room = OBR.isAvailable ? OBR.room.id : 'local';
-    gmNpcNotes = localStorage.getItem('mimprov-gm-npc-notes-v1-' + room) || '';
+    return 'mimprov-gm-npc-notes-v2-' + room;
   }
 
-  function saveGmNpcNotes() {
-    const room = OBR.isAvailable ? OBR.room.id : 'local';
-    localStorage.setItem('mimprov-gm-npc-notes-v1-' + room, gmNpcNotes);
+  function loadGmNpcNotes() {
+    const stored = localStorage.getItem(gmNpcNotesStorageKey());
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        gmNpcNotes = Array.isArray(parsed) ? parsed.filter((note: any) => note && typeof note.text === 'string' && Number.isFinite(note.savedAt)) : [];
+      } catch {
+        gmNpcNotes = [];
+      }
+    } else {
+      const room = OBR.isAvailable ? OBR.room.id : 'local';
+      const legacyNote = localStorage.getItem('mimprov-gm-npc-notes-v1-' + room) || '';
+      gmNpcNotes = legacyNote.trim() ? [{ id: 'legacy-' + Date.now(), text: legacyNote, savedAt: Date.now() }] : [];
+      persistGmNpcNotes();
+    }
+    gmNpcNotes = [...gmNpcNotes].sort((a, b) => b.savedAt - a.savedAt);
+  }
+
+  function persistGmNpcNotes() {
+    localStorage.setItem(gmNpcNotesStorageKey(), JSON.stringify(gmNpcNotes));
+  }
+
+  function saveGmNpcNote() {
+    const text = gmNpcNoteDraft.trim();
+    if (!text) return;
+    gmNpcNotes = [{ id: String(Date.now()) + '-' + Math.random().toString(36).slice(2), text, savedAt: Date.now() }, ...gmNpcNotes];
+    gmNpcNoteDraft = '';
+    persistGmNpcNotes();
+  }
+
+  function deleteGmNpcNote(id: string) {
+    gmNpcNotes = gmNpcNotes.filter(note => note.id !== id);
+    persistGmNpcNotes();
+  }
+
+  function formatGmNpcNoteDate(timestamp: number) {
+    return new Date(timestamp).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   function saveGmNpcCharacters() {
@@ -2537,11 +2573,24 @@
     <main class="content gm-content">
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
       <h1>Notas del narrador</h1>
-      <p class="notes-intro">Notas privadas del narrador. Solo tú puedes verlas y se guardan automáticamente.</p>
+      <p class="notes-intro">Notas privadas del narrador. Cada nota se guarda con su fecha y hora, y las más recientes aparecen primero.</p>
       <section class="card gm-npc-notes">
-        <label for="gm-npc-notes">Notas de la partida</label>
-        <textarea id="gm-npc-notes" rows="18" bind:value={gmNpcNotes} on:input={saveGmNpcNotes} placeholder="Anota aquí ideas, detalles o información de la partida..."></textarea>
-        <small class="muted">Guardado automático.</small>
+        <label for="gm-npc-note-draft">Nueva nota</label>
+        <textarea id="gm-npc-note-draft" rows="5" bind:value={gmNpcNoteDraft} placeholder="Anota aquí ideas, detalles o información de la partida..."></textarea>
+        <div class="gm-notes-actions"><button type="button" on:click={saveGmNpcNote} disabled={!gmNpcNoteDraft.trim()}>Guardar nota</button></div>
+      </section>
+      <section class="gm-saved-notes" aria-label="Notas guardadas">
+        <h2>Notas guardadas <span>{gmNpcNotes.length}</span></h2>
+        {#if gmNpcNotes.length === 0}
+          <p class="muted">Todavía no has guardado ninguna nota.</p>
+        {:else}
+          {#each gmNpcNotes as note (note.id)}
+            <article class="card gm-saved-note">
+              <header><time datetime={new Date(note.savedAt).toISOString()}>{formatGmNpcNoteDate(note.savedAt)}</time><button type="button" class="secondary gm-note-delete" aria-label="Eliminar nota" on:click={() => deleteGmNpcNote(note.id)}>Eliminar</button></header>
+              <p>{note.text}</p>
+            </article>
+          {/each}
+        {/if}
       </section>
     </main>
   {:else if !$isGM && activeTab === 'notas'}
@@ -2970,6 +3019,16 @@
   .gm-npc-token-button:disabled { opacity:.55; cursor:wait; }
   .gm-npc-notes h3 { margin:0 0 .6rem; }
   .gm-npc-notes textarea { width:100%; min-height:5.5rem; resize:vertical; box-sizing:border-box; }
+  .gm-notes-actions { display:flex; justify-content:flex-end; margin-top:.65rem; }
+  .gm-notes-actions button:disabled { opacity:.45; cursor:not-allowed; }
+  .gm-saved-notes { display:grid; gap:.7rem; margin-top:1.2rem; }
+  .gm-saved-notes h2 { display:flex; align-items:center; gap:.55rem; margin:0 0 .2rem; font-size:1.1rem; }
+  .gm-saved-notes h2 span { display:inline-flex; align-items:center; justify-content:center; min-width:1.5rem; height:1.5rem; padding:0 .25rem; border-radius:99px; background:#35302a; color:#e8c47f; font-size:.78rem; }
+  .gm-saved-note { padding:.9rem 1rem; }
+  .gm-saved-note header { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding-bottom:.55rem; border-bottom:1px solid #414448; }
+  .gm-saved-note time { color:#d8b66f; font-size:.82rem; }
+  .gm-saved-note p { margin:.7rem 0 0; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.55; }
+  .gm-note-delete { padding:.3rem .6rem; font-size:.78rem; }
   .character-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin:.8rem 0 1rem; border-bottom:1px solid #444; padding-bottom:.6rem; }
   .character-tabs button { background:#292929; color:#ddd; border:1px solid #555; border-radius:6px; padding:.55rem .8rem; cursor:pointer; }
   .character-tabs button.active { background:#6d542b; border-color:#d8b66f; color:#fff; }
