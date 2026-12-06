@@ -82,9 +82,25 @@
     void saveMapState();
   }
 
+  function zoomAt(factor: number, clientX?: number, clientY?: number) {
+    if (!mapFrame) return;
+    const rect = mapFrame.getBoundingClientRect();
+    const focusX = clientX ?? rect.left + rect.width / 2;
+    const focusY = clientY ?? rect.top + rect.height / 2;
+    const localX = focusX - rect.left - rect.width / 2;
+    const localY = focusY - rect.top - rect.height / 2;
+    const nextZoom = Math.min(5, Math.max(0.5, zoomLevel * factor));
+    if (nextZoom === zoomLevel) return;
+
+    // Mantiene el punto situado bajo el cursor en la misma posición de pantalla.
+    const ratio = nextZoom / zoomLevel;
+    offsetX = localX - (localX - offsetX) * ratio;
+    offsetY = localY - (localY - offsetY) * ratio;
+    zoomLevel = nextZoom;
+  }
+
   function zoom(factor: number) {
-    zoomLevel = Math.min(5, Math.max(0.5, zoomLevel * factor));
-    if (zoomLevel === 1) { offsetX = 0; offsetY = 0; }
+    zoomAt(factor);
   }
 
   function resetView() {
@@ -95,7 +111,8 @@
 
   function handleWheel(event: WheelEvent) {
     event.preventDefault();
-    zoom(event.deltaY < 0 ? 1.12 : 0.89);
+    const factor = Math.exp(-event.deltaY * 0.0015);
+    zoomAt(factor, event.clientX, event.clientY);
   }
 
   function getMapPoint(clientX: number, clientY: number) {
