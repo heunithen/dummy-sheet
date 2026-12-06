@@ -89,8 +89,14 @@
     const focusY = clientY ?? rect.top + rect.height / 2;
     const localX = focusX - rect.left - rect.width / 2;
     const localY = focusY - rect.top - rect.height / 2;
-    const nextZoom = Math.min(5, Math.max(0.5, zoomLevel * factor));
+    const nextZoom = Math.min(5, Math.max(1, zoomLevel * factor));
     if (nextZoom === zoomLevel) return;
+    if (nextZoom === 1) {
+      zoomLevel = 1;
+      offsetX = 0;
+      offsetY = 0;
+      return;
+    }
 
     // Mantiene el punto situado bajo el cursor en la misma posición de pantalla.
     const ratio = nextZoom / zoomLevel;
