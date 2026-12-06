@@ -617,6 +617,12 @@
     selectedTrait = '';
     rollHelp = false;
     rollModifier = 'normal';
+    // El objeto se consume como selección de esta tirada y debe elegirse de nuevo.
+    selectedEquipmentIds = [];
+    localStorage.setItem(`${SELECTED_EQUIPMENT_KEY}-${$currentPlayerId}`, '[]');
+    if (OBR.isAvailable) {
+      OBR.player.setMetadata({ [SELECTED_EQUIPMENT_KEY]: [] }).catch((error) => console.error('No se pudo limpiar la selección de equipo tras la tirada', error));
+    }
   }
 
   $: approachTotal = APPROACHES.reduce((sum, name) => sum + (Number(approachDraft[name]) || 0), 0);
