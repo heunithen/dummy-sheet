@@ -803,7 +803,7 @@
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
       const saved = JSON.parse(raw);
-      return { ...blankCharacter(), ...saved, approaches: normalizeApproaches(saved.approaches) };
+      return { ...blankCharacter(), ...saved, maxWill: 6, will: Math.min(6, Number(saved.will ?? 6)), approaches: normalizeApproaches(saved.approaches) };
     } catch { return blankCharacter(); }
   }
   function saveLocalCharacter() {
@@ -833,7 +833,7 @@
   async function useSavedCharacter(saved: SavedCharacter) {
     if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
     activeSavedCharacterId = saved.id;
-    character = { ...blankCharacter(), ...clone(saved.character), approaches: normalizeApproaches(saved.character.approaches) };
+    character = { ...blankCharacter(), ...clone(saved.character), maxWill: 6, will: Math.min(6, Number(saved.character.will ?? 6)), approaches: normalizeApproaches(saved.character.approaches) };
     playerMagicRecord = { spells: clone(saved.spells || []) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
@@ -1131,20 +1131,6 @@
     effortDiceBonus = 0;
   }
 
-  function effortStateForApproach(approach: string) {
-    return STATES.find((state) => state.enfoque === approach)?.name || '';
-  }
-
-  function applyEffortState(approach: string) {
-    const stateName = effortStateForApproach(approach);
-    if (!stateName || visibleStates.includes(stateName)) return false;
-    visibleStates = [...visibleStates, stateName];
-    appendSessionLog({ type: 'effort-state', title: 'Estado adquirido', detail: `Al repetir todos los dados con una moneda de esfuerzo adquiriste «${stateName}».`, timestamp: Date.now() });
-    OBR.broadcast.sendMessage(EFFORT_STATE_REQUEST_CHANNEL, { playerId: $currentPlayerId, approach, stateName }, { destination: 'ALL' })
-      .catch((error) => console.error('No se pudo comunicar el Estado adquirido al narrador', error));
-    return true;
-  }
-
   async function spendEffort(mode: 'extra-die') {
     if (pendingDiceRoll) return false;
 
@@ -1335,7 +1321,7 @@
             }
             if (metadata[DATA_KEY]) {
               const incoming = metadata[DATA_KEY] as Character;
-              character = { ...blankCharacter(), ...incoming, approaches: normalizeApproaches(incoming.approaches) };
+              character = { ...blankCharacter(), ...incoming, maxWill: 6, will: Math.min(6, Number(incoming.will ?? 6)), approaches: normalizeApproaches(incoming.approaches) };
               saveLocalCharacter();
             } else if (character.created) {
               await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
@@ -1402,25 +1388,7 @@
               if (update?.playerId === $currentPlayerId && ['normal', 'advantage', 'disadvantage'].includes(update.modifier)) rollModifier = update.modifier;
             });
           }
-          OBR.broadcast.onMessage(EFFORT_STATE_REQUEST_CHANNEL, async (event) => {
-            if (role !== 'GM') return;
-            const data = event.data as any;
-            const expectedState = STATES.find((state) => state.enfoque === data?.approach)?.name;
-            if (!data?.playerId || !expectedState || data.stateName !== expectedState) return;
-            try {
-              const party = await OBR.party.getPlayers();
-              const sender = party.find((player: any) => player.connectionId === event.connectionId);
-              if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
-              const tracker = playerTracker(sender.id);
-              if (tracker.states.includes(expectedState)) return;
-              tracker.states = [...tracker.states, expectedState];
-              const playerName = getPlayerCharacter(sender)?.name || sender.name || 'Jugador';
-              appendSessionLog({ playerId: sender.id, playerName, type: 'gm-state', title: 'Estado adquirido', detail: `El jugador adquirió «${expectedState}» al repetir todos los dados con una moneda de esfuerzo.` });
-              await saveGmTracker();
-            } catch (error) {
-              console.error('No se pudo registrar el Estado adquirido por una moneda de esfuerzo', error);
-            }
-          });
+
           OBR.broadcast.onMessage(SESSION_LOG_CHANNEL, async (event) => {
             const data = event.data as any;
             if (!data?.id || !data?.playerId) return;
@@ -1498,7 +1466,7 @@
               const will = Math.max(0, Math.floor(Number(data.will) || 0));
               character = { ...character, will };
               if (Number.isFinite(Number(data.effortCoins))) {
-                visibleEffortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
+                visibleEffortCoins = Math.max(0, Math.min(6, Math.floor(Number(data.effortCoins))));
                 localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
               }
               updateCharacter();
@@ -1567,7 +1535,7 @@
       });
     } else {
       const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
-      visibleEffortCoins = savedEffortCoins === null ? 3 : Math.max(0, Math.min(3, Number(savedEffortCoins) || 0));
+      visibleEffortCoins = savedEffortCoins === null ? 6 : Math.max(0, Math.min(6, Number(savedEffortCoins) || 0));
       loaded = true;
     }
     if (OBR.isAvailable) {
