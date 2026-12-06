@@ -485,7 +485,7 @@
   const blankCharacter = (): Character => ({
     name: '', archetype: '', concept: '', age: '', appearance: '', experience: '', notes: '', portrait: '',
     approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 },
-    traits: [], inventory: [], customTraits: {}, will: 4, maxWill: 4, created: false
+    traits: [], inventory: [], customTraits: {}, will: 6, maxWill: 6, created: false
   });
 
   function normalizeApproaches(value: any): Record<string, number> {
@@ -567,6 +567,7 @@
   let visibleEffortCoins = 3;
   let visibleConflictActive = false;
   let effortDiceBonus = 0;
+  let lastRiskLossAvailable = 0;
   let rollHelp = false;
   let selectedPlayerId = '';
   let gmSheetApproach = '';
@@ -606,8 +607,8 @@
     }
   }
 
-  function riskValue(level: string | undefined) { return ({ Bajo: 1, Medio: 2, Alto: 3 } as Record<string, number>)[String(level || '')] || 0; }
-  function highestRisk(first: string | undefined, second: string | undefined) { return riskValue(first) >= riskValue(second) ? (riskValue(first) ? String(first) : 'Ninguno') : String(second); }
+  function riskValue(level: string | undefined) { const text = String(level || ''); const numeric = Number(text); if (Number.isFinite(numeric) && text.trim() !== '') return Math.max(0, numeric); return ({ Bajo: 1, Medio: 2, Alto: 3 } as Record<string, number>)[text] || 0; }
+  function combinedRisk(first: string | undefined, second: string | undefined) { return String(riskValue(first) + riskValue(second)); }
   function spellRiskLevel(spell: any) { return ['Bajo', 'Medio', 'Alto'].includes(spell?.risk) ? spell.risk : spell?.magnitude === 'extraordinary' ? 'Alto' : spell?.magnitude === 'moderate' ? 'Medio' : 'Bajo'; }
   function resetSheetRollSelection() {
     selectedApproach = '';
@@ -645,7 +646,7 @@
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
   $: gmSheetCharacter = selectedPlayer ? { ...getPlayerCharacter(selectedPlayer), will: Number(gmTracker.players?.[selectedPlayerId]?.will ?? getPlayerCharacter(selectedPlayer)?.will ?? 0) } : undefined;
   $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
-  $: gmSheetEffortCoins = Math.max(0, Math.min(3, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 3)));
+  $: gmSheetEffortCoins = Math.max(0, Math.min(6, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 6)));
   $: gmSheetSpells = selectedPlayer?.metadata?.[PLAYER_MAGIC_KEY]?.spells || [];
   $: gmSheetSelectedSpell = gmSheetSpells.find((spell: any) => spell.id === gmSheetSelectedSpellId);
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
@@ -687,15 +688,15 @@
 
   async function startNewSession() {
     if (!$isGM || !OBR.isAvailable) return;
-    if (!confirm('¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán 3 monedas de esfuerzo.')) return;
+    if (!confirm('¿Iniciar una nueva sesión? Todas las fichas recuperarán 6 puntos de Voluntad, eliminarán sus Estados y recibirán 6 monedas de esfuerzo.')) return;
     try {
       const players = await OBR.party.getPlayers();
       players.filter((player: any) => player.role !== 'GM').forEach((player: any) => {
         const tracker = playerTracker(player.id);
-        tracker.states = [];
+        tracker.states = []; tracker.will = 6; tracker.effortCoins = 6;
       });
       Object.values(gmTracker.players || {}).forEach((tracker: any) => {
-        tracker.states = [];
+        tracker.states = []; tracker.will = 6; tracker.effortCoins = 6;
       });
       saveGmTracker();
       await OBR.broadcast.sendMessage(SESSION_RESET_CHANNEL, {
@@ -956,8 +957,8 @@
         approaches: normalizeApproaches(incoming.approaches),
         traits: incoming.traits.map((trait: any) => String(trait)),
         inventory: normalizedInventory,
-        will: Math.max(0, Math.min(4, Number(incoming.will ?? 4))),
-        maxWill: 4,
+        will: Math.max(0, Math.min(6, Number(incoming.will ?? 6))),
+        maxWill: 6,
         created: true
       };
       approachDraft = { ...character.approaches };
@@ -1031,7 +1032,7 @@
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, retryNotation, retryPool, spellName,
         conflictActive: conflictActive || !!singleRollRisk,
-        riskLevel: highestRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), spellRisk), danger: highestRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), spellRisk),
+        riskLevel: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), spellRisk), danger: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), spellRisk),
         singleRiskId: singleRollRisk?.id || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.id : undefined), targetPlayerId, targetPlayerName
       };
       if (singleRollRisk) visibleConflictActive = true;
@@ -1065,8 +1066,8 @@
   function updateGmSheetResources(will: number, effortCoins: number) {
     if (!$isGM || !selectedPlayerId) return;
     const tracker = playerTracker(selectedPlayerId);
-    tracker.will = Math.max(0, Math.min(4, Math.floor(Number(will) || 0)));
-    tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(effortCoins) || 0)));
+    tracker.will = Math.max(0, Math.min(6, Math.floor(Number(will) || 0)));
+    tracker.effortCoins = Math.max(0, Math.min(6, Math.floor(Number(effortCoins) || 0)));
     saveGmTracker();
     OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: selectedPlayerId, will: tracker.will, effortCoins: tracker.effortCoins }, { destination: 'ALL' })
       .catch((error) => console.error('No se pudieron enviar los recursos a la ficha del jugador', error));
@@ -1098,7 +1099,7 @@
     gmSheetEffortBonus = 0;
   }
 
-  async function spendGmSheetEffort(mode: 'extra-die' | 'reroll') {
+  async function spendGmSheetEffort(mode: 'extra-die') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
     if (mode === 'extra-die' && gmSheetEffortBonus > 0) {
       gmSheetEffortBonus = 0;
@@ -1106,17 +1107,13 @@
       return;
     }
     if (gmSheetEffortCoins <= 0) return;
-    const approach = mode === 'reroll' ? (gmSheetLastRoll?.approach || gmSheetApproach) : gmSheetApproach;
-    const state = STATES.find((item) => item.enfoque === approach)?.name;
-    if (!state || gmSheetStates.includes(state)) { gmSheetError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.'; return; }
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
     if (mode === 'extra-die') { gmSheetEffortBonus = 1; gmSheetError = ''; return; }
-    if (!gmSheetLastRoll?.retryNotation || !Number.isFinite(gmSheetLastRoll.retryPool)) return;
-    await sendDiceRoll(gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, approach, true, gmSheetLastRoll.retryNotation, gmSheetLastRoll.retryPool, '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name, gmSheetLastRoll.riskLevel || 'Ninguno');
   }
 
   async function rollDice() {
     pendingRerollWillRecovery = 0;
+    lastRiskLossAvailable = 0;
     if (!sheetApproachSelected || !selectedApproach) return;
     if (selectedMagicSpell && !selectedTrait) {
       dicePlusError = 'Selecciona un Rasgo para lanzar este conjuro.';
@@ -1148,13 +1145,13 @@
     return true;
   }
 
-  async function spendEffort(mode: 'extra-die' | 'reroll') {
+  async function spendEffort(mode: 'extra-die') {
     if (pendingDiceRoll) return false;
 
     // Saldo privado del jugador, persistido en su navegador.
     if (mode === 'extra-die' && effortDiceBonus > 0) {
       effortDiceBonus = 0;
-      visibleEffortCoins = Math.min(3, visibleEffortCoins + 1);
+      visibleEffortCoins = Math.min(6, visibleEffortCoins + 1);
       localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
       if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
       appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda cancelado', detail: 'Cancelaste el dado adicional y devolviste la moneda de esfuerzo.', timestamp: Date.now() });
@@ -1162,25 +1159,23 @@
       return true;
     }
 
-    const effortApproach = mode === 'reroll' ? (lastRoll?.approach || selectedApproach) : selectedApproach;
-    const effortState = effortStateForApproach(effortApproach);
-    if (!effortState || visibleStates.includes(effortState)) {
-      dicePlusError = 'No puedes gastar una moneda en un Enfoque que ya tiene un Estado asociado.';
-      return false;
-    }
     if (visibleEffortCoins <= 0) return false;
-    if (mode === 'reroll' && (!lastRoll || !lastRoll.retryNotation || !Number.isFinite(lastRoll.retryPool))) return false;
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
-    appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: mode === 'reroll' ? 'Gastaste 1 moneda para repetir la tirada.' : 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
+    appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
     if (mode === 'extra-die') { effortDiceBonus = 1; dicePlusError = ''; }
-    else if (lastRoll) {
-      dicePlusError = '';
-      await sendDiceRoll(lastRoll.retryNotation!, lastRoll.retryPool!, lastRoll.approach || selectedApproach, true, lastRoll.retryNotation!, lastRoll.retryPool!, '', '', '', lastRoll.riskLevel || 'Ninguno');
-      if (pendingDiceRoll) applyEffortState(lastRoll.approach || selectedApproach);
-    }
     return true;
+  }
+
+  function amortizeWillLoss() {
+    if (lastRiskLossAvailable <= 0 || visibleEffortCoins <= 0) return;
+    lastRiskLossAvailable -= 1;
+    visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
+    localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+    adjustWill(1);
+    if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la amortiguación del Riesgo', error));
+    appendSessionLog({ type: 'effort-spent', title: 'Riesgo amortiguado', detail: 'Gastaste 1 moneda de esfuerzo para recuperar 1 punto de Voluntad perdido por el fracaso.', timestamp: Date.now() });
   }
 
   function applyConflictFailure(active: boolean, danger: string) {
@@ -1223,13 +1218,13 @@
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
       const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
-      const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss + (critical ? 1 : 0)));
-      const currentCoins = Number(tracker.effortCoins ?? 3);
+      const nextWill = Math.max(0, Math.min(6, currentWill - requestedRiskLoss + (critical ? 1 : 0)));
+      const currentCoins = Number(tracker.effortCoins ?? 6);
       tracker.will = nextWill;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
       OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: currentCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
-      appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
+      appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
       showRollNotification(finalResult, roll.rollId);
@@ -1242,10 +1237,10 @@
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel
     };
-    appendSessionLog({ id: roll.rollId, type: 'roll', title: roll.effortReroll ? 'Repetición con moneda de esfuerzo' : 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
+    appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El riesgo reduce Voluntad cuando la tirada fracasa.
     const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), riskValue(roll.riskLevel)) : 0;
-    if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
+    if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
     dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
     pendingDiceRoll = null;
     if (roll.singleRiskId) {
@@ -1285,7 +1280,7 @@
           rollHistoryKey = `mimprov-roll-history-v1-${roomId}-${playerId}`;
           effortCoinsStorageKey = `mimprov-effort-coins-v1-${roomId}-${playerId}`;
           const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
-          visibleEffortCoins = savedEffortCoins === null ? 3 : Math.max(0, Math.min(3, Number(savedEffortCoins) || 0));
+          visibleEffortCoins = savedEffortCoins === null ? 6 : Math.max(0, Math.min(6, Number(savedEffortCoins) || 0));
           sessionLogKey = `mimprov-session-log-v1-${roomId}-${playerId}`;
           loadSessionLog();
           playerNotesStorageKey = `mimprov-player-notes-v1-${roomId}-${playerId}`;
@@ -1487,8 +1482,8 @@
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               const tracker = playerTracker(sender.id);
-              tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
-              if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(4, Math.floor(Number(data.will))));
+              tracker.effortCoins = Math.max(0, Math.min(6, Math.floor(Number(data.effortCoins))));
+              if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(6, Math.floor(Number(data.will))));
               saveGmTracker();
             } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
           });
@@ -1517,7 +1512,7 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              character = { ...character, will: Math.max(1, Number(character.maxWill) || 4), maxWill: 4 };
+              character = { ...character, will: 6, maxWill: 6 }; visibleEffortCoins = 6; localStorage.setItem(effortCoinsStorageKey, '6'); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 6, effortCoins: 6 }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
               visibleStates = [];
               resetSheetRollSelection();
               pendingRerollWillRecovery = 0;
@@ -1889,7 +1884,7 @@
     if (step === 7 && !inventoryValid) return;
     if (step === 5) character.approaches = { ...approachDraft };
     if (step < 8) step += 1;
-    else { character.created = true; character.will = 4; character.maxWill = 4; updateCharacter(); editingCharacter = false; activeTab = 'hoja'; }
+    else { character.created = true; character.will = 6; character.maxWill = 6; updateCharacter(); editingCharacter = false; activeTab = 'hoja'; }
   }
   function previousStep() { if (step > 0) step -= 1; }
   function setApproach(name: string, value: number) {
@@ -1951,7 +1946,7 @@
     if (![-1, 1].includes(delta)) return;
     const hadSelectedEffortDie = effortDiceBonus > 0;
     const adjustment = delta + (hadSelectedEffortDie ? 1 : 0);
-    visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + adjustment));
+    visibleEffortCoins = Math.max(0, Math.min(6, visibleEffortCoins + adjustment));
     effortDiceBonus = 0;
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
@@ -2199,7 +2194,7 @@
             <div class="total-points" class:valid={inventoryValid}>Cada Rasgo debe tener tres objetos con nombre. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
           {:else}
             <h1>Revisa el personaje</h1>
-            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 3 / 3</p></div>
+            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 6 / 6</p><p>Monedas de esfuerzo iniciales: 6 / 6</p></div>
           {/if}
           <div class="wizard-actions">
             {#if step > 0}<button class="secondary" on:click={previousStep}>Anterior</button>{/if}
@@ -2233,8 +2228,8 @@
           <div class="sheet-grid">
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
-            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 2 puntos de Voluntad (sin superar el máximo). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a la próxima tirada o repetir todos los dados ignorando penalizaciones. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
+            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 2 puntos de Voluntad (sin superar el máximo de 6). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p></section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 6 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a una tirada o amortiguar en 1 punto la pérdida de Voluntad después de un fracaso. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}{#if lastRoll}<button class="secondary full" on:click={() => spendEffort('reroll')} disabled={visibleEffortCoins <= 0 || !!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, tiras 1d6 en esa tirada. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2393,9 +2388,6 @@
           <button class="roll-button" disabled={!!pendingDiceRoll} on:click={rollDice}>{pendingDiceRoll ? 'Tirando…' : effortDiceBonus > 0 ? 'Tirar dados con +1d6' : 'Tirar dados con Dice+'}</button>
           {#if visibleEffortCoins > 0 || effortDiceBonus > 0}
             <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>
-            {#if lastRoll}
-              <button class="secondary full" on:click={() => spendEffort('reroll')} disabled={!!pendingDiceRoll}>Gastar moneda: repetir última tirada</button>
-            {/if}
           {/if}
         </section>
         {#if lastRoll}
@@ -2407,6 +2399,9 @@
             <p class="result-description">{resultDescription(lastRoll.result)}</p>
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
+            {#if lastRoll.result === 'Fracaso' && lastRiskLossAvailable > 0 && visibleEffortCoins > 0}
+              <button class="secondary full" on:click={amortizeWillLoss}>Amortiguar pérdida: −1 Voluntad · 1 moneda ({lastRiskLossAvailable} por amortiguar)</button>
+            {/if}
             {#if lastRoll.critical}<p class="critical-reward">Éxito crítico: recuperas 1 punto de Voluntad.</p>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}
             {#if selectedMagicSpell && lastRoll.result !== 'Fracaso'}
@@ -2449,7 +2444,7 @@
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Riesgo de la situación</h3>
-              <p>Define cuánto perderá el personaje si fracasa una tirada con riesgo: Bajo (1), Medio (2) o Alto (3) puntos de Voluntad. Si se lanza un conjuro, se compara este nivel con el riesgo propio de su magnitud y se aplica el más alto.</p>
+              <p>Define cuánto perderá el personaje si fracasa una tirada con riesgo: Bajo (1), Medio (2) o Alto (3) puntos de Voluntad. Si se lanza un conjuro, su Riesgo propio se suma al Riesgo de la situación.</p>
             </div>
             <div class="danger-levels">{#each ['Bajo', 'Medio', 'Alto'] as danger}<button class:active={gmTracker.conflict.danger === danger} class="secondary" on:click={() => setConflictDanger(danger)}>{danger}</button>{/each}</div>
           </div>
@@ -2468,7 +2463,7 @@
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Tirada con riesgo</h3>
-              <p>Activa esta opción para asignar el riesgo de la situación a la próxima tirada. Se combina con el riesgo propio de un conjuro y siempre se aplica el nivel más alto. Se consume al resolverse esa primera tirada.</p>
+              <p>Activa esta opción para asignar el riesgo de la situación a la próxima tirada. Se suma al Riesgo propio del conjuro. Se consume al resolverse esa primera tirada.</p>
             </div>
             <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button>
           </div>
@@ -2480,7 +2475,7 @@
     </main>
   {:else if !$isGM && activeTab === 'magia'}
     <main class="content magic-content"><div class="eyebrow">CATÁLOGO DE CONJUROS</div><h1>Magia</h1>
-      <p class="magic-intro">Selecciona los conjuros que tu personaje conoce. La magia siempre requiere una tirada y siempre implica riesgo. La magnitud fija el riesgo mínimo del conjuro: bajo, medio o alto. Si la situación tiene un riesgo mayor, se aplica el nivel más alto.</p>{#if !character.traits.includes('Iniciado en lo arcano')}<section class="card"><p>Para escoger conjuros necesitas tener el Rasgo <strong>Iniciado en lo arcano</strong>. Añádelo a tu personaje durante la creación o edición de la ficha.</p></section>{/if}
+      <p class="magic-intro">Selecciona los conjuros que tu personaje conoce. La magia siempre requiere una tirada y siempre implica riesgo. La magnitud fija el riesgo mínimo del conjuro: bajo, medio o alto. El Riesgo del conjuro se suma al Riesgo de la situación.</p>{#if !character.traits.includes('Iniciado en lo arcano')}<section class="card"><p>Para escoger conjuros necesitas tener el Rasgo <strong>Iniciado en lo arcano</strong>. Añádelo a tu personaje durante la creación o edición de la ficha.</p></section>{/if}
       <section class="card"><h2>Catálogo de conjuros</h2><p class="muted">Puedes añadir directamente cualquier conjuro del catálogo a tu personaje.</p>
         {#each [...new Set(MAGIC_CATALOG.map((spell) => spell.category))] as category}
           <div class="magic-catalog-group"><h3>{category}</h3>
@@ -2497,7 +2492,7 @@
           <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un riesgo, se compara con el riesgo del conjuro y se aplica el nivel más alto. Solo se pierde Voluntad si la tirada fracasa (resultado 1–4).</p><p>Las monedas también conservan sus funciones de añadir 1d6 o repetir todos los dados.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–4).</p><p>Las monedas solo permiten añadir 1d6 antes de una tirada o amortiguar la pérdida de Voluntad después de un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2863,15 +2858,15 @@
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
       <section class="section" id="esfuerzo"><div class="kicker">08 · Superar los límites</div><h2>Monedas de esfuerzo</h2>
-      <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 3 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
+      <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 6 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
       <p>Para utilizarlas, el jugador explica brevemente cómo la acción se relaciona con su Arquetipo o Concepto. El Narrador determina si esa relación resulta pertinente para la ficción.</p>
       <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, gasta una moneda para añadir 1d6 a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
-      <div class="trait"><h3>Forzar una nueva oportunidad</h3><p>Después de conocer el resultado, gasta una moneda para volver a lanzar todos los dados de la tirada. Al repetir, ignoras las penalizaciones de Estados y Desventaja, pero debes aceptar el nuevo resultado y adquieres el Estado asociado al Enfoque utilizado. Si estás Abrumado, repites los 2d6 y conservas el resultado menor.</p></div>
+      <div class="trait"><h3>Forzar una nueva oportunidad</h3><p></p></div>
       <div class="trait"><h3>Amortiguar el Riesgo</h3><p>Después de conocer un fracaso, puedes gastar monedas para reducir la pérdida de Voluntad provocada por el Riesgo. Cada moneda reduce en 1 punto la pérdida. Solo se gastan las monedas que efectivamente reduzcan esa pérdida.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 4. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
-      <p>En las acciones normales, el Narrador establece el nivel de Riesgo según lo que podría ocurrir si el personaje fracasa. En la magia, cada conjuro tiene un Riesgo mínimo determinado por su magnitud. Si la situación presenta un Riesgo superior, se aplica el nivel más alto entre ambos.</p>
+      <p>En las acciones normales, el Narrador establece el nivel de Riesgo según lo que podría ocurrir si el personaje fracasa. En la magia, cada conjuro tiene un Riesgo mínimo determinado por su magnitud. El Riesgo del conjuro se suma al Riesgo de la situación.</p>
       <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad al fracasar</th></tr></thead><tbody><tr><td>Riesgo bajo</td><td>1 punto</td></tr><tr><td>Riesgo medio</td><td>2 puntos</td></tr><tr><td>Riesgo alto</td><td>3 puntos</td></tr></tbody></table></div>
       <div class="callout gold">El Riesgo debe conocerse antes de realizar la tirada. El jugador sabe así qué puede perder si fracasa y puede decidir si desea asumirlo o utilizar monedas de esfuerzo para amortiguar la pérdida después de conocer el resultado.</div></section>
       
@@ -2918,8 +2913,8 @@
       <p>Para adquirir y lanzar conjuros es obligatorio tener el Rasgo Iniciado en lo arcano. El jugador elige un conjuro disponible en su ficha y describe cómo pretende utilizarlo. Cada conjuro indica sus efectos, alcance y límites, que deben respetarse durante la partida.</p>
       <h3>Magnitud y Riesgo</h3>
       <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 1 punto de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 3 puntos de Voluntad al fracasar.</p></article></div>
-      <p>La magnitud del conjuro determina su Riesgo mínimo. Si la situación presenta un Riesgo superior al del conjuro, se aplica el de la situación. La magnitud no añade dados ni concede éxitos adicionales: su función es establecer el Riesgo mínimo que implica realizar el conjuro.</p>
-      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 4, y corresponde al nivel de Riesgo más alto aplicable. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
+      <p>La magnitud del conjuro determina su Riesgo propio. Si la situación presenta un Riesgo superior al del conjuro, se aplica el de la situación. La magnitud no añade dados ni concede éxitos adicionales: su función es establecer el Riesgo mínimo que implica realizar el conjuro.</p>
+      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 4, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
       </section>
     </main>
   {/if}
