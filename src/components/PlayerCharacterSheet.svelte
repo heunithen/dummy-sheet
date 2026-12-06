@@ -30,8 +30,6 @@
   export let selectedApproach = 'Tenacidad';
   export let approachSelected = false;
   export let selectedTrait = '';
-  export let rollModifier: 'normal' | 'advantage' | 'disadvantage' = 'normal';
-  export let onSelectRollModifier: (modifier: 'advantage' | 'disadvantage') => void = () => {};
   export let dicePool = 0;
   export let forcedLowRoll = false;
   export let effortDiceBonus = 0;
@@ -168,10 +166,6 @@
             {/each}
           </div>
         {:else}<p class="empty-copy">No hay Rasgos registrados.</p>{/if}
-        <div class="roll-modifier-controls" aria-label="Modificar reserva de dados">
-          <button type="button" class="advantage-button" class:active={rollModifier === 'advantage'} aria-pressed={rollModifier === 'advantage'} on:click={() => onSelectRollModifier('advantage')}>Ventaja <small>+1d6</small></button>
-          <button type="button" class="disadvantage-button" class:active={rollModifier === 'disadvantage'} aria-pressed={rollModifier === 'disadvantage'} on:click={() => onSelectRollModifier('disadvantage')}>Desventaja <small>−1d6</small></button>
-        </div>
       </section>
 
       <div class="resource-pair">
@@ -470,11 +464,6 @@
   button.trait { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
   button.trait:not(.muted-trait) { opacity:1; filter:none; border-color:#806638; background:#303236; box-shadow:inset 0 0 0 1px rgba(213,166,75,.12); }
   .trait-die { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.72rem; }
-  .roll-modifier-controls { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:.8rem; }
-  .roll-modifier-controls button { flex:1 1 8rem; display:flex; align-items:center; justify-content:center; gap:.45rem; min-height:2.6rem; padding:.55rem .7rem; border:1px solid var(--sheet-line); border-radius:8px; background:var(--sheet-panel-inner); color:var(--sheet-text); font:inherit; font-size:.82rem; font-weight:750; cursor:pointer; }
-  .roll-modifier-controls button small { color:var(--sheet-muted); font-size:.72rem; }
-  .roll-modifier-controls .advantage-button.active { border-color:#6cbb7b; background:#202b23; color:#d8f0dc; box-shadow:inset 0 0 0 1px #6cbb7b66; }
-  .roll-modifier-controls .disadvantage-button.active { border-color:#d64b55; background:#302124; color:#ffdede; box-shadow:inset 0 0 0 1px #d64b5566; }
   .roll-modifier-controls button:focus-visible { outline:2px solid var(--sheet-gold); outline-offset:2px; }
   .roll-panel { display:grid; gap:.85rem; }
   .roll-selection-summary { display:flex; flex-wrap:wrap; gap:.6rem; }
