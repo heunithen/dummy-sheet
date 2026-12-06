@@ -1,4 +1,5 @@
 <script lang="ts">
+  // Las capacidades especiales se muestran en creación y hoja de personaje.
   import { onMount } from 'svelte';
   import OBR from '@owlbear-rodeo/sdk';
   import { PartyStore, currentPlayerId, isGM } from '../services/OBRHelper';
