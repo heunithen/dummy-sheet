@@ -2754,9 +2754,9 @@
       <section class="section" id="empezar"><div class="kicker">02 · Primeros pasos</div><h2>Creación de personajes</h2>
       <p>Para jugar necesitas personajes, una persona que actúe como Narrador y dados de seis caras (d6). Cada personaje se construye a partir de un Arquetipo, un Concepto, sus Enfoques, sus Rasgos, su equipo y su Voluntad.</p>
       <ol class="steps">
-      <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 2 puntos de Enfoque, uno en cada uno de dos Enfoques, y 2 Rasgos fijos.</div></li>
+      <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 1 punto en su Enfoque más característico y 2 Rasgos fijos.</div></li>
       <li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos su identidad y determinan cuándo puede gastar monedas de esfuerzo.</div></li>
-      <li><div><b>Completa tus Enfoques.</b><br>Distribuye los 2 puntos restantes libremente entre los cuatro Enfoques. Puedes asignarlos ambos a un mismo Enfoque o repartirlos. Ningún Enfoque puede superar 2 y comienzas con 4 puntos en total.</div></li>
+      <li><div><b>Completa tus Enfoques.</b><br>Distribuye 1 punto adicional libremente entre los cuatro Enfoques. Puedes colocarlo en el Enfoque característico del Arquetipo o en otro. Ningún Enfoque puede superar 2 y comienzas con 2 puntos en total.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige otros 2 de la lista disponible. «Iniciado en lo arcano» es una opción adicional, no un Rasgo fijo de ningún Arquetipo.</div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus cuatro Rasgos elegidos.</div></li>
       <li><div><b>Anota tus recursos.</b><br>Comienzas con 6 puntos de Voluntad y recibes 6 monedas de esfuerzo al inicio de cada sesión.</div></li>
@@ -2766,11 +2766,11 @@
       <section class="section" id="personaje"><div class="kicker">03 · Tu protagonista</div><h2>Arquetipos</h2>
       <p>El Arquetipo describe el tipo general de protagonista que quieres interpretar. No es una profesión ni limita la historia del personaje. Junto con el Concepto, ayuda a definir su identidad y permite determinar si una acción está suficientemente relacionada con él como para gastar monedas de esfuerzo. La relación debe tener sentido en la ficción y se acuerda con el Narrador.</p>
       <div class="grid2">
-      <article class="card"><h3>Valiente</h3><p>Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.</p><p><b>Enfoques:</b> Tenacidad 1, Instinto 1.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p></article>
-      <article class="card"><h3>Místico</h3><p>Se interesa por lo oculto, lo inexplicable y las fuerzas que escapan a la comprensión cotidiana. Observa señales, busca significados y conoce prácticas, tradiciones o saberes poco comunes.</p><p><b>Enfoques:</b> Disciplina 1, Instinto 1.</p><p><b>Rasgos fijos:</b> Observador, Conocedor de…</p></article>
-      <article class="card"><h3>Investigador</h3><p>Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.</p><p><b>Enfoques:</b> Disciplina 1, Ingenio 1.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p></article>
-      <article class="card"><h3>Atlético</h3><p>Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.</p><p><b>Enfoques:</b> Tenacidad 1, Instinto 1.</p><p><b>Rasgos fijos:</b> Atlético, Superviviente.</p></article>
-      <article class="card"><h3>Sociable</h3><p>Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.</p><p><b>Enfoques:</b> Disciplina 1, Ingenio 1.</p><p><b>Rasgos fijos:</b> Persuasivo, Liderazgo.</p></article>
+      <article class="card"><h3>Valiente</h3><p>Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.</p><p><b>Enfoque característico:</b> Tenacidad 1.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p></article>
+      <article class="card"><h3>Místico</h3><p>Se interesa por lo oculto, lo inexplicable y las fuerzas que escapan a la comprensión cotidiana. Observa señales, busca significados y conoce prácticas, tradiciones o saberes poco comunes.</p><p><b>Enfoque característico:</b> Disciplina 1.</p><p><b>Rasgos fijos:</b> Observador, Conocedor de…</p></article>
+      <article class="card"><h3>Investigador</h3><p>Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.</p><p><b>Enfoque característico:</b> Ingenio 1.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p></article>
+      <article class="card"><h3>Atlético</h3><p>Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.</p><p><b>Enfoque característico:</b> Instinto 1.</p><p><b>Rasgos fijos:</b> Atlético, Superviviente.</p></article>
+      <article class="card"><h3>Sociable</h3><p>Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.</p><p><b>Enfoque característico:</b> Ingenio 1.</p><p><b>Rasgos fijos:</b> Persuasivo, Liderazgo.</p></article>
       </div></section>
       
       <section class="section" id="enfoques"><div class="kicker">04 · Cómo afrontas los desafíos</div><h2>Enfoques</h2>
@@ -2875,7 +2875,7 @@
       <p>El Narrador puede asignar un Estado cuando un personaje fracasa en una tirada o cuando obtiene un éxito con consecuencia, tanto dentro como fuera de un Conflicto. Su asignación no es automática y debe estar justificada por lo que ocurre en la ficción.</p>
       <p>Un Estado desaparece cuando se atiende su causa, al descansar o al superar el peligro que lo originó. Abrumado no forma parte de esta lista: es una condición automática que aparece cuando la Voluntad llega a 0 y desaparece al recuperar al menos 1 punto.</p></section>
       
-      <section class="section" id="magia"><div class="kicker">14 · Magia</div><h2>Utilizar magia</h2>
+      <section class="section" id="magia"><div class="kicker">13 · Magia</div><h2>Utilizar magia</h2>
       <p>La magia es una posibilidad que depende de la ambientación de cada partida. Si el grupo acuerda que existe magia en el mundo, queda habilitada la posibilidad de adquirir el Rasgo <b>Iniciado en lo arcano</b> durante la creación del personaje. Si la partida no incluye magia, este Rasgo y los conjuros no están disponibles.</p>
       <p>Para adquirir y lanzar conjuros es obligatorio tener el Rasgo Iniciado en lo arcano. El jugador elige un conjuro disponible en su ficha y describe cómo pretende utilizarlo. Cada conjuro indica sus efectos, alcance y límites, que deben respetarse durante la partida.</p>
       <h3>Magnitud y Riesgo</h3>
