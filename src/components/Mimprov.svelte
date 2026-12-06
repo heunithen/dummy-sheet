@@ -645,7 +645,7 @@
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
-  $: gmSheetCharacter = selectedPlayer ? { ...getPlayerCharacter(selectedPlayer), will: Number(gmTracker.players?.[selectedPlayerId]?.will ?? getPlayerCharacter(selectedPlayer)?.will ?? 0) } : undefined;
+  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 6, will: current >= oldMax ? 6 : current }; })() : undefined;
   $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
   $: gmSheetEffortCoins = Math.max(0, Math.min(6, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 6)));
   $: gmSheetSpells = selectedPlayer?.metadata?.[PLAYER_MAGIC_KEY]?.spells || [];
@@ -804,7 +804,7 @@
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
       const saved = JSON.parse(raw);
-      return { ...blankCharacter(), ...saved, maxWill: 6, will: Math.min(6, Number(saved.will ?? 6)), approaches: normalizeApproaches(saved.approaches) };
+      const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.approaches) };
     } catch { return blankCharacter(); }
   }
   function saveLocalCharacter() {
@@ -834,7 +834,7 @@
   async function useSavedCharacter(saved: SavedCharacter) {
     if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
     activeSavedCharacterId = saved.id;
-    character = { ...blankCharacter(), ...clone(saved.character), maxWill: 6, will: Math.min(6, Number(saved.character.will ?? 6)), approaches: normalizeApproaches(saved.character.approaches) };
+    const oldMax = Number(saved.character.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.character.will ?? oldMax))); character = { ...blankCharacter(), ...clone(saved.character), maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.character.approaches) };
     playerMagicRecord = { spells: clone(saved.spells || []) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
@@ -1330,7 +1330,7 @@
             }
             if (metadata[DATA_KEY]) {
               const incoming = metadata[DATA_KEY] as Character;
-              character = { ...blankCharacter(), ...incoming, maxWill: 6, will: Math.min(6, Number(incoming.will ?? 6)), approaches: normalizeApproaches(incoming.approaches) };
+              const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(incoming.approaches) };
               saveLocalCharacter();
             } else if (character.created) {
               await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
@@ -1543,8 +1543,15 @@
         }
       });
     } else {
+      const resourceMigrationKey = `mimprov-resource-rules-v2-${roomId}-${playerId}`;
       const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
-      visibleEffortCoins = savedEffortCoins === null ? 6 : Math.max(0, Math.min(6, Number(savedEffortCoins) || 0));
+      if (!localStorage.getItem(resourceMigrationKey)) {
+        visibleEffortCoins = 6;
+        localStorage.setItem(effortCoinsStorageKey, '6');
+        localStorage.setItem(resourceMigrationKey, '1');
+      } else {
+        visibleEffortCoins = savedEffortCoins === null ? 6 : Math.max(0, Math.min(6, Number(savedEffortCoins) || 0));
+      }
       loaded = true;
     }
     if (OBR.isAvailable) {
@@ -1761,6 +1768,14 @@
       gmTracker = raw ? JSON.parse(raw) : { players: {}, conflict: { danger: 'Bajo' } };
       if (!gmTracker || typeof gmTracker !== 'object') gmTracker = { players: {}, conflict: { danger: 'Bajo', resistance: null } };
       if (!gmTracker.players || typeof gmTracker.players !== 'object') gmTracker.players = {};
+      const resourceMigrationKey = `mimprov-resource-rules-v2-gm-${room}`;
+      if (!localStorage.getItem(resourceMigrationKey)) {
+        Object.values(gmTracker.players || {}).forEach((tracker: any) => {
+          tracker.effortCoins = 6;
+          if (Number(tracker.will) >= 4) tracker.will = 6;
+        });
+        localStorage.setItem(resourceMigrationKey, '1');
+      }
       if (typeof gmTracker.magicEnabled !== 'boolean') gmTracker.magicEnabled = true;
       magicEnabled = gmTracker.magicEnabled;
       if (!gmTracker.conflict || typeof gmTracker.conflict !== 'object') gmTracker.conflict = { active: false, danger: 'Bajo' };
