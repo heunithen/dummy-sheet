@@ -334,7 +334,7 @@
   .map-pin span {
     max-width:calc(180px * var(--pin-scale, 1)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     padding:calc(3px * var(--pin-scale, 1)) calc(6px * var(--pin-scale, 1)); border:1px solid #76694f; border-radius:4px;
-    color:#30291f; background:#f0e5c9ed; font-size:calc(12px * var(--pin-scale, 1)); font-weight:700; line-height:1.2;
+    color:#30291f; background:#f0e5c9ed; font-size:calc(12px * var(--pin-scale, 1)); font-weight:400; line-height:1.2;
     box-shadow:0 1px 4px #0006;
   }
   .map-pin.selected span { border-color:#fff; box-shadow:0 0 0 2px #29231c,0 1px 5px #0008; }
