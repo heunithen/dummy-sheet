@@ -1,113 +1,56 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import cityMapSvg from '../assets/antigua.svg?raw';
+  import cityMapImage from '../../CIUDAD DE ANTIGUA.WEBP';
 
-  let mapHost: HTMLDivElement;
-  let svgElement: SVGSVGElement;
-  const initialView = { x: -6458.19, y: -6979.92, w: 13013.55, h: 13865.44 };
-  let view = { ...initialView };
-  const layers = [
-    { id: 'earth', label: 'Terreno' },
-    { id: 'water', label: 'Agua' },
-    { id: 'rivers', label: 'Ríos' },
-    { id: 'roads', label: 'Caminos' },
-    { id: 'walls', label: 'Murallas' },
-    { id: 'planks', label: 'Pasarelas' },
-    { id: 'buildings', label: 'Edificios' },
-    { id: 'prisms', label: 'Torres' },
-    { id: 'squares', label: 'Plazas' },
-    { id: 'greens', label: 'Zonas verdes' },
-    { id: 'fields', label: 'Campos' },
-    { id: 'trees', label: 'Árboles' },
-    { id: 'districts', label: 'Límites y nombres de distritos' }
-  ];
-  let visible: Record<string, boolean> = Object.fromEntries(layers.map(layer => [layer.id, true]));
+  let mapFrame: HTMLDivElement;
+  let zoomLevel = 1;
+  let offsetX = 0;
+  let offsetY = 0;
   let dragging = false;
   let lastPointer = { x: 0, y: 0 };
 
-  function applyView() {
-    if (svgElement) svgElement.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
-  }
+  $: imageTransform = `translate(${offsetX}px, ${offsetY}px) scale(${zoomLevel})`;
 
-  function setLayer(id: string, enabled: boolean) {
-    visible[id] = enabled;
-    if (!svgElement) return;
-    const group = svgElement.querySelector(`#layer-${id}`);
-    if (group) (group as SVGGElement).style.display = enabled ? '' : 'none';
-    if (id === 'districts') {
-      const labels = svgElement.querySelector('#layer-district-labels');
-      if (labels) (labels as SVGGElement).style.display = enabled ? '' : 'none';
+  function zoom(factor: number) {
+    zoomLevel = Math.min(5, Math.max(0.5, zoomLevel * factor));
+    if (zoomLevel === 1) {
+      offsetX = 0;
+      offsetY = 0;
     }
-    visible = { ...visible };
-  }
-
-  function zoom(factor: number, clientX?: number, clientY?: number) {
-    if (!svgElement) return;
-    const rect = svgElement.getBoundingClientRect();
-    const px = clientX === undefined ? 0.5 : (clientX - rect.left) / rect.width;
-    const py = clientY === undefined ? 0.5 : (clientY - rect.top) / rect.height;
-    const nextW = Math.min(initialView.w * 5, Math.max(initialView.w * 0.018, view.w * factor));
-    const nextH = nextW * (initialView.h / initialView.w);
-    view = {
-      x: view.x + (view.w - nextW) * px,
-      y: view.y + (view.h - nextH) * py,
-      w: nextW,
-      h: nextH
-    };
-    applyView();
   }
 
   function resetView() {
-    view = { ...initialView };
-    applyView();
+    zoomLevel = 1;
+    offsetX = 0;
+    offsetY = 0;
   }
 
   function handleWheel(event: WheelEvent) {
     event.preventDefault();
-    zoom(event.deltaY < 0 ? 0.84 : 1.19, event.clientX, event.clientY);
+    zoom(event.deltaY < 0 ? 1.12 : 0.89);
   }
 
   function pointerDown(event: PointerEvent) {
     if (event.button !== 0) return;
     dragging = true;
     lastPointer = { x: event.clientX, y: event.clientY };
-    svgElement.setPointerCapture(event.pointerId);
+    mapFrame.setPointerCapture(event.pointerId);
   }
 
   function pointerMove(event: PointerEvent) {
     if (!dragging) return;
-    const rect = svgElement.getBoundingClientRect();
-    const dx = (event.clientX - lastPointer.x) / rect.width * view.w;
-    const dy = (event.clientY - lastPointer.y) / rect.height * view.h;
+    offsetX += event.clientX - lastPointer.x;
+    offsetY += event.clientY - lastPointer.y;
     lastPointer = { x: event.clientX, y: event.clientY };
-    view = { ...view, x: view.x - dx, y: view.y - dy };
-    applyView();
   }
 
-  function pointerUp() { dragging = false; }
+  function pointerUp() {
+    dragging = false;
+  }
 
   onMount(() => {
-    svgElement = mapHost.querySelector('svg') as SVGSVGElement;
-    if (!svgElement) return;
-    svgElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    svgElement.style.width = '100%';
-    svgElement.style.height = '100%';
-    svgElement.style.display = 'block';
-    svgElement.style.touchAction = 'none';
-    svgElement.style.cursor = 'grab';
-    svgElement.addEventListener('wheel', handleWheel, { passive: false });
-    svgElement.addEventListener('pointerdown', pointerDown);
-    svgElement.addEventListener('pointermove', pointerMove);
-    svgElement.addEventListener('pointerup', pointerUp);
-    svgElement.addEventListener('pointercancel', pointerUp);
-    applyView();
-    return () => {
-      svgElement?.removeEventListener('wheel', handleWheel);
-      svgElement?.removeEventListener('pointerdown', pointerDown);
-      svgElement?.removeEventListener('pointermove', pointerMove);
-      svgElement?.removeEventListener('pointerup', pointerUp);
-      svgElement?.removeEventListener('pointercancel', pointerUp);
-    };
+    mapFrame.addEventListener('wheel', handleWheel, { passive: false });
+    return () => mapFrame?.removeEventListener('wheel', handleWheel);
   });
 </script>
 
@@ -116,31 +59,34 @@
     <div>
       <div class="eyebrow">CARTOGRAFÍA DE LA CIUDAD</div>
       <h1>Ciudad de Antigua</h1>
-      <p>Plano general de la ciudad y sus catorce distritos.</p>
+      <p>Mapa general de la ciudad.</p>
     </div>
     <div class="map-actions">
-      <button type="button" class="secondary" on:click={() => zoom(0.78)}>＋</button>
-      <button type="button" class="secondary" on:click={() => zoom(1.28)}>−</button>
+      <button type="button" class="secondary" aria-label="Acercar mapa" on:click={() => zoom(1.25)}>＋</button>
+      <button type="button" class="secondary" aria-label="Alejar mapa" on:click={() => zoom(0.8)}>−</button>
       <button type="button" class="secondary" on:click={resetView}>Vista completa</button>
     </div>
   </header>
 
-  <div class="city-map-layout">
-    <aside class="city-map-layers">
-      <h2>Capas del mapa</h2>
-      {#each layers as layer (layer.id)}
-        <label>
-          <input type="checkbox" checked={visible[layer.id]} on:change={(event) => setLayer(layer.id, event.currentTarget.checked)} />
-          <span>{layer.label}</span>
-        </label>
-      {/each}
-      <div class="map-help">Arrastra el mapa para desplazarte. Usa la rueda del ratón o los botones para acercar y alejar.</div>
-    </aside>
-    <div class="city-map-frame" bind:this={mapHost}>
-      {@html cityMapSvg}
-      <div class="map-compass" aria-hidden="true">N<span>▲</span></div>
-      <div class="map-scale">CIUDAD DE ANTIGUA · CARTOGRAFÍA</div>
-    </div>
+  <div
+    class:dragging
+    class="city-map-frame"
+    bind:this={mapFrame}
+    on:pointerdown={pointerDown}
+    on:pointermove={pointerMove}
+    on:pointerup={pointerUp}
+    on:pointercancel={pointerUp}
+    on:lostpointercapture={pointerUp}
+  >
+    <img
+      class="city-map-image"
+      src={cityMapImage}
+      alt="Mapa ilustrado de la Ciudad de Antigua"
+      draggable="false"
+      style:transform={imageTransform}
+    />
+    <div class="map-compass" aria-hidden="true">N<span>▲</span></div>
+    <div class="map-scale">CIUDAD DE ANTIGUA · CARTOGRAFÍA</div>
   </div>
 </section>
 
@@ -151,22 +97,63 @@
   .city-map-heading p { margin:.25rem 0; color:#aaa; }
   .map-actions { display:flex; gap:.45rem; flex-wrap:wrap; }
   .map-actions button { min-width:42px; }
-  .city-map-layout { display:grid; grid-template-columns:220px minmax(0,1fr); gap:1rem; min-height:68vh; }
-  .city-map-layers { align-self:start; padding:1rem; border:1px solid #49443a; border-radius:9px; background:#202226; }
-  .city-map-layers h2 { margin:0 0 .9rem; color:#e5d7b6; font-family:Georgia,serif; font-size:1.08rem; }
-  .city-map-layers label { display:flex; align-items:flex-start; gap:.55rem; margin:.68rem 0; color:#ddd4c1; font-size:.88rem; line-height:1.3; cursor:pointer; }
-  .city-map-layers input { width:auto; margin-top:.12rem; accent-color:#b89a62; }
-  .map-help { border-top:1px solid #49443a; margin-top:1rem; padding-top:.8rem; color:#aaa18f; font-size:.78rem; line-height:1.45; }
-  .city-map-frame { position:relative; min-width:0; height:70vh; min-height:540px; overflow:hidden; border:1px solid #75674e; border-radius:8px; background:#d9cba7; box-shadow:0 8px 28px #0005; }
-  .city-map-frame :global(svg) { width:100%; height:100%; }
-  .map-compass { position:absolute; top:16px; right:18px; display:grid; justify-items:center; gap:0; width:34px; padding:5px 0; color:#423827; border:1px solid #77684d; border-radius:3px; background:#e5d8b9d9; font:700 .72rem Georgia,serif; pointer-events:none; }
+  .city-map-frame {
+    position:relative;
+    width:100%;
+    height:calc(100vh - 190px);
+    min-height:540px;
+    overflow:hidden;
+    border:1px solid #75674e;
+    border-radius:8px;
+    background:#d9cba7;
+    box-shadow:0 8px 28px #0005;
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+  }
+  .city-map-frame.dragging { cursor:grabbing; }
+  .city-map-image {
+    position:absolute;
+    inset:0;
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    transform-origin:center center;
+    pointer-events:none;
+    will-change:transform;
+  }
+  .map-compass {
+    position:absolute;
+    top:16px;
+    right:18px;
+    display:grid;
+    justify-items:center;
+    gap:0;
+    width:34px;
+    padding:5px 0;
+    color:#423827;
+    border:1px solid #77684d;
+    border-radius:3px;
+    background:#e5d8b9d9;
+    font:700 .72rem Georgia,serif;
+    pointer-events:none;
+  }
   .map-compass span { font-size:1rem; line-height:1; }
-  .map-scale { position:absolute; right:12px; bottom:10px; padding:4px 7px; color:#514633; border:1px solid #887957; background:#e4d7b8d9; font:700 .62rem Georgia,serif; letter-spacing:.12em; pointer-events:none; }
+  .map-scale {
+    position:absolute;
+    right:12px;
+    bottom:10px;
+    padding:4px 7px;
+    color:#514633;
+    border:1px solid #887957;
+    background:#e4d7b8d9;
+    font:700 .62rem Georgia,serif;
+    letter-spacing:.12em;
+    pointer-events:none;
+  }
   @media(max-width:760px) {
-    .city-map-layout { grid-template-columns:1fr; }
-    .city-map-layers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.2rem .7rem; }
-    .city-map-layers h2,.map-help { grid-column:1/-1; }
     .city-map-heading { flex-wrap:wrap; }
-    .city-map-frame { height:60vh; min-height:420px; }
+    .city-map-frame { height:calc(100vh - 220px); min-height:420px; }
   }
 </style>
