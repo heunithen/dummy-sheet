@@ -321,7 +321,7 @@
   .map-instruction { margin:0; padding:.65rem .85rem; border:1px solid #8c7448; border-radius:6px; color:#f1d99f; background:#342c20; }
   .city-map-frame {
     position:relative; width:100%; height:calc(100vh - 230px); min-height:540px;
-    overflow:hidden; border:1px solid #75674e; border-radius:8px; background:#d9cba7;
+    overflow:hidden; border:1px solid #75674e; border-radius:8px; background:#000;
     box-shadow:0 8px 28px #0005; cursor:grab; touch-action:none; user-select:none;
   }
   .city-map-frame.dragging { cursor:grabbing; }
