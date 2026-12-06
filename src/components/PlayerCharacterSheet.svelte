@@ -250,7 +250,7 @@
         {:else}<p class="empty-copy">No has añadido conjuros.</p>{/if}
         {#if selectedSpellId && characterSpells.find((spell) => spell.id === selectedSpellId)}
           {@const activeSpell = characterSpells.find((spell) => spell.id === selectedSpellId)}
-          <p class="spell-cost-note">La magia siempre implica riesgo. Se aplica el mayor entre el riesgo del conjuro y el de la situación.</p>
+          <p class="spell-cost-note">El Riesgo propio del conjuro se suma al Riesgo de la situación.</p>
         {/if}
       </section>
       {/if}
