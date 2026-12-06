@@ -21,8 +21,6 @@
   const RESOURCE_UPDATE_CHANNEL = 'com.heunithen.dummysheet-mimprov/resource-update';
   const PLAYER_RESOURCE_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/player-resource-sync';
   const WILL_SYNC_KEY = 'com.heunithen.dummysheet-mimprov/will-sync';
-  const ROLL_MODIFIER_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/roll-modifier-sync';
-  const ROLL_MODIFIER_KEY = 'com.heunithen.dummysheet-mimprov/roll-modifiers';
   const SESSION_RESET_CHANNEL = 'com.heunithen.dummysheet-mimprov/session-reset';
   const DICE_PLUS_SOURCE = 'com.heunithen.dummysheet-mimprov';
   const ROLL_NOTICE_CHANNEL = 'com.heunithen.dummysheet-mimprov/roll-notification';
@@ -342,11 +340,11 @@
   }
 ] as const;
   const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[] }> = {
-    'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 1, Disciplina: 0, Instinto: 1, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'] },
-    'Místico': { description: 'Se interesa por lo oculto, lo inexplicable y las fuerzas que escapan a la comprensión cotidiana. Observa señales, busca significados y conoce prácticas, tradiciones o saberes poco comunes.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 1, Ingenio: 0 }, traits: ['Observador', 'Conocedor de...'] },
-    'Investigador': { description: 'Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 1 }, traits: ['Investigador', 'Conocedor de...'] },
-    'Atlético': { description: 'Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.', approaches: { Tenacidad: 1, Disciplina: 0, Instinto: 1, Ingenio: 0 }, traits: ['Atlético', 'Superviviente'] },
-    'Sociable': { description: 'Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 1 }, traits: ['Persuasivo', 'Liderazgo'] }
+    'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 1, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'] },
+    'Místico': { description: 'Se interesa por lo oculto, lo inexplicable y las fuerzas que escapan a la comprensión cotidiana. Observa señales, busca significados y conoce prácticas, tradiciones o saberes poco comunes.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 0 }, traits: ['Observador', 'Conocedor de...'] },
+    'Investigador': { description: 'Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 1 }, traits: ['Investigador', 'Conocedor de...'] },
+    'Atlético': { description: 'Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 1, Ingenio: 0 }, traits: ['Atlético', 'Superviviente'] },
+    'Sociable': { description: 'Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 1 }, traits: ['Persuasivo', 'Liderazgo'] }
   };
   const TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
@@ -488,14 +486,26 @@
     traits: [], inventory: [], customTraits: {}, will: 6, maxWill: 6, created: false
   });
 
-  function normalizeApproaches(value: any): Record<string, number> {
+  function normalizeApproaches(value: any, archetypeName = ''): Record<string, number> {
     const source = value && typeof value === 'object' ? value : {};
-    return {
-      Tenacidad: Number(source.Tenacidad) || 0,
-      Disciplina: Number(source.Disciplina ?? source.Control) || 0,
-      Instinto: Number(source.Instinto ?? source.Rapidez) || 0,
-      Ingenio: Number(source.Ingenio ?? source.Astucia) || 0
+    const normalized: Record<string, number> = {
+      Tenacidad: Math.max(0, Math.min(2, Number(source.Tenacidad) || 0)),
+      Disciplina: Math.max(0, Math.min(2, Number(source.Disciplina ?? source.Control) || 0)),
+      Instinto: Math.max(0, Math.min(2, Number(source.Instinto ?? source.Rapidez) || 0)),
+      Ingenio: Math.max(0, Math.min(2, Number(source.Ingenio ?? source.Astucia) || 0))
     };
+    const base = ARCHETYPES[archetypeName]?.approaches || {};
+    APPROACHES.forEach((name) => { normalized[name] = Math.max(normalized[name] || 0, base[name] || 0); });
+    const total = APPROACHES.reduce((sum, name) => sum + normalized[name], 0);
+    if (total > 2) {
+      const extra = APPROACHES.map((name, index) => ({ name, index, points: normalized[name] - (base[name] || 0) }))
+        .filter((item) => item.points > 0)
+        .sort((a, b) => b.points - a.points || a.index - b.index)[0];
+      const migrated = { Tenacidad: base.Tenacidad || 0, Disciplina: base.Disciplina || 0, Instinto: base.Instinto || 0, Ingenio: base.Ingenio || 0 };
+      if (extra) migrated[extra.name] = (migrated[extra.name] || 0) + 1;
+      return migrated;
+    }
+    return normalized;
   }
 
   let character: Character = blankCharacter();
@@ -572,7 +582,6 @@
   let selectedPlayerId = '';
   let gmSheetApproach = '';
   let gmSheetTrait = '';
-  let gmSheetModifier: 'normal' | 'advantage' | 'disadvantage' = 'normal';
   let gmSheetEquipmentIds: number[] = [];
   let gmSheetEffortBonus = 0;
   let gmSheetRiskLossAvailable = 0;
@@ -583,7 +592,6 @@
   let sheetApproachSelected = false;
   let selectedTrait = '';
   let selectedState = '';
-  let rollModifier = 'normal';
   let lastWillSyncRequestId = '';
   let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number } | null = null;
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
@@ -616,7 +624,6 @@
     sheetApproachSelected = false;
     selectedTrait = '';
     rollHelp = false;
-    rollModifier = 'normal';
     // El objeto se consume como selección de esta tirada y debe elegirse de nuevo.
     selectedEquipmentIds = [];
     localStorage.setItem(`${SELECTED_EQUIPMENT_KEY}-${$currentPlayerId}`, '[]');
@@ -626,7 +633,7 @@
   }
 
   $: approachTotal = APPROACHES.reduce((sum, name) => sum + (Number(approachDraft[name]) || 0), 0);
-  $: approachValid = approachTotal === 4 && APPROACHES.every(name => {
+  $: approachValid = approachTotal === 2 && APPROACHES.every(name => {
     const value = Number(approachDraft[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
     return value >= fixed && value <= 2;
@@ -659,7 +666,7 @@
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
   $: gmSheetStatePenalty = gmSheetStates.some((stateName) => { const state = STATES.find((item) => item.name === stateName); return stateName !== 'Abrumado' && !!state && (state.enfoque === gmSheetApproach || state.enfoque === 'Todos'); }) ? 1 : 0;
   $: gmSheetForcedLow = gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0;
-  $: gmSheetDicePool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length + (gmSheetModifier === 'advantage' ? 1 : gmSheetModifier === 'disadvantage' ? -1 : 0) - gmSheetStatePenalty + gmSheetEffortBonus);
+  $: gmSheetDicePool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
   $: gmSheetNotation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? '1d6' : '2d6kl1') : gmSheetDicePool <= 0 ? '2d6kl1' : `${gmSheetDicePool}d6kh1`;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
@@ -810,7 +817,7 @@
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
       const saved = JSON.parse(raw);
-      const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.approaches) };
+      const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.approaches, saved.archetype) };
     } catch { return blankCharacter(); }
   }
   function saveLocalCharacter() {
@@ -840,7 +847,7 @@
   async function useSavedCharacter(saved: SavedCharacter) {
     if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
     activeSavedCharacterId = saved.id;
-    const oldMax = Number(saved.character.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.character.will ?? oldMax))); character = { ...blankCharacter(), ...clone(saved.character), maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.character.approaches) };
+    const oldMax = Number(saved.character.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.character.will ?? oldMax))); character = { ...blankCharacter(), ...clone(saved.character), maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.character.approaches, saved.character.archetype) };
     playerMagicRecord = { spells: clone(saved.spells || []) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
@@ -961,7 +968,7 @@
       character = {
         ...blankCharacter(),
         ...incoming,
-        approaches: normalizeApproaches(incoming.approaches),
+        approaches: normalizeApproaches(incoming.approaches, incoming.archetype),
         traits: incoming.traits.map((trait: any) => String(trait)),
         inventory: normalizedInventory,
         will: Math.max(0, Math.min(6, Number(incoming.will ?? 6))),
@@ -1000,7 +1007,7 @@
   $: selectedStatePenalty = selectedState ? 1 : 0;
   $: displayedStates = [...visibleStates.filter((stateName) => stateName !== 'Incapacitado' && stateName !== 'Abrumado'), ...(activeStates.includes('Abrumado') || Number(character.will) <= 0 ? ['Abrumado'] : [])];
   $: characterApproachTotal = APPROACHES.reduce((sum, name) => sum + (Number(character.approaches?.[name]) || 0), 0);
-  $: characterApproachesValid = characterApproachTotal === 4 && APPROACHES.every(name => {
+  $: characterApproachesValid = characterApproachTotal === 2 && APPROACHES.every(name => {
     const value = Number(character.approaches?.[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
     return value >= fixed && value <= 2;
@@ -1012,7 +1019,7 @@
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: forcedLowRoll = activeStates.includes('Abrumado') || Number(character.will) <= 0;
-  $: dicePool = forcedLowRoll ? (effortDiceBonus > 0 ? 1 : 2) : baseDicePool + effortDiceBonus + (rollModifier === 'advantage' ? 1 : rollModifier === 'disadvantage' ? -1 : 0);
+  $: dicePool = forcedLowRoll ? (effortDiceBonus > 0 ? 1 : 2) : baseDicePool + effortDiceBonus;
   $: diceNotation = forcedLowRoll ? (effortDiceBonus > 0 ? '1d6' : '2d6kl1') : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
 
   async function checkDicePlusReady(): Promise<boolean> {
@@ -1098,9 +1105,9 @@
     if (gmSheetSelectedSpell && !gmSheetTrait) { gmSheetError = 'Selecciona un Rasgo para lanzar este conjuro.'; return; }
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
-    const pool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length + (gmSheetModifier === 'advantage' ? 1 : gmSheetModifier === 'disadvantage' ? -1 : 0) - gmSheetStatePenalty + gmSheetEffortBonus);
+    const pool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
     const notation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? '1d6' : '2d6kl1') : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
-    const retryPool = approachScore + traitBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus + (gmSheetModifier === 'advantage' ? 1 : 0);
+    const retryPool = approachScore + traitBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus;
     const retryNotation = gmSheetForcedLow ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     gmSheetError = '';
     await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, gmSheetSelectedSpell?.name || '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name, gmSheetSelectedSpell ? spellRiskLevel(gmSheetSelectedSpell) : 'Ninguno');
@@ -1139,8 +1146,8 @@
       return;
     }
     if (pendingDiceRoll) return;
-    // La moneda de esfuerzo repite ignorando penalizaciones por Estados y Desventaja; conserva Ventaja si estaba activa.
-    const retryPool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus + effortDiceBonus + (rollModifier === 'advantage' ? 1 : 0);
+    // La reserva alternativa conserva los dados base y los recursos ya aplicados.
+    const retryPool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus + effortDiceBonus;
     const retryNotation = forcedLowRoll ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool, selectedMagicSpell?.name || '', '', '', selectedMagicSpell ? spellRiskLevel(selectedMagicSpell) : 'Ninguno');
     effortDiceBonus = 0;
@@ -1336,7 +1343,7 @@
             }
             if (metadata[DATA_KEY]) {
               const incoming = metadata[DATA_KEY] as Character;
-              const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(incoming.approaches) };
+              const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
               saveLocalCharacter();
             } else if (character.created) {
               await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
@@ -1378,8 +1385,6 @@
                 ? { id: conflict.singleRollRisk.id, danger: ['Bajo', 'Medio', 'Alto'].includes(conflict.singleRollRisk.danger) ? conflict.singleRollRisk.danger : conflictDanger }
                 : null;
               visibleConflictActive = conflictActive || singleRollRisk !== null;
-              const modifiers = metadata?.[ROLL_MODIFIER_KEY] || {};
-              rollModifier = ['advantage', 'disadvantage'].includes(modifiers[$currentPlayerId]) ? modifiers[$currentPlayerId] : 'normal';
               const willUpdates = metadata?.[WILL_SYNC_KEY] || {};
               const willUpdate = willUpdates[$currentPlayerId];
               if (willUpdate && Number.isFinite(Number(willUpdate.value)) && willUpdate.requestId !== lastWillSyncRequestId) {
@@ -1396,11 +1401,6 @@
                 const nextStates = update.states[$currentPlayerId];
                 visibleStates = Array.isArray(nextStates) ? nextStates.filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
               }
-              if (update?.rollModifiers && $currentPlayerId in update.rollModifiers) rollModifier = ['advantage', 'disadvantage'].includes(update.rollModifiers[$currentPlayerId]) ? update.rollModifiers[$currentPlayerId] : 'normal';
-            });
-            OBR.broadcast.onMessage(ROLL_MODIFIER_SYNC_CHANNEL, (event) => {
-              const update = event.data as any;
-              if (update?.playerId === $currentPlayerId && ['normal', 'advantage', 'disadvantage'].includes(update.modifier)) rollModifier = update.modifier;
             });
           }
 
@@ -1802,13 +1802,11 @@
     gmTracker = clone(gmTracker);
     if (OBR.isAvailable && $isGM) {
       const allStates: Record<string, string[]> = {};
-      const allRollModifiers: Record<string, string> = {};
       Object.entries(gmTracker.players || {}).forEach(([id, tracker]: [string, any]) => {
         allStates[id] = Array.isArray(tracker.states) ? [...tracker.states] : [];
-        allRollModifiers[id] = ['advantage', 'disadvantage'].includes(tracker.rollModifier) ? tracker.rollModifier : 'normal';
       });
-      return OBR.room.setMetadata({ [STATE_KEY]: allStates, [ROLL_MODIFIER_KEY]: allRollModifiers, [CONFLICT_KEY]: clone(gmTracker.conflict), [MAGIC_ENABLED_KEY]: gmTracker.magicEnabled !== false }).then(async () => {
-        await OBR.broadcast.sendMessage(STATE_SYNC_CHANNEL, { states: allStates, rollModifiers: allRollModifiers }, { destination: 'ALL' });
+      return OBR.room.setMetadata({ [STATE_KEY]: allStates, [CONFLICT_KEY]: clone(gmTracker.conflict), [MAGIC_ENABLED_KEY]: gmTracker.magicEnabled !== false }).then(async () => {
+        await OBR.broadcast.sendMessage(STATE_SYNC_CHANNEL, { states: allStates }, { destination: 'ALL' });
         await OBR.broadcast.sendMessage(CONFLICT_SYNC_CHANNEL, clone(gmTracker.conflict), { destination: 'ALL' });
       }).catch((error) => {
         console.error('No se pudieron publicar los datos de seguimiento de los personajes', error);
@@ -1834,7 +1832,7 @@
   }
   function getPlayerCharacter(player: any): Character | undefined {
     const stored = player?.metadata?.[DATA_KEY] as Character | undefined;
-    return stored ? { ...stored, approaches: normalizeApproaches(stored.approaches) } : undefined;
+    return stored ? { ...stored, approaches: normalizeApproaches(stored.approaches, stored.archetype) } : undefined;
   }
 
   function startCreation() {
@@ -1890,14 +1888,14 @@
     if (fixedValue > 0 && value < fixedValue) return;
     const nextValue = Math.max(fixedValue, Math.min(2, value));
     const currentValue = Number(approachDraft[name]) || 0;
-    if (approachTotal - currentValue + nextValue > 4) return;
+    if (approachTotal - currentValue + nextValue > 2) return;
     approachDraft = { ...approachDraft, [name]: nextValue };
   }
   function setCharacterApproach(name: string, value: number) {
     const fixedValue = ARCHETYPES[character.archetype]?.approaches[name] || 0;
     const nextValue = Math.max(fixedValue, Math.min(2, value));
     const currentValue = Number(character.approaches[name]) || 0;
-    if (characterApproachTotal - currentValue + nextValue > 4) return;
+    if (characterApproachTotal - currentValue + nextValue > 2) return;
     character.approaches = { ...character.approaches, [name]: nextValue };
     updateCharacter();
   }
@@ -2014,19 +2012,6 @@
     saveGmTracker();
   }
 
-  function setPlayerRollModifier(id: string, modifier: 'normal' | 'advantage' | 'disadvantage') {
-    const tracker = playerTracker(id);
-    const previous = tracker.rollModifier || 'normal';
-    tracker.rollModifier = modifier;
-    if (previous !== modifier) {
-      const player = partyMembers.find((member) => member.id === id);
-      const playerName = getPlayerCharacter(player)?.name || player?.name || 'Jugador';
-      const label = modifier === 'advantage' ? 'ventaja' : modifier === 'disadvantage' ? 'desventaja' : 'modificador retirado';
-      appendSessionLog({ playerId: id, playerName, type: 'gm-modifier', title: modifier === 'normal' ? 'Ventaja/desventaja retirada' : `Narrador impone ${label}`, detail: modifier === 'normal' ? 'El narrador retiró la ventaja o desventaja.' : `El narrador aplicó ${label} a las tiradas del personaje.` });
-    }
-    saveGmTracker();
-    OBR.broadcast.sendMessage(ROLL_MODIFIER_SYNC_CHANNEL, { playerId: id, modifier, updatedAt: Date.now() }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la ventaja o desventaja', error));
-  }
   function setSingleRollRisk(active: boolean) {
     if (!gmTracker.conflict) gmTracker.conflict = { active: false, danger: 'Bajo' };
     if (active) {
@@ -2127,9 +2112,9 @@
             </div>
           {:else if step === 1}
             <h1>¿Cuál es su arquetipo?</h1>
-            <p>El arquetipo aporta 2 puntos de Enfoque y 2 Rasgos fijos. Junto con el concepto, también define cuándo puedes gastar monedas de esfuerzo.</p>
+            <p>El Arquetipo aporta 1 punto en su Enfoque más característico y 2 Rasgos fijos. Junto con el concepto, también define cuándo puedes gastar monedas de esfuerzo.</p>
             <div class="trait-picker"><select value={character.archetype} on:change={(event) => selectArchetype(event.currentTarget.value)}><option value="">Seleccionar arquetipo...</option>{#each Object.keys(ARCHETYPES) as archetype}<option value={archetype}>{archetype}</option>{/each}</select></div>
-            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{ARCHETYPES[character.archetype].description}</p><p>Enfoques: {APPROACHES.filter(name => ARCHETYPES[character.archetype].approaches[name]).join(' 1 · ')} 1.</p><p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p></div>{/if}
+            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{ARCHETYPES[character.archetype].description}</p><p>Enfoque característico: {APPROACHES.find(name => ARCHETYPES[character.archetype].approaches[name])} 1.</p><p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p></div>{/if}
           {:else if step === 2}
             <h1>¿Cuál es su concepto?</h1>
             <p>Escribe una frase que describa quién es, qué lo caracteriza y qué guía sus acciones. El arquetipo y el concepto están unidos: la acción debe guardar relación con al menos uno de ellos para gastar una moneda de esfuerzo.</p>
@@ -2160,11 +2145,11 @@
             <small class="muted">Cada generación combina al azar rasgos independientes —piel, ojos, cabello, rostro y complexión— en una sola descripción. La selección de rasgos ocurre internamente.</small>
           {:else if step === 5}
             <h1>Distribuye sus Enfoques</h1>
-            <p>El arquetipo aporta 1 punto en cada uno de dos Enfoques. Distribuye los 2 puntos restantes libremente entre cualquiera de los cuatro; puedes aumentar cualquiera hasta 2 puntos. Los puntos iniciales del arquetipo se conservan.</p>
+            <p>El Arquetipo aporta 1 punto en su Enfoque más característico. Distribuye 1 punto adicional libremente entre cualquiera de los cuatro Enfoques, incluso en el mismo. Ningún Enfoque puede superar 2.</p>
             {#each APPROACHES as name}
-              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Punto asignado por el arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= 2 || approachTotal >= 4}>+</button></div></div>
+              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Punto asignado por el arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= 2 || approachTotal >= 2}>+</button></div></div>
             {/each}
-            <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 4</div>
+            <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 2</div>
           {:else if step === 6}
             <h1>Completa tus cuatro Rasgos</h1>
             <p>El arquetipo aporta dos Rasgos fijos. Escoge otros dos de la lista disponible. «Iniciado en lo arcano» es una opción adicional y opcional.</p>
@@ -2210,7 +2195,7 @@
               <label>Edad<input bind:value={character.age} on:input={updateCharacter}></label>
               <label>Apariencia<textarea bind:value={character.appearance} on:input={updateCharacter}></textarea></label>
               <label>Experiencia<input bind:value={character.experience} on:input={updateCharacter}></label>
-              <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 4. Puedes repartir los 2 puntos adicionales entre cualquiera de los cuatro Enfoques. El punto inicial del arquetipo se conserva y ningún Enfoque puede superar 2.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= 2 || characterApproachTotal >= 4}>+</button></div></div>{/each}
+              <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 2. El Arquetipo aporta 1 punto en su Enfoque característico y el otro punto se distribuye libremente. Ningún Enfoque puede superar 2.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= 2 || characterApproachTotal >= 2}>+</button></div></div>{/each}
               <h3>Rasgos</h3>{#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<input list="mimprov-knowledge-options" value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:input={(event) => updateArchetypeKnowledge(event.currentTarget.value)} placeholder="Elige o escribe un conocimiento"></label><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}{#each character.traits as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}<div class="trait-picker"><select bind:value={traitDraft}><option value="">Añadir Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>{#if traitDraft === 'Conocedor de...'}<input bind:value={customTraitField} list="mimprov-knowledge-options" placeholder="Elige o escribe un conocimiento"><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}<button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim())}>Añadir</button></div>
               <button on:click={finishEdit}>Guardar cambios</button>
             </div>
@@ -2307,8 +2292,6 @@
         {selectedApproach}
         approachSelected={sheetApproachSelected}
         {selectedTrait}
-        {rollModifier}
-        onSelectRollModifier={(modifier) => { rollModifier = rollModifier === modifier ? 'normal' : modifier; }}
         {dicePool}
         {forcedLowRoll}
         {effortDiceBonus}
@@ -2365,20 +2348,12 @@
               {/each}
             </select>
           </label>
-          <div class="modifier-picker">
-            <span>Modificador</span>
-            <div class="modifier-options">
-              <button class:active={rollModifier === 'normal'} class="secondary" on:click={() => rollModifier = 'normal'}>Normal</button>
-              <button class:active={rollModifier === 'advantage'} class="secondary" on:click={() => rollModifier = 'advantage'}>Ventaja (+1d6)</button>
-              <button class:active={rollModifier === 'disadvantage'} class="secondary" on:click={() => rollModifier = 'disadvantage'}>Desventaja (−1d6)</button>
-            </div>
-          </div>
           <div class="pool-summary">
             <div><small>Notación enviada a Dice+</small><strong>{diceNotation}</strong></div>
             <ul>
               <li>{selectedApproach}: +{selectedApproachScore}d6</li>
               <li>{selectedTrait ? selectedTrait + ': +1d6' : 'Sin Rasgo: +0d6'}</li>
-              <li>{forcedLowRoll ? (effortDiceBonus > 0 ? 'Abrumado + moneda: tira 1d6; se ignoran los demás modificadores' : 'Abrumado: tira 2d6 y conserva el menor; se ignoran los demás modificadores') : rollModifier === 'advantage' ? 'Ventaja: añade 1d6 y conserva el mayor' : rollModifier === 'disadvantage' ? (dicePool <= 0 ? 'Desventaja: reduce 1d6; al quedar en 0 dados, tira 2d6 y conserva el menor' : 'Desventaja: resta 1d6 y conserva el mayor') : 'Tirada normal: conserva el mayor'}</li>
+              <li>{forcedLowRoll ? (effortDiceBonus > 0 ? 'Abrumado + moneda: tira 1d6' : 'Abrumado: tira 2d6 y conserva el menor') : 'Tirada normal: conserva el mayor'}</li>
             </ul>
           </div>
           {#if dicePlusError}<p class="error-message">{dicePlusError}</p>{/if}
@@ -2590,8 +2565,6 @@
             selectedApproach={gmSheetApproach}
             approachSelected={!!gmSheetApproach}
             selectedTrait={gmSheetTrait}
-            rollModifier={gmSheetModifier}
-            onSelectRollModifier={(modifier) => { gmSheetModifier = gmSheetModifier === modifier ? 'normal' : modifier; }}
             dicePool={gmSheetDicePool}
             forcedLowRoll={gmSheetForcedLow}
             effortDiceBonus={gmSheetEffortBonus}
@@ -2844,7 +2817,7 @@
       <article class="card"><h3>Enfoque</h3><p>Un dado por cada punto del Enfoque utilizado.</p></article>
       <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo está directamente relacionado con la acción. Solo uno por tirada.</p></article>
       <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Ayuda y circunstancias</h3><p>Se añaden o restan dados cuando corresponda por Ayuda, Ventaja, Desventaja, Estados o monedas de esfuerzo.</p></article>
+      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda y las monedas de esfuerzo pueden añadir dados; los Estados pueden restarlos.</p></article>
       </div>
       <div class="formula">1d6 por punto de Enfoque + modificadores aplicables</div>
       <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Si la reserva queda en cero o menos, lanza 2d6 y conserva el resultado menor.</p>
@@ -2887,7 +2860,7 @@
       <p>Cuando obtiene un crítico, recupera 1 punto de Voluntad. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 6 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
-      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva o de si tiene Ventaja o Desventaja. Si utiliza una moneda para añadir 1d6 antes de tirar, altera temporalmente esta condición. Mientras esté Abrumado, solo obtiene un crítico si ambos dados muestran 6.</p>
+      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si utiliza una moneda para añadir 1d6 antes de tirar, altera temporalmente esta condición. Mientras esté Abrumado, solo obtiene un crítico si ambos dados muestran 6.</p>
       <p>La condición desaparece automáticamente cuando el personaje recupera al menos 1 punto de Voluntad.</p></section>
       
       <section class="section" id="estados"><div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
@@ -2901,11 +2874,6 @@
       <p>Los Estados no se acumulan: un personaje no puede recibir dos veces el mismo Estado ni acumular penalizaciones por repetirlo. Sin embargo, puede tener varios Estados diferentes al mismo tiempo, cada uno penalizando su propio Enfoque.</p>
       <p>El Narrador puede asignar un Estado cuando un personaje fracasa en una tirada o cuando obtiene un éxito con consecuencia, tanto dentro como fuera de un Conflicto. Su asignación no es automática y debe estar justificada por lo que ocurre en la ficción.</p>
       <p>Un Estado desaparece cuando se atiende su causa, al descansar o al superar el peligro que lo originó. Abrumado no forma parte de esta lista: es una condición automática que aparece cuando la Voluntad llega a 0 y desaparece al recuperar al menos 1 punto.</p></section>
-      
-      <section class="section" id="ventaja"><div class="kicker">13 · Circunstancias favorables o adversas</div><h2>Ventaja y desventaja</h2>
-      <div class="grid2"><article class="card"><h3>Ventaja</h3><p>Añade 1d6 a la reserva cuando las circunstancias favorecen claramente una acción.</p></article><article class="card"><h3>Desventaja</h3><p>Resta 1d6 a la reserva cuando las circunstancias perjudican claramente una acción.</p></article></div>
-      <p>La Ventaja y la Desventaja no se acumulan. Si un personaje tiene ambas al realizar una acción, se cancelan entre sí. Se aplican adicionalmente a los dados aportados por Enfoques, Rasgos, equipo y Ayuda, así como a las penalizaciones de los Estados.</p>
-      <p>Un objeto pertinente aporta su propio dado y no se considera Ventaja, aunque solo se puede utilizar un objeto por tirada.</p></section>
       
       <section class="section" id="magia"><div class="kicker">14 · Magia</div><h2>Utilizar magia</h2>
       <p>La magia es una posibilidad que depende de la ambientación de cada partida. Si el grupo acuerda que existe magia en el mundo, queda habilitada la posibilidad de adquirir el Rasgo <b>Iniciado en lo arcano</b> durante la creación del personaje. Si la partida no incluye magia, este Rasgo y los conjuros no están disponibles.</p>
@@ -3051,12 +3019,9 @@
   .conflict-result { padding:.8rem 1rem; border:1px solid #8b713e; border-radius:6px; background:#30291d; color:#f2d18e; font-weight:650; }
   .sheet-header h1 { font-size:2rem; }
   .sheet-grid { display:grid; grid-template-columns:1fr; gap:1rem; }
-  .export-actions, .modifier-options { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .export-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
   .import-button { display:inline-flex; align-items:center; margin:0; padding:.65rem 1rem; border:1px solid #55595e; border-radius:5px; background:#373a3e; color:#eee; cursor:pointer; font-weight:650; }
   .import-button input { display:none; }
-  .modifier-picker { margin:1rem 0; color:#ddd; }
-  .modifier-options { margin-top:.5rem; }
-  .modifier-options button.active { background:#6d542b; border-color:#d8b66f; color:#fff; }
   .pool-summary { margin:1rem 0; padding:1rem; border:1px solid #555; border-radius:6px; background:#202225; }
   .pool-summary small { display:block; color:#aaa; }
   .pool-summary strong { display:block; color:#f2c879; font-size:1.5rem; margin:.2rem 0 .7rem; }
@@ -3170,8 +3135,6 @@
   .gm-resource-control > span b { color:#f1d49d; }
   .gm-resources-column > small { display:block; line-height:1.45; margin-top:.7rem; }
   .gm-character-column .state-grid { grid-template-columns:1fr; }
-  .gm-modifiers-column .roll-modifier-toggle { width:100%; box-sizing:border-box; margin:.4rem 0; }
-  .gm-modifiers-column > small { display:block; line-height:1.4; margin-top:.6rem; }
   .gm-player-footer { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-top:1rem; padding-top:.8rem; border-top:1px solid #414448; }
   .gm-player-footer .conflict-character-toggle { margin:0; }
   .gm-conflict-participants { margin:.9rem 0; padding:.8rem; border:1px solid #414448; border-radius:7px; }
@@ -3238,12 +3201,6 @@
   .gm-player-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; }
   .conflict-character-toggle { display:inline-flex; align-items:center; gap:.45rem; margin:0; padding:.5rem .7rem; border:1px solid #9b555d; border-radius:6px; background:#302124; color:#ffdede; cursor:pointer; }
   .conflict-character-toggle input { width:auto; margin:0; accent-color:#d64b55; }
-  .roll-modifier-toggle { display:inline-flex; align-items:center; gap:.4rem; margin:0; padding:.5rem .65rem; border:1px solid #777; border-radius:6px; background:#292929; color:#eee; cursor:pointer; }
-  .roll-modifier-toggle input { width:auto; margin:0; }
-  .advantage-toggle { border-color:#668e70; background:#202b23; color:#d8f0dc; }
-  .advantage-toggle input { accent-color:#6cbb7b; }
-  .disadvantage-toggle { border-color:#9b555d; background:#302124; color:#ffdede; }
-  .disadvantage-toggle input { accent-color:#d64b55; }
   .gm-player-head h3 { margin:.1rem 0; }
   .gm-player-head small { color:#999; }
   .gm-stats { display:grid; gap:.4rem; padding:.6rem 0; color:#ccc; font-size:.85rem; }
@@ -3294,7 +3251,6 @@
   .session-log-entry.log-will-lost { border-left-color:#d65353; background:#302124; }
   .session-log-entry.log-will-recovered,.session-log-entry.log-will-gained { border-left-color:#5ab879; background:#202c24; }
 .session-log-entry.log-gm-state,.session-log-entry.log-gm-conflict { border-left-color:#b58d4c; background:#302a20; }
-  .session-log-entry.log-gm-modifier { border-left-color:#7c72c9; background:#29263a; }
   .session-log-entry.log-gm-resource { border-left-color:#4caaa3; background:#202f30; }
   .session-log-entry.log-roll .session-log-result { background:#24486c; }
   .session-log-entry.log-will-lost .session-log-result { background:#762b32; }
