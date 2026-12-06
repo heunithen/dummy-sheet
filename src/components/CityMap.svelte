@@ -4,7 +4,7 @@
   import cityMapImage from '../../CIUDAD DE ANTIGUA.WEBP';
 
   const CITY_MAP_KEY = 'com.heunithen.dummysheet-mimprov/city-map';
-  type CityPin = { id: string; x: number; y: number; color: string; label: string };
+  type CityPin = { id: string; x: number; y: number; color: string; label: string; size: number };
 
   export let isGM = false;
 
@@ -51,7 +51,8 @@
       x: Math.max(0, Math.min(100, Number(pin.x))),
       y: Math.max(0, Math.min(100, Number(pin.y))),
       color: /^#[0-9a-f]{6}$/i.test(pin.color) ? pin.color : '#d52b2b',
-      label: String(pin.label || 'Lugar sin nombre')
+      label: String(pin.label || 'Lugar sin nombre'),
+      size: Math.max(0.6, Math.min(2.2, Number(pin.size) || 1))
     })) : [];
     shared = state.shared === true;
     if (!pins.some(pin => pin.id === selectedPinId)) selectedPinId = null;
@@ -114,7 +115,8 @@
       id: `pin-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       ...point,
       color: newPinColor,
-      label: 'Nuevo lugar'
+      label: 'Nuevo lugar',
+      size: 1
     };
     pins = [...pins, pin];
     selectedPinId = pin.id;
@@ -122,10 +124,10 @@
     void saveMapState();
   }
 
-  function updatePin(id: string, changes: Partial<CityPin>) {
+  function updatePin(id: string, changes: Partial<CityPin>, persist = true) {
     if (!isGM) return;
     pins = pins.map(pin => pin.id === id ? { ...pin, ...changes } : pin);
-    void saveMapState();
+    if (persist) void saveMapState();
   }
 
   function deleteSelectedPin() {
@@ -147,7 +149,7 @@
     selectedPinId = pin.id;
     if (!isGM || addingPin) return;
     draggingPinId = pin.id;
-    (event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId);
+    mapFrame.setPointerCapture(event.pointerId);
   }
 
   function pointerMove(event: PointerEvent) {
@@ -249,10 +251,12 @@
           class:selected={selectedPinId === pin.id}
           style:left={pin.x + '%'}
           style:top={pin.y + '%'}
+          style:--pin-scale={pin.size}
           aria-label={pin.label}
           title={pin.label}
           on:pointerdown={(event) => startPinDrag(event, pin)}
           on:click|stopPropagation={() => { selectedPinId = pin.id; }}
+          on:pointerup|stopPropagation={() => { selectedPinId = pin.id; }}
         >
           <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1C5.9 1 1 5.9 1 12c0 8.1 11 19 11 19s11-10.9 11-19C23 5.9 18.1 1 12 1Z" fill={pin.color} stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="#fff"/></svg>
           <span>{pin.label}</span>
@@ -267,12 +271,15 @@
     <section class="pin-editor card">
       <div class="pin-editor-heading"><h2>Editar ubicación</h2><button type="button" class="secondary danger-button" on:click={deleteSelectedPin}>Eliminar pin</button></div>
       <label>Nombre del lugar
-        <input type="text" maxlength="70" value={selectedPin.label} on:input={(event) => updatePin(selectedPin.id, { label: event.currentTarget.value })} placeholder="Ej. Mercado central">
+        <input type="text" maxlength="70" value={selectedPin.label} on:input={(event) => updatePin(selectedPin.id, { label: event.currentTarget.value }, false)} on:change={() => saveMapState()} placeholder="Ej. Mercado central">
       </label>
       <label>Color del pin
         <input type="color" value={selectedPin.color} on:input={(event) => updatePin(selectedPin.id, { color: event.currentTarget.value })}>
       </label>
-      <small class="muted">Arrastra el pin para cambiar su ubicación. Los cambios se guardan y se sincronizan automáticamente.</small>
+      <label class="pin-size-control">Tamaño del pin
+        <div class="pin-size-row"><input type="range" min="0.6" max="2.2" step="0.1" value={selectedPin.size} on:input={(event) => updatePin(selectedPin.id, { size: Number(event.currentTarget.value) }, false)} on:change={() => saveMapState()}><output>{Math.round(selectedPin.size * 100)}%</output></div>
+      </label>
+      <small class="muted">Arrastra el pin para cambiar su ubicación. Ajusta su tamaño y guarda los cambios automáticamente.</small>
     </section>
   {/if}
   {#if isGM}
@@ -306,7 +313,7 @@
     width:max-content; max-width:180px; padding:0; border:0; background:transparent; cursor:grab;
     transform:translate(-50%,-100%); touch-action:none;
   }
-  .map-pin svg { display:block; width:25px; height:33px; filter:drop-shadow(0 2px 2px #0009); }
+  .map-pin svg { display:block; width:calc(25px * var(--pin-scale, 1)); height:calc(33px * var(--pin-scale, 1)); filter:drop-shadow(0 2px 2px #0009); }
   .map-pin span {
     max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     padding:3px 6px; border:1px solid #76694f; border-radius:4px;
@@ -322,6 +329,10 @@
   .pin-editor-heading h2 { margin:0; }
   .pin-editor label { display:grid; gap:.35rem; }
   .pin-editor input[type=text] { width:100%; min-height:38px; }
+  .pin-size-control { min-width:180px; }
+  .pin-size-row { display:flex; align-items:center; gap:.65rem; }
+  .pin-size-row input { flex:1; min-width:100px; accent-color:#d5b46c; }
+  .pin-size-row output { min-width:42px; color:#e5d3a8; font-variant-numeric:tabular-nums; }
   .pin-editor input[type=color] { justify-self:start; }
   .pin-editor small { grid-column:1/-1; }
   .danger-button { color:#f1b5a9; border-color:#81514a; }
