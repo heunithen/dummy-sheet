@@ -52,7 +52,7 @@
       y: Math.max(0, Math.min(100, Number(pin.y))),
       color: /^#[0-9a-f]{6}$/i.test(pin.color) ? pin.color : '#d52b2b',
       label: String(pin.label || 'Lugar sin nombre'),
-      size: Math.max(0.6, Math.min(2.2, Number(pin.size) || 1))
+      size: Math.max(0.4, Math.min(4, Number(pin.size) || 1))
     })) : [];
     shared = state.shared === true;
     if (!pins.some(pin => pin.id === selectedPinId)) selectedPinId = null;
@@ -294,7 +294,7 @@
         <input type="color" value={selectedPin.color} on:input={(event) => updatePin(selectedPin.id, { color: event.currentTarget.value })}>
       </label>
       <label class="pin-size-control">Tamaño del pin
-        <div class="pin-size-row"><input type="range" min="0.6" max="2.2" step="0.1" value={selectedPin.size} on:input={(event) => updatePin(selectedPin.id, { size: Number(event.currentTarget.value) }, false)} on:change={() => saveMapState()}><output>{Math.round(selectedPin.size * 100)}%</output></div>
+        <div class="pin-size-row"><input type="range" min="0.4" max="4" step="0.1" value={selectedPin.size} on:input={(event) => updatePin(selectedPin.id, { size: Number(event.currentTarget.value) }, false)} on:change={() => saveMapState()}><output>{Math.round(selectedPin.size * 100)}%</output></div>
       </label>
       <small class="muted">Arrastra el pin para cambiar su ubicación. Ajusta su tamaño y guarda los cambios automáticamente.</small>
     </section>
@@ -332,9 +332,9 @@
   }
   .map-pin svg { display:block; width:calc(25px * var(--pin-scale, 1)); height:calc(33px * var(--pin-scale, 1)); filter:drop-shadow(0 2px 2px #0009); }
   .map-pin span {
-    max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-    padding:3px 6px; border:1px solid #76694f; border-radius:4px;
-    color:#30291f; background:#f0e5c9ed; font-size:12px; font-weight:700; line-height:1.2;
+    max-width:calc(180px * var(--pin-scale, 1)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    padding:calc(3px * var(--pin-scale, 1)) calc(6px * var(--pin-scale, 1)); border:1px solid #76694f; border-radius:4px;
+    color:#30291f; background:#f0e5c9ed; font-size:calc(12px * var(--pin-scale, 1)); font-weight:700; line-height:1.2;
     box-shadow:0 1px 4px #0006;
   }
   .map-pin.selected span { border-color:#fff; box-shadow:0 0 0 2px #29231c,0 1px 5px #0008; }
