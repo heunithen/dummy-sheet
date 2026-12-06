@@ -6,7 +6,7 @@
   export let selectedEquipmentIds: number[] = [];
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
-  export let effortCoins = 3;
+  export let effortCoins = 6;
   export let spells: any[] = [];
   export let catalogSpells: readonly any[] = [];
   export let selectedSpellId = '';
@@ -41,7 +41,9 @@
   export let onSelectApproach: (name: string) => void = () => {};
   export let onSelectTrait: (name: string) => void = () => {};
   export let onRoll: () => void = () => {};
-  export let onSpendEffort: (mode: 'extra-die' | 'reroll') => void = () => {};
+  export let onSpendEffort: (mode: 'extra-die') => void = () => {};
+  export let riskLossAvailable = 0;
+  export let onAmortizeWillLoss: () => void = () => {};
   export let onAdjustWill: (delta: number) => void = () => {};
   export let onAdjustEffort: (delta: number) => void = () => {};
   let cursorX = 0;
@@ -177,7 +179,7 @@
           <h2>Voluntad</h2>
           <div class="resource-row">
             <div class="resource-dots" aria-label="Voluntad actual">
-              {#each Array.from({ length: character.maxWill || 4 }) as _, index}
+              {#each Array.from({ length: character.maxWill || 6 }) as _, index}
                 <span class:filled={index < (Number(character.will) || 0)} class="resource-dot">♥</span>
               {/each}
             </div>
@@ -186,7 +188,7 @@
           <div class="will-adjust-controls" aria-label="Ajustar Voluntad">
             <button type="button" on:click={() => onAdjustWill(-1)} disabled={Number(character.will) <= 0} aria-label="Perder 1 punto de Voluntad">−</button>
             <span>Ajustar Voluntad</span>
-            <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= Number(character.maxWill || 4)} aria-label="Recuperar 1 punto de Voluntad">+</button>
+            <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= Number(character.maxWill || 6)} aria-label="Recuperar 1 punto de Voluntad">+</button>
           </div>
           {#if forcedLowRoll}
             <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor, salvo que uses una moneda para añadir un dado; entonces tiras 1d6.</p>
@@ -196,18 +198,18 @@
         <section class="sheet-panel resource-panel">
           <h2>Monedas de esfuerzo</h2>
           <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
-            {#each Array.from({ length: 3 }) as _, index}
+            {#each Array.from({ length: 6 }) as _, index}
               <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar moneda para añadir un dado" disabled={index >= effortCoins || pendingRoll || effortDiceBonus > 0} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
-            <strong class="resource-value">{effortCoins} / 3</strong>
+            <strong class="resource-value">{effortCoins} / 6</strong>
           </div>
           <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de sobreesfuerzo">
             <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de sobreesfuerzo">−</button>
             <span>Ajustar monedas</span>
-            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 3} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
+            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 6} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
           </div>
           {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
-          {#if lastRoll?.retryNotation}<button type="button" class="effort-reroll" on:click={() => onSpendEffort('reroll')} disabled={pendingRoll || effortCoins <= 0}>↻ Repetir tirada</button>{/if}
+          {#if lastRoll?.result === 'Fracaso' && riskLossAvailable > 0 && effortCoins > 0}<button type="button" class="effort-reroll" on:click={onAmortizeWillLoss} disabled={pendingRoll}>Amortiguar pérdida: −1 Voluntad · 1 moneda ({riskLossAvailable})</button>{/if}
           {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con 1d6 por la moneda de esfuerzo.</p>{/if}
         </section>
       </div>
