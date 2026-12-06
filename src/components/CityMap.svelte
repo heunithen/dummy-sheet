@@ -333,7 +333,7 @@
   .map-pin svg { display:block; width:calc(25px * var(--pin-scale, 1)); height:calc(33px * var(--pin-scale, 1)); filter:drop-shadow(0 2px 2px #0009); }
   .map-pin span {
     max-width:calc(180px * var(--pin-scale, 1)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-    padding:calc(3px * var(--pin-scale, 1)) calc(6px * var(--pin-scale, 1)); border:1px solid #76694f; border-radius:4px;
+    padding:calc(3px * var(--pin-scale, 1)) calc(6px * var(--pin-scale, 1)); border:0.5px solid #76694f; border-radius:4px;
     color:#30291f; background:#f0e5c9ed; font-size:calc(12px * var(--pin-scale, 1)); font-weight:400; line-height:1.2;
     box-shadow:0 1px 4px #0006;
   }
