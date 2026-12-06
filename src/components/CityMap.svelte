@@ -52,7 +52,7 @@
       y: Math.max(0, Math.min(100, Number(pin.y))),
       color: /^#[0-9a-f]{6}$/i.test(pin.color) ? pin.color : '#d52b2b',
       label: String(pin.label || 'Lugar sin nombre'),
-      size: Math.max(0.1, Math.min(0.7, Number(pin.size) || 0.7))
+      size: 0.2
     })) : [];
     shared = state.shared === true;
     if (!pins.some(pin => pin.id === selectedPinId)) selectedPinId = null;
@@ -133,7 +133,7 @@
       ...point,
       color: newPinColor,
       label: 'Nuevo lugar',
-      size: 1
+      size: 0.2
     };
     pins = [...pins, pin];
     selectedPinId = pin.id;
@@ -293,10 +293,7 @@
       <label>Color del pin
         <input type="color" value={selectedPin.color} on:input={(event) => updatePin(selectedPin.id, { color: event.currentTarget.value })}>
       </label>
-      <label class="pin-size-control">Tamaño del pin
-        <div class="pin-size-row"><input type="range" min="0.1" max="0.7" step="0.05" value={selectedPin.size} on:input={(event) => updatePin(selectedPin.id, { size: Number(event.currentTarget.value) }, false)} on:change={() => saveMapState()}><output>{Math.round(selectedPin.size * 100)}%</output></div>
-      </label>
-      <small class="muted">Arrastra el pin para cambiar su ubicación. Ajusta su tamaño y guarda los cambios automáticamente.</small>
+      <small class="muted">Arrastra el pin para cambiar su ubicación. El tamaño de los pines y sus etiquetas se mantiene fijo al 20%.</small>
     </section>
   {/if}
   {#if isGM}
