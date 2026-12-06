@@ -131,8 +131,9 @@
     };
   }
 
-  function placePin(event: MouseEvent) {
-    if (!isGM || !addingPin || (event.target as HTMLElement)?.closest('.map-pin')) return;
+  function placePin(event: MouseEvent, force = false) {
+    if (!isGM || (!addingPin && !force) || (event.target as HTMLElement)?.closest('.map-pin')) return;
+    if (force) event.preventDefault();
     const point = getMapPoint(event.clientX, event.clientY);
     const pin: CityPin = {
       id: `pin-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -240,6 +241,7 @@
     on:pointercancel={pointerUp}
     on:lostpointercapture={pointerUp}
     on:click={placePin}
+    on:dblclick={(event) => placePin(event, true)}
   >
     <div class="map-stage" style={stageStyle}>
       <img
