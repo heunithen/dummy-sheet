@@ -501,7 +501,7 @@
       const extra = APPROACHES.map((name, index) => ({ name, index, points: normalized[name] - (base[name] || 0) }))
         .filter((item) => item.points > 0)
         .sort((a, b) => b.points - a.points || a.index - b.index)[0];
-      const migrated = { Tenacidad: base.Tenacidad || 0, Disciplina: base.Disciplina || 0, Instinto: base.Instinto || 0, Ingenio: base.Ingenio || 0 };
+      const migrated: Record<string, number> = { Tenacidad: base.Tenacidad || 0, Disciplina: base.Disciplina || 0, Instinto: base.Instinto || 0, Ingenio: base.Ingenio || 0 };
       if (extra) migrated[extra.name] = (migrated[extra.name] || 0) + 1;
       return migrated;
     }
