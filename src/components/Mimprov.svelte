@@ -575,6 +575,7 @@
   let gmSheetModifier: 'normal' | 'advantage' | 'disadvantage' = 'normal';
   let gmSheetEquipmentIds: number[] = [];
   let gmSheetEffortBonus = 0;
+  let gmSheetRiskLossAvailable = 0;
   let gmSheetLastRoll: any = null;
   let gmSheetSelectedSpellId = '';
   let gmSheetError = '';
@@ -1086,6 +1087,7 @@
   }
 
   async function rollGmSheetDice() {
+    gmSheetRiskLossAvailable = 0;
     if (!$isGM || !selectedPlayer || !gmSheetCharacter || !gmSheetApproach || pendingDiceRoll) return;
     if (gmSheetSelectedSpell && !gmSheetTrait) { gmSheetError = 'Selecciona un Rasgo para lanzar este conjuro.'; return; }
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
@@ -1097,6 +1099,13 @@
     gmSheetError = '';
     await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, gmSheetSelectedSpell?.name || '', selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name, gmSheetSelectedSpell ? spellRiskLevel(gmSheetSelectedSpell) : 'Ninguno');
     gmSheetEffortBonus = 0;
+  }
+
+  function amortizeGmSheetWillLoss() {
+    if (gmSheetRiskLossAvailable <= 0 || gmSheetEffortCoins <= 0 || !gmSheetCharacter) return;
+    gmSheetRiskLossAvailable -= 1;
+    updateGmSheetResources(gmSheetCharacter.will + 1, gmSheetEffortCoins - 1);
+    appendSessionLog({ type: 'effort-spent', title: 'Riesgo amortiguado', detail: 'Se gastó 1 moneda de esfuerzo para amortiguar 1 punto de Voluntad.', timestamp: Date.now() });
   }
 
   async function spendGmSheetEffort(mode: 'extra-die') {
@@ -1203,6 +1212,7 @@
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
       const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
+      gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(6, currentWill - requestedRiskLoss + (critical ? 1 : 0)));
       const currentCoins = Number(tracker.effortCoins ?? 6);
       tracker.will = nextWill;
@@ -2567,6 +2577,8 @@
             pendingRoll={!!pendingDiceRoll}
             rollError={gmSheetError}
             lastRoll={gmSheetLastRoll}
+            riskLossAvailable={gmSheetRiskLossAvailable}
+            onAmortizeWillLoss={amortizeGmSheetWillLoss}
             onSelectApproach={(name) => { gmSheetApproach = gmSheetApproach === name ? '' : name; }}
             onSelectTrait={(name) => { gmSheetTrait = gmSheetTrait === name ? '' : name; }}
             onRoll={rollGmSheetDice}
