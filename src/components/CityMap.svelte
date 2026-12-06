@@ -284,6 +284,25 @@
     <button type="button" class="secondary" on:click={resetView}>Vista completa</button>
   </div>
 
+  {#if isGM}
+    <section class="pin-list card">
+      <h2>Ubicaciones del mapa</h2>
+      {#if pins.length}
+        <div class="pin-list-items">
+          {#each pins as pin (pin.id)}
+            <button type="button" class="pin-list-item" class:selected={selectedPinId === pin.id} on:click={() => { selectedPinId = pin.id; }}>
+              <span class="pin-list-swatch" style:background={pin.color}></span>
+              <span class="pin-list-name">{pin.label}</span>
+              <span class="pin-list-action">{selectedPinId === pin.id ? 'Seleccionado' : 'Editar'}</span>
+            </button>
+          {/each}
+        </div>
+      {:else}
+        <p class="muted">Todavía no hay ubicaciones. Añade un pin en el mapa para comenzar.</p>
+      {/if}
+    </section>
+  {/if}
+
   {#if isGM && selectedPin}
     <section class="pin-editor card">
       <div class="pin-editor-heading"><h2>Editar ubicación</h2><button type="button" class="secondary danger-button" on:click={deleteSelectedPin}>Eliminar pin</button></div>
@@ -338,6 +357,14 @@
   .map-compass { position:absolute; top:16px; right:18px; display:grid; justify-items:center; gap:0; width:34px; padding:5px 0; color:#423827; border:1px solid #77684d; border-radius:3px; background:#e5d8b9d9; font:700 .72rem Georgia,serif; pointer-events:none; }
   .map-compass span { font-size:1rem; line-height:1; }
   .map-scale { position:absolute; right:12px; bottom:10px; padding:4px 7px; color:#514633; border:1px solid #887957; background:#e4d7b8d9; font:700 .62rem Georgia,serif; letter-spacing:.12em; pointer-events:none; }
+  .pin-list { display:grid; gap:.65rem; }
+  .pin-list h2 { margin:0; font-size:1rem; }
+  .pin-list-items { display:grid; gap:.35rem; }
+  .pin-list-item { display:flex; align-items:center; gap:.65rem; width:100%; min-height:40px; padding:.45rem .65rem; text-align:left; color:#e8e1d5; background:#202226; border:1px solid #49443b; border-radius:5px; cursor:pointer; }
+  .pin-list-item.selected { border-color:#d5b46c; background:#342c20; }
+  .pin-list-swatch { flex:0 0 12px; width:12px; height:12px; border:1px solid #fff8; border-radius:50%; }
+  .pin-list-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pin-list-action { color:#c9b27e; font-size:.78rem; }
   .pin-editor { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.8rem 1rem; align-items:end; }
   .pin-editor-heading { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
   .pin-editor-heading h2 { margin:0; }
