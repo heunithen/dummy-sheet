@@ -1012,7 +1012,7 @@
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
     return value >= fixed && value <= 2;
   });
-  $: inventoryValid = character.traits.length === 4 && character.traits.every(trait => {
+  $: inventoryValid = character.traits.length === 3 && character.traits.every(trait => {
     const items = character.inventory.filter(item => item.trait === trait);
     return items.length === 3 && items.every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   }) && character.inventory.filter(item => item.trait === 'Personal').every(item => typeof item.name === 'string' && item.name.trim().length > 0);
@@ -1226,12 +1226,14 @@
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
       const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
-      const nextWill = Math.max(0, Math.min(6, currentWill - requestedRiskLoss + (critical ? 1 : 0)));
       const currentCoins = Number(tracker.effortCoins ?? 6);
+      const nextWill = Math.max(0, Math.min(6, currentWill - requestedRiskLoss));
+      const nextCoins = Math.min(6, currentCoins + (critical ? 1 : 0));
       tracker.will = nextWill;
+      tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: currentCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
@@ -1262,8 +1264,11 @@
     OBR.broadcast.sendMessage(CONFLICT_ROLL_CHANNEL, { rollId: roll.rollId, playerId: $currentPlayerId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo registrar la tirada del conflicto', error));
 
     if (critical) {
-      adjustWill(1);
-      appendSessionLog({ type: 'will-gained', title: 'Voluntad recuperada', detail: 'Éxito crítico: +1 Voluntad.', timestamp: Date.now() });
+      const previousCoins = visibleEffortCoins;
+      visibleEffortCoins = Math.min(6, visibleEffortCoins + 1);
+      localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+      if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la moneda obtenida por crítico', error));
+      if (visibleEffortCoins > previousCoins) appendSessionLog({ type: 'effort-gained', title: 'Moneda de esfuerzo obtenida', detail: 'Éxito crítico: +1 moneda de esfuerzo.', timestamp: Date.now() });
       return;
     }
     if (!failed || roll.effortReroll) return;
@@ -1449,7 +1454,7 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              const maximum = Math.max(1, Number(character.maxWill) || 4);
+              const maximum = Math.max(1, Number(character.maxWill) || 6);
               character = { ...character, will: Math.max(0, Math.min(maximum, Number.isFinite(Number(data.targetWill)) ? Number(data.targetWill) : (Number(character.will) || 0) + data.delta)) };
               updateCharacter();
             } catch (error) {
@@ -1876,7 +1881,7 @@
     if (step === 1 && !character.archetype) return;
     if (step === 2 && !character.concept.trim()) return;
     if (step === 5 && !approachValid) return;
-    if (step === 6 && character.traits.length !== 4) return;
+    if (step === 6 && character.traits.length !== 3) return;
     if (step === 7 && !inventoryValid) return;
     if (step === 5) character.approaches = { ...approachDraft };
     if (step < 8) step += 1;
@@ -1903,7 +1908,7 @@
     const trait = traitDraft === 'Conocedor de...' && customTraitField.trim()
       ? 'Conocedor de ' + customTraitField.trim()
       : traitDraft === 'Personalizado' ? customTraitField.trim() : traitDraft;
-    if (!trait || character.traits.length >= 4 || character.traits.includes(trait)) return;
+    if (!trait || character.traits.length >= 3 || character.traits.includes(trait)) return;
     if (traitDraft === 'Personalizado') {
       if (!customTraitDescription.trim()) return;
       character.customTraits = { ...(character.customTraits || {}), [trait]: customTraitDescription.trim() };
@@ -1932,7 +1937,7 @@
   }
   function finishEdit() {
     if (!characterApproachesValid) {
-      alert('Los Enfoques deben sumar exactamente 4 puntos y ninguno puede superar 2.');
+      alert('Los Enfoques deben sumar exactamente 2 puntos y ninguno puede superar 2.');
       return;
     }
     updateCharacter(); editingCharacter = false;
@@ -1950,7 +1955,8 @@
   }
   function restCharacter() {
     if (!confirm('¿Confirmas que hubo un descanso suficiente o atención médica adecuada?')) return;
-    adjustWill(2);
+    const recovery = Math.floor(Math.random() * 4) + 1;
+    adjustWill(recovery);
   }
   function toggleState(id: string, stateName: string) {
     const t = playerTracker(id);
@@ -2151,17 +2157,17 @@
             {/each}
             <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 2</div>
           {:else if step === 6}
-            <h1>Completa tus cuatro Rasgos</h1>
-            <p>El arquetipo aporta dos Rasgos fijos. Escoge otros dos de la lista disponible. «Iniciado en lo arcano» es una opción adicional y opcional.</p>
+            <h1>Completa tus tres Rasgos</h1>
+            <p>El Arquetipo aporta dos Rasgos fijos. Escoge un Rasgo adicional de la lista disponible. «Iniciado en lo arcano» es una opción adicional y opcional.</p>
             <div class="selected-list"><strong>Rasgos fijos del arquetipo</strong>{#each character.traits.slice(0, 2) as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span><small>Fijo</small></div>{/each}</div>
             {#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<select value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:change={(event) => updateArchetypeKnowledge(event.currentTarget.value)}><option value="">Selecciona un conocimiento...</option>{#each knowledgeOptions(selectedGenre) as option}<option value={option}>{option}</option>{/each}</select></label>{/if}
             <div class="trait-picker">
-              <select bind:value={traitDraft}><option value="">Seleccionar Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>
+              <select bind:value={traitDraft}><option value="">Seleccionar Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 3}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>
               {#if traitDraft === 'Conocedor de...'}<select bind:value={customTraitField}><option value="">Selecciona un conocimiento...</option>{#each knowledgeOptions(selectedGenre) as option}<option value={option}>{option}</option>{/each}</select>{:else if traitDraft === 'Personalizado'}<input bind:value={customTraitField} placeholder="Nombre del Rasgo"><textarea bind:value={customTraitDescription} rows="2" placeholder="Describe qué representa y cuándo se aplica."></textarea>{/if}
               <button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim()) || (traitDraft === 'Personalizado' && (!customTraitField.trim() || !customTraitDescription.trim()))}>Añadir</button>
             </div>
             <div class="selected-list">{#each character.traits as trait}<div class="selected-item trait-description"><div><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Posees conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '. Puedes reconocer elementos propios de esa materia, comprender información especializada, recordar procedimientos y resolver problemas relacionados con ese ámbito.' : character.customTraits?.[trait] || TRAIT_DESCRIPTIONS[trait]?.long || 'Rasgo personalizado acordado con el Narrador.'}</p></div>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}</div>
-            <div class="total-points" class:valid={character.traits.length === 4}>Rasgos seleccionados: {character.traits.length} / 4</div>
+            <div class="total-points" class:valid={character.traits.length === 3}>Rasgos seleccionados: {character.traits.length} / 3</div>
           {:else if step === 7}
             <h1>Prepara su equipo</h1>
             <p>Cada Rasgo entrega tres objetos asociados. Puedes editar los nombres de los objetos y añadir pertenencias personales.</p>
@@ -2181,7 +2187,7 @@
           {/if}
           <div class="wizard-actions">
             {#if step > 0}<button class="secondary" on:click={previousStep}>Anterior</button>{/if}
-            <button on:click={nextStep} disabled={(step === 1 && !character.archetype) || (step === 2 && !character.concept.trim()) || (step === 5 && !approachValid) || (step === 6 && character.traits.length !== 4) || (step === 7 && !inventoryValid)}>{step === 8 ? 'Crear personaje' : 'Continuar'}</button>
+            <button on:click={nextStep} disabled={(step === 1 && !character.archetype) || (step === 2 && !character.concept.trim()) || (step === 5 && !approachValid) || (step === 6 && character.traits.length !== 3) || (step === 7 && !inventoryValid)}>{step === 8 ? 'Crear personaje' : 'Continuar'}</button>
           </div>
         </section>
       {:else}
@@ -2196,7 +2202,7 @@
               <label>Apariencia<textarea bind:value={character.appearance} on:input={updateCharacter}></textarea></label>
               <label>Experiencia<input bind:value={character.experience} on:input={updateCharacter}></label>
               <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 2. El Arquetipo aporta 1 punto en su Enfoque característico y el otro punto se distribuye libremente. Ningún Enfoque puede superar 2.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= 2 || characterApproachTotal >= 2}>+</button></div></div>{/each}
-              <h3>Rasgos</h3>{#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<input list="mimprov-knowledge-options" value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:input={(event) => updateArchetypeKnowledge(event.currentTarget.value)} placeholder="Elige o escribe un conocimiento"></label><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}{#each character.traits as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}<div class="trait-picker"><select bind:value={traitDraft}><option value="">Añadir Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 4}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>{#if traitDraft === 'Conocedor de...'}<input bind:value={customTraitField} list="mimprov-knowledge-options" placeholder="Elige o escribe un conocimiento"><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}<button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim())}>Añadir</button></div>
+              <h3>Rasgos</h3>{#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<input list="mimprov-knowledge-options" value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:input={(event) => updateArchetypeKnowledge(event.currentTarget.value)} placeholder="Elige o escribe un conocimiento"></label><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}{#each character.traits as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}<div class="trait-picker"><select bind:value={traitDraft}><option value="">Añadir Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 3}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>{#if traitDraft === 'Conocedor de...'}<input bind:value={customTraitField} list="mimprov-knowledge-options" placeholder="Elige o escribe un conocimiento"><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}<button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim())}>Añadir</button></div>
               <button on:click={finishEdit}>Guardar cambios</button>
             </div>
           {/if}
@@ -2375,7 +2381,7 @@
             {#if lastRoll.result === 'Fracaso' && lastRiskLossAvailable > 0 && visibleEffortCoins > 0}
               <button class="secondary full" on:click={amortizeWillLoss}>Amortiguar pérdida: −1 Voluntad · 1 moneda ({lastRiskLossAvailable} por amortiguar)</button>
             {/if}
-            {#if lastRoll.critical}<p class="critical-reward">Éxito crítico: recuperas 1 punto de Voluntad.</p>{/if}
+            {#if lastRoll.critical}<p class="critical-reward">Éxito crítico: recibes 1 moneda de esfuerzo (máximo 6).</p>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}
             {#if selectedMagicSpell && lastRoll.result !== 'Fracaso'}
               <p class="critical-reward">El conjuro se resuelve con el resultado normal de la tirada. Su magnitud no añade éxitos adicionales.</p>
@@ -2758,7 +2764,7 @@
       <li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos su identidad y determinan cuándo puede gastar monedas de esfuerzo.</div></li>
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 1 punto adicional libremente entre los cuatro Enfoques. Puedes colocarlo en el Enfoque característico del Arquetipo o en otro. Ningún Enfoque puede superar 2 y comienzas con 2 puntos en total.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige otros 2 de la lista disponible. «Iniciado en lo arcano» es una opción adicional, no un Rasgo fijo de ningún Arquetipo.</div></li>
-      <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus cuatro Rasgos elegidos.</div></li>
+      <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
       <li><div><b>Anota tus recursos.</b><br>Comienzas con 6 puntos de Voluntad y recibes 6 monedas de esfuerzo al inicio de cada sesión.</div></li>
       </ol>
       <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
@@ -2806,7 +2812,7 @@
       </section>
       
       <section class="section" id="equipo"><div class="kicker">06 · Herramientas y recursos</div><h2>Equipo</h2>
-      <p>El equipo comprende los objetos que lleva consigo el personaje y que le permiten ejercer sus especialidades durante la aventura. Como cada personaje comienza con cuatro Rasgos, dispone inicialmente de cuatro conjuntos de equipo, correspondientes a los objetos sugeridos por cada uno.</p>
+      <p>El equipo comprende los objetos que lleva consigo el personaje y que le permiten ejercer sus especialidades durante la aventura. Como cada personaje comienza con tres Rasgos, dispone inicialmente de tres conjuntos de equipo, correspondientes a los objetos sugeridos por cada uno.</p>
       <p>Los objetos pueden utilizarse siempre que la situación lo permita. El Narrador determina si un objeto es adecuado, está a mano o si las circunstancias impiden utilizarlo. Un objeto puede perderse, romperse, agotarse o quedar fuera del alcance del personaje.</p>
       <div class="callout gold">Cuando un objeto resulta directamente pertinente para una acción y está disponible, aporta 1d6 adicional a la reserva. Solo se puede utilizar un objeto por tirada. No se pueden combinar varios objetos para obtener dados adicionales.</div></section>
       
@@ -2826,7 +2832,7 @@
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
       <article class="card"><h3>5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
       <article class="card"><h3>1–4 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
-      <article class="card"><h3>Dos o más 6 · Crítico</h3><p>Obtienes un resultado especialmente favorable y recuperas 1 punto de Voluntad, sin superar tu máximo de 6.</p></article>
+      <article class="card"><h3>Dos o más 6 · Crítico</h3><p>Obtienes un resultado especialmente favorable y recibes 1 moneda de esfuerzo, sin superar el máximo de 6.</p></article>
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
@@ -2857,7 +2863,7 @@
       
       <section class="section" id="voluntad"><div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
       <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 6 puntos de Voluntad y nunca puede superar ese máximo.</p>
-      <p>Cuando obtiene un crítico, recupera 1 punto de Voluntad. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 6 puntos.</p>
+      <p>Cuando obtiene un crítico, recibe 1 moneda de esfuerzo, sin superar el máximo de 6. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 6 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
       <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si utiliza una moneda para añadir 1d6 antes de tirar, altera temporalmente esta condición. Mientras esté Abrumado, solo obtiene un crítico si ambos dados muestran 6.</p>
