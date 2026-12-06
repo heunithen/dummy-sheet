@@ -11,6 +11,7 @@
   import CityMap from './CityMap.svelte';
 
   const DATA_KEY = 'com.heunithen.dummysheet-mimprov/sheet';
+  const CITY_MAP_KEY = 'com.heunithen.dummysheet-mimprov/city-map';
   const STATE_KEY = 'com.heunithen.dummysheet-mimprov/player-states';
   const STATE_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/state-sync';
   const CONFLICT_SYNC_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-sync';
@@ -533,6 +534,7 @@
   let equipmentDraft: string[] = [];
   let editingCharacter = false;
   let activeTab = 'hoja';
+  let cityMapShared = false;
   type SavedCharacter = { id: string; name: string; savedAt: number; character: Character; spells: any[]; states: string[] };
   let savedCharacters: SavedCharacter[] = [];
   let activeSavedCharacterId: string | null = null;
@@ -624,6 +626,7 @@
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
   $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas' && activeTab !== 'mapa') activeTab = 'gm';
+  $: if (!$isGM && activeTab === 'mapa' && !cityMapShared) activeTab = 'hoja';
   $: if (!$isGM && !magicEnabled && activeTab === 'magia') activeTab = 'hoja';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
@@ -1289,6 +1292,9 @@
           loadRollHistory();
           const savedNotes = localStorage.getItem(playerNotesStorageKey);
           if (savedNotes !== null) playerNotes = savedNotes;
+          const syncCityMap = (metadata: any) => { cityMapShared = metadata?.[CITY_MAP_KEY]?.shared === true; };
+          syncCityMap(await OBR.room.getMetadata());
+          OBR.room.onMetadataChange(syncCityMap);
           const syncSharedNpcs = (metadata: any) => syncSharedGmNpcs(metadata);
           syncSharedNpcs(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSharedNpcs);
@@ -2084,6 +2090,7 @@
       <button class:active={activeTab === 'mis-personajes'} on:click={() => { activeTab = 'mis-personajes'; }}>Personajes guardados</button>
       <button class:active={activeTab === 'registro'} on:click={() => { activeTab = 'registro'; }}>Registro</button>
       <button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglas y sistema</button>
+      {#if cityMapShared}<button class:active={activeTab === 'mapa'} on:click={() => { activeTab = 'mapa'; }}>Mapa</button>{/if}
     </nav>
   {:else if $isGM}
     <nav class="main-tabs">
@@ -2536,7 +2543,11 @@
     </main>
   {:else if $isGM && activeTab === 'mapa'}
     <main class="content gm-content city-map-content">
-      <CityMap />
+      <CityMap isGM={true} />
+    </main>
+  {:else if !$isGM && activeTab === 'mapa' && cityMapShared}
+    <main class="content gm-content city-map-content">
+      <CityMap isGM={false} />
     </main>
   {:else if !$isGM && activeTab === 'notas'}
     <main class="content notes-content">
