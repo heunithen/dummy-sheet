@@ -224,23 +224,6 @@
 </script>
 
 <section class="city-map-panel">
-  <header class="city-map-heading">
-    <div>
-      <div class="eyebrow">CARTOGRAFÍA DE LA CIUDAD</div>
-      <h1>Ciudad de Antigua</h1>
-      <p>{isGM ? 'Marca lugares importantes y comparte el mapa con los jugadores.' : 'Mapa compartido por el Narrador.'}</p>
-    </div>
-    <div class="map-actions">
-      {#if isGM}
-        <label class="pin-color-picker">Color del nuevo pin <input type="color" bind:value={newPinColor} aria-label="Color del nuevo pin"></label>
-        <button type="button" class:active={addingPin} class="secondary" on:click={() => { addingPin = !addingPin; }}>＋ Añadir pin</button>
-        <button type="button" class="secondary share-map-button" on:click={toggleShare}>{shared ? 'Dejar de compartir' : 'Compartir con jugadores'}</button>
-      {/if}
-      <button type="button" class="secondary" aria-label="Acercar mapa" on:click={() => zoom(1.25)}>＋</button>
-      <button type="button" class="secondary" aria-label="Alejar mapa" on:click={() => zoom(0.8)}>−</button>
-      <button type="button" class="secondary" on:click={resetView}>Vista completa</button>
-    </div>
-  </header>
 
   {#if isGM && addingPin}
     <p class="map-instruction">Haz clic en el mapa para colocar un pin. Puedes elegir su color antes de colocarlo.</p>
@@ -288,6 +271,17 @@
     </div>
     <div class="map-compass" aria-hidden="true">N<span>▲</span></div>
     <div class="map-scale">CIUDAD DE ANTIGUA · CARTOGRAFÍA</div>
+  </div>
+
+  <div class="map-actions map-actions-below">
+    {#if isGM}
+      <label class="pin-color-picker">Color del nuevo pin <input type="color" bind:value={newPinColor} aria-label="Color del nuevo pin"></label>
+      <button type="button" class:active={addingPin} class="secondary" on:click={() => { addingPin = !addingPin; }}>＋ Añadir pin</button>
+      <button type="button" class="secondary share-map-button" on:click={toggleShare}>{shared ? 'Dejar de compartir' : 'Compartir con jugadores'}</button>
+    {/if}
+    <button type="button" class="secondary" aria-label="Acercar mapa" on:click={() => zoom(1.25)}>＋</button>
+    <button type="button" class="secondary" aria-label="Alejar mapa" on:click={() => zoom(0.8)}>−</button>
+    <button type="button" class="secondary" on:click={resetView}>Vista completa</button>
   </div>
 
   {#if isGM && selectedPin}
