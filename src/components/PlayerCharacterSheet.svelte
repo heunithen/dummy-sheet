@@ -535,9 +535,7 @@
   .sheet-empty p { color:var(--sheet-muted); }
   @media(max-width:700px) { .sheet-panel.full { grid-column:auto; } .resource-pair { grid-template-columns:repeat(2,minmax(0,1fr)); } .trait-list { grid-template-columns:1fr; } .equipment-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .spell-grid { grid-template-columns:1fr; } .sheet-head { align-items:flex-start; } }
   @media(max-width:430px) { .resource-pair { grid-template-columns:1fr; } .resource-panel h2 { min-height:0; } .equipment-grid { grid-template-columns:1fr; } .portrait { width:min(150px, 100%); height:auto; aspect-ratio:3 / 4; flex:0 1 150px; } }
-</style>
 
-<style>
   .archetype-ability{margin-top:.65rem;padding:.7rem .85rem;border-left:3px solid var(--accent,#c4dc8b);background:rgba(196,220,139,.07);border-radius:0 .45rem .45rem 0;max-width:42rem}
   .archetype-ability strong{display:block;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#c4dc8b);margin-bottom:.25rem}
   .archetype-ability p{margin:0;font-size:.86rem;line-height:1.45}
