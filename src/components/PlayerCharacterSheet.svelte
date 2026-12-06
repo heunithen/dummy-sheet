@@ -202,6 +202,7 @@
             <span>Ajustar monedas</span>
             <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 6} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
           </div>
+          {#if lastRoll?.critical}<p class="effort-bonus">Éxito crítico: +1 moneda de esfuerzo (máximo 6).</p>{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
           {#if lastRoll?.result === 'Fracaso' && riskLossAvailable > 0 && effortCoins > 0}<button type="button" class="effort-reroll" on:click={onAmortizeWillLoss} disabled={pendingRoll}>Amortiguar pérdida: −1 Voluntad · 1 moneda ({riskLossAvailable})</button>{/if}
           {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con 1d6 por la moneda de esfuerzo.</p>{/if}
