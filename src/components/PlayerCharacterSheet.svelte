@@ -273,7 +273,7 @@
               </button>
             {/each}
           </div>
-          <p class="hint">Selecciona los objetos que sean útiles y estén disponibles para esta acción. Cada objeto seleccionado añade +1d6.</p>
+          <p class="hint">Selecciona un único objeto útil y disponible para esta acción. Añade +1d6 y se desmarcará automáticamente después de la tirada.</p>
         {:else}<p class="empty-copy">No hay equipo registrado.</p>{/if}
       </section>
     </div>
