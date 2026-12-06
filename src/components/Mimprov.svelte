@@ -1166,8 +1166,7 @@
 
   function applyConflictFailure(active: boolean, danger: string) {
     if (!active) return 0;
-    const willLoss: Record<string, number> = { Bajo: 1, Medio: 2, Alto: 3 };
-    const requestedLoss = willLoss[danger] ?? 1;
+    const requestedLoss = riskValue(danger) || 1;
     const actualLoss = Math.min(Number(character.will) || 0, requestedLoss);
     if (actualLoss > 0) adjustWill(-actualLoss);
     return actualLoss;
@@ -2829,7 +2828,6 @@
       <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 6 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
       <p>Para utilizarlas, el jugador explica brevemente cómo la acción se relaciona con su Arquetipo o Concepto. El Narrador determina si esa relación resulta pertinente para la ficción.</p>
       <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, gasta una moneda para añadir 1d6 a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
-      <div class="trait"><h3>Forzar una nueva oportunidad</h3><p></p></div>
       <div class="trait"><h3>Amortiguar el Riesgo</h3><p>Después de conocer un fracaso, puedes gastar monedas para reducir la pérdida de Voluntad provocada por el Riesgo. Cada moneda reduce en 1 punto la pérdida. Solo se gastan las monedas que efectivamente reduzcan esa pérdida.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
@@ -2856,7 +2854,7 @@
       <p>Cuando obtiene un crítico, recupera 1 punto de Voluntad. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 6 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
-      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva o de si tiene Ventaja o Desventaja. Si gasta una moneda de esfuerzo para repetir una tirada, vuelve a lanzar esos 2d6 y conserva el resultado menor. Si utiliza una moneda para añadir 1d6 antes de tirar, altera temporalmente esta condición. Mientras esté Abrumado, solo obtiene un crítico si ambos dados muestran 6.</p>
+      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva o de si tiene Ventaja o Desventaja. Si utiliza una moneda para añadir 1d6 antes de tirar, altera temporalmente esta condición. Mientras esté Abrumado, solo obtiene un crítico si ambos dados muestran 6.</p>
       <p>La condición desaparece automáticamente cuando el personaje recupera al menos 1 punto de Voluntad.</p></section>
       
       <section class="section" id="estados"><div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
@@ -2881,7 +2879,7 @@
       <p>Para adquirir y lanzar conjuros es obligatorio tener el Rasgo Iniciado en lo arcano. El jugador elige un conjuro disponible en su ficha y describe cómo pretende utilizarlo. Cada conjuro indica sus efectos, alcance y límites, que deben respetarse durante la partida.</p>
       <h3>Magnitud y Riesgo</h3>
       <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 1 punto de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 3 puntos de Voluntad al fracasar.</p></article></div>
-      <p>La magnitud del conjuro determina su Riesgo propio. Si la situación presenta un Riesgo superior al del conjuro, se aplica el de la situación. La magnitud no añade dados ni concede éxitos adicionales: su función es establecer el Riesgo mínimo que implica realizar el conjuro.</p>
+      <p>La magnitud del conjuro determina su Riesgo propio. El Riesgo propio del conjuro se suma al Riesgo de la situación. La magnitud no añade dados ni concede éxitos adicionales: establece cuánto Riesgo adicional implica realizar el conjuro.</p>
       <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 4, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
       </section>
     </main>
