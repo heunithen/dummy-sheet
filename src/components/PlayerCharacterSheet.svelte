@@ -39,9 +39,8 @@
   export let onSelectApproach: (name: string) => void = () => {};
   export let onSelectTrait: (name: string) => void = () => {};
   export let onRoll: () => void = () => {};
-  export let onSpendEffort: (mode: 'extra-die') => void = () => {};
-  export let riskLossAvailable = 0;
-  export let onAmortizeWillLoss: () => void = () => {};
+  export let onSpendEffort: (mode: 'extra-die' | 'recover-will') => void = () => {};
+  export let onRecoverWillWithEffort: () => void = () => {};
   export let onAdjustWill: (delta: number) => void = () => {};
   export let onAdjustEffort: (delta: number) => void = () => {};
   let cursorX = 0;
@@ -201,7 +200,7 @@
         <section class="sheet-panel resource-panel">
           <h2>Monedas de esfuerzo</h2>
           <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
-            {#each Array.from({ length: 6 }) as _, index}
+            {#each Array.from({ length: 4 }) as _, index}
               <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar una moneda para añadir 1d6 a la tirada" disabled={index >= effortCoins || pendingRoll} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
             <strong class="resource-value">{effortCoins} / 4</strong>
