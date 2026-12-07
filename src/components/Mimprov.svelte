@@ -809,7 +809,7 @@
   }
   function resultDescription(result: string) {
     if (result === 'Éxito con consecuencia') return 'Tienes éxito en lo que intentaste, pero algo empeora o surge una complicación.';
-    if (result === 'Éxito limpio' || result === 'Éxito crítico') return 'Consigues lo que intentaste sin sufrir una consecuencia adicional.';
+    if (result === 'Éxito limpio') return 'Consigues lo que intentaste sin sufrir una consecuencia adicional.';
     if (result === 'Fracaso') return 'No consigues lo que intentaste y la situación puede empeorar.';
     return '';
   }
@@ -1020,8 +1020,8 @@
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: forcedLowRoll = activeStates.includes('Abrumado') || Number(character.will) <= 0;
-  $: dicePool = forcedLowRoll ? (effortDiceBonus > 0 ? 1 : 2) : baseDicePool + effortDiceBonus;
-  $: diceNotation = forcedLowRoll ? (effortDiceBonus > 0 ? '1d6' : '2d6kl1') : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
+  $: dicePool = forcedLowRoll ? (effortDiceBonus > 0 ? effortDiceBonus : 2) : baseDicePool + effortDiceBonus;
+  $: diceNotation = forcedLowRoll ? (effortDiceBonus > 0 ? `${effortDiceBonus}d6kh1` : '2d6kl1') : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
 
   async function checkDicePlusReady(): Promise<boolean> {
     const requestId = `mimprov_ready_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -1095,7 +1095,7 @@
 
   function adjustGmSheetEffort(delta: number) {
     if (![-1, 1].includes(delta) || !gmSheetCharacter) return;
-    const refund = gmSheetEffortBonus > 0 ? 1 : 0;
+    const refund = gmSheetEffortBonus;
     gmSheetEffortBonus = 0;
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins + delta + refund);
   }
@@ -1106,8 +1106,8 @@
     if (gmSheetSelectedSpell && !gmSheetTrait) { gmSheetError = 'Selecciona un Rasgo para lanzar este conjuro.'; return; }
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
-    const pool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
-    const notation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? '1d6' : '2d6kl1') : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
+    const pool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? gmSheetEffortBonus : 2) : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
+    const notation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? `${gmSheetEffortBonus}d6kh1` : '2d6kl1') : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
     const retryPool = approachScore + traitBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus;
     const retryNotation = gmSheetForcedLow ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     gmSheetError = '';
@@ -1124,14 +1124,9 @@
 
   async function spendGmSheetEffort(mode: 'extra-die') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
-    if (mode === 'extra-die' && gmSheetEffortBonus > 0) {
-      gmSheetEffortBonus = 0;
-      updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins + 1);
-      return;
-    }
     if (gmSheetEffortCoins <= 0) return;
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
-    if (mode === 'extra-die') { gmSheetEffortBonus = 1; gmSheetError = ''; return; }
+    if (mode === 'extra-die') { gmSheetEffortBonus += 1; gmSheetError = ''; return; }
   }
 
   async function rollDice() {
@@ -1158,22 +1153,12 @@
     if (pendingDiceRoll) return false;
 
     // Saldo privado del jugador, persistido en su navegador.
-    if (mode === 'extra-die' && effortDiceBonus > 0) {
-      effortDiceBonus = 0;
-      visibleEffortCoins = Math.min(6, visibleEffortCoins + 1);
-      localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
-      if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
-      appendSessionLog({ type: 'effort-cancelled', title: 'Uso de moneda cancelado', detail: 'Cancelaste el dado adicional y devolviste la moneda de esfuerzo.', timestamp: Date.now() });
-      dicePlusError = '';
-      return true;
-    }
-
     if (visibleEffortCoins <= 0) return false;
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
     appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
-    if (mode === 'extra-die') { effortDiceBonus = 1; dicePlusError = ''; }
+    if (mode === 'extra-die') { effortDiceBonus += 1; dicePlusError = ''; }
     return true;
   }
 
@@ -1218,8 +1203,7 @@
     const kept = keptDice.length ? (roll.notation.includes('kl1') ? Math.min(...keptDice) : Math.max(...keptDice)) : Number(data.result.totalValue);
     const critical = dice.filter((value: number) => value === 6).length >= 2;
     const failed = kept <= 3;
-    const result = failed ? 'Fracaso' : kept <= 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
-    const finalResult = critical ? 'Éxito crítico' : result;
+    const finalResult = failed ? 'Fracaso' : kept <= 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
     if (roll.targetPlayerId) {
       gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel };
       const tracker = playerTracker(roll.targetPlayerId);
@@ -1229,7 +1213,7 @@
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const currentCoins = Number(tracker.effortCoins ?? 6);
       const nextWill = Math.max(0, Math.min(6, currentWill - requestedRiskLoss));
-      const nextCoins = Math.min(6, currentCoins + (critical ? 1 : 0));
+      const nextCoins = currentCoins;
       tracker.will = nextWill;
       tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
@@ -1264,14 +1248,6 @@
     OBR.room.setMetadata({ [ROLL_NOTICE_KEY]: { rollId: roll.rollId, result: finalResult, timestamp: Date.now() } }).catch((error) => console.error('No se pudo sincronizar el aviso de resultado mediante la sala', error));
     OBR.broadcast.sendMessage(CONFLICT_ROLL_CHANNEL, { rollId: roll.rollId, playerId: $currentPlayerId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo registrar la tirada del conflicto', error));
 
-    if (critical) {
-      const previousCoins = visibleEffortCoins;
-      visibleEffortCoins = Math.min(6, visibleEffortCoins + 1);
-      localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
-      if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la moneda obtenida por crítico', error));
-      if (visibleEffortCoins > previousCoins) appendSessionLog({ type: 'effort-gained', title: 'Moneda de esfuerzo obtenida', detail: 'Éxito crítico: +1 moneda de esfuerzo.', timestamp: Date.now() });
-      return;
-    }
     if (!failed || roll.effortReroll) return;
   }
 
@@ -2219,7 +2195,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 6). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 6 disponibles</small></div><p class="muted">Cada moneda permite añadir 1d6 a una tirada antes de lanzarla o amortiguar en 1 punto la pérdida de Voluntad después de un fracaso. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 6 disponibles</small></div><p class="muted">Puedes gastar tantas monedas como quieras en una misma tirada: cada una añade 1d6 antes de lanzarla o amortigua en 1 punto la pérdida de Voluntad después de conocer un fracaso. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, tiras 1d6 en esa tirada. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2360,18 +2336,18 @@
             <ul>
               <li>{selectedApproach}: +{selectedApproachScore}d6</li>
               <li>{selectedTrait ? selectedTrait + ': +1d6' : 'Sin Rasgo: +0d6'}</li>
-              <li>{forcedLowRoll ? (effortDiceBonus > 0 ? 'Abrumado + moneda: tira 1d6' : 'Abrumado: tira 2d6 y conserva el menor') : 'Tirada normal: conserva el mayor'}</li>
+              <li>{forcedLowRoll ? (effortDiceBonus > 0 ? `Abrumado: ${effortDiceBonus}d6 de esfuerzo; ignora la condición` : 'Abrumado: tira 2d6 y conserva el menor') : 'Tirada normal: conserva el mayor'}</li>
             </ul>
           </div>
           {#if dicePlusError}<p class="error-message">{dicePlusError}</p>{/if}
           
-          <button class="roll-button" disabled={!!pendingDiceRoll} on:click={rollDice}>{pendingDiceRoll ? 'Tirando…' : effortDiceBonus > 0 ? 'Tirar dados con +1d6' : 'Tirar dados con Dice+'}</button>
-          {#if visibleEffortCoins > 0 || effortDiceBonus > 0}
-            <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>
+          <button class="roll-button" disabled={!!pendingDiceRoll} on:click={rollDice}>{pendingDiceRoll ? 'Tirando…' : effortDiceBonus > 0 ? `Tirar dados con +${effortDiceBonus}d6` : 'Tirar dados con Dice+'}</button>
+          {#if visibleEffortCoins > 0}
+            <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda: añadir +1d6 {effortDiceBonus > 0 ? `(acumulado: +${effortDiceBonus}d6)` : 'a la próxima tirada'}</button>
           {/if}
         </section>
         {#if lastRoll}
-          <section class="card roll-result" class:failure={lastRoll.result === 'Fracaso'} class:consequence={lastRoll.result === 'Éxito con consecuencia'} class:success={lastRoll.result === 'Éxito limpio'} class:critical={lastRoll.result === 'Éxito crítico'}>
+          <section class="card roll-result" class:failure={lastRoll.result === 'Fracaso'} class:consequence={lastRoll.result === 'Éxito con consecuencia'} class:success={lastRoll.result === 'Éxito limpio'} class:critical={lastRoll.critical}>
             <div class="roll-result-heading">
               <div><span class="result-kicker">RESULTADO DE LA TIRADA</span><h2>{lastRoll.result}</h2></div>
               {#if lastRoll.approach}<span class="result-approach">{lastRoll.approach}</span>{/if}
@@ -2382,7 +2358,7 @@
             {#if lastRoll.result === 'Fracaso' && lastRiskLossAvailable > 0 && visibleEffortCoins > 0}
               <button class="secondary full" on:click={amortizeWillLoss}>Amortiguar pérdida: −1 Voluntad · 1 moneda ({lastRiskLossAvailable} por amortiguar)</button>
             {/if}
-            {#if lastRoll.critical}<p class="critical-reward">Éxito crítico: recibes 1 moneda de esfuerzo (máximo 6).</p>{/if}
+            {#if lastRoll.critical}<p class="critical-reward">Crítico narrativo: la acción tiene un giro extraordinario en la ficción. No concede beneficios mecánicos ni monedas adicionales.</p>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}
             {#if selectedMagicSpell && lastRoll.result !== 'Fracaso'}
               <p class="critical-reward">El conjuro se resuelve con el resultado normal de la tirada. Su magnitud no añade éxitos adicionales.</p>
@@ -2406,7 +2382,7 @@
             <p class="muted">Todavía no hay tiradas registradas.</p>
           {/if}
           <div class="result-thresholds">
-            <span><b>1–3</b> Fallo</span><span><b>4–5</b> Éxito con consecuencia</span><span><b>6</b> Éxito limpio</span><span><b>2 o más 6</b> Éxito crítico</span>
+            <span><b>1–3</b> Fallo</span><span><b>4–5</b> Éxito con consecuencia</span><span><b>6</b> Éxito limpio</span><span><b>2 o más 6</b> Crítico narrativo</span>
           </div>
         </section>
       {/if}
@@ -2833,14 +2809,14 @@
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
       <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
       <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
-      <article class="card"><h3>Dos o más 6 · Crítico</h3><p>Obtienes un resultado especialmente favorable y recibes 1 moneda de esfuerzo, sin superar el máximo de 6.</p></article>
+      <article class="card"><h3>Dos o más 6 · Crítico narrativo</h3><p>La acción adquiere un giro especialmente extraordinario en la ficción. El crítico no modifica el resultado mecánico ni concede recursos o beneficios adicionales.</p></article>
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
       <section class="section" id="esfuerzo"><div class="kicker">08 · Superar los límites</div><h2>Monedas de esfuerzo</h2>
       <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 6 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
       <p>Para utilizarlas, el jugador explica brevemente cómo la acción se relaciona con su Arquetipo o Concepto. El Narrador determina si esa relación resulta pertinente para la ficción.</p>
-      <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, gasta una moneda para añadir 1d6 a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
+      <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, puedes gastar una o más monedas para añadir 1d6 por cada moneda a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
       <div class="trait"><h3>Amortiguar el Riesgo</h3><p>Después de conocer un fracaso, puedes gastar monedas para reducir la pérdida de Voluntad provocada por el Riesgo. Cada moneda reduce en 1 punto la pérdida. Solo se gastan las monedas que efectivamente reduzcan esa pérdida.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
@@ -2864,10 +2840,10 @@
       
       <section class="section" id="voluntad"><div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
       <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 6 puntos de Voluntad y nunca puede superar ese máximo.</p>
-      <p>Cuando obtiene un crítico, recibe 1 moneda de esfuerzo, sin superar el máximo de 6. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 6 puntos.</p>
+      <p>El crítico es exclusivamente narrativo y no concede monedas de esfuerzo ni modifica los recursos del personaje. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 6 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
-      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si utiliza una moneda para añadir 1d6 antes de tirar, altera temporalmente esta condición. Mientras esté Abrumado, solo obtiene un crítico si ambos dados muestran 6.</p>
+      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si gasta monedas de esfuerzo antes de tirar, añade 1d6 por cada moneda y puede ignorar temporalmente esta condición. Si aparecen dos o más resultados de 6, el crítico es exclusivamente narrativo.</p>
       <p>La condición desaparece automáticamente cuando el personaje recupera al menos 1 punto de Voluntad.</p></section>
       
       <section class="section" id="estados"><div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
