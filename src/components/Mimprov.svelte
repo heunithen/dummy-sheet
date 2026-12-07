@@ -341,11 +341,11 @@
   }
 ] as const;
   const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string }> = {
-    'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 1, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Místico': { description: 'Se interesa por lo oculto, lo inexplicable y las fuerzas que escapan a la comprensión cotidiana. Observa señales, busca significados y conoce prácticas, tradiciones o saberes poco comunes.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 0 }, traits: ['Observador', 'Conocedor de...'], ability: "Una vez por sesión, lanza 1d6 para percibir lo sobrenatural que te rodea. Con 1–3 no percibes nada. Con 4–5 percibes lo sobrenatural, pero este también te percibe. Con 6 lo percibes sin que advierta tu presencia." },
-    'Investigador': { description: 'Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 1 }, traits: ['Investigador', 'Conocedor de...'], ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
-    'Atlético': { description: 'Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 1, Ingenio: 0 }, traits: ['Atlético', 'Superviviente'], ability: "Una vez por sesión, cuando una acción física importante tenga un fracaso o un éxito con consecuencia, puedes convertir el resultado en un éxito limpio." },
-    'Sociable': { description: 'Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 1 }, traits: ['Persuasivo', 'Liderazgo'], ability: "Una vez por sesión, puedes recurrir a un contacto que podría ayudarte y que tiene relación con la trama. No está obligado a ayudarte; el Narrador determina quién es y cuál es su relación contigo." }
+    'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 2, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
+    'Místico': { description: 'Se interesa por lo oculto, lo inexplicable y las fuerzas que escapan a la comprensión cotidiana. Observa señales, busca significados y conoce prácticas, tradiciones o saberes poco comunes.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 1, Ingenio: 0 }, traits: ['Observador', 'Conocedor de...'], ability: "Una vez por sesión, lanza 1d6 para percibir lo sobrenatural que te rodea. Con 1–3 no percibes nada. Con 4–5 percibes lo sobrenatural, pero este también te percibe. Con 6 lo percibes sin que advierta tu presencia." },
+    'Investigador': { description: 'Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 2 }, traits: ['Investigador', 'Conocedor de...'], ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
+    'Atlético': { description: 'Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Atlético', 'Superviviente'], ability: "Una vez por sesión, cuando una acción física importante tenga un fracaso o un éxito con consecuencia, puedes convertir el resultado en un éxito limpio." },
+    'Sociable': { description: 'Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 1 }, traits: ['Persuasivo', 'Liderazgo'], ability: "Una vez por sesión, puedes recurrir a un contacto que podría ayudarte y que tiene relación con la trama. No está obligado a ayudarte; el Narrador determina quién es y cuál es su relación contigo." }
   };
   const TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
@@ -489,24 +489,34 @@
 
   function normalizeApproaches(value: any, archetypeName = ''): Record<string, number> {
     const source = value && typeof value === 'object' ? value : {};
+    const base = ARCHETYPES[archetypeName]?.approaches || {};
     const normalized: Record<string, number> = {
       Tenacidad: Math.max(0, Math.min(2, Number(source.Tenacidad) || 0)),
       Disciplina: Math.max(0, Math.min(2, Number(source.Disciplina ?? source.Control) || 0)),
       Instinto: Math.max(0, Math.min(2, Number(source.Instinto ?? source.Rapidez) || 0)),
       Ingenio: Math.max(0, Math.min(2, Number(source.Ingenio ?? source.Astucia) || 0))
     };
-    const base = ARCHETYPES[archetypeName]?.approaches || {};
     APPROACHES.forEach((name) => { normalized[name] = Math.max(normalized[name] || 0, base[name] || 0); });
-    const total = APPROACHES.reduce((sum, name) => sum + normalized[name], 0);
-    if (total > 2) {
-      const extra = APPROACHES.map((name, index) => ({ name, index, points: normalized[name] - (base[name] || 0) }))
-        .filter((item) => item.points > 0)
-        .sort((a, b) => b.points - a.points || a.index - b.index)[0];
-      const migrated: Record<string, number> = { Tenacidad: base.Tenacidad || 0, Disciplina: base.Disciplina || 0, Instinto: base.Instinto || 0, Ingenio: base.Ingenio || 0 };
-      if (extra) migrated[extra.name] = (migrated[extra.name] || 0) + 1;
-      return migrated;
-    }
-    return normalized;
+    const migrated: Record<string, number> = {
+      Tenacidad: base.Tenacidad || 0,
+      Disciplina: base.Disciplina || 0,
+      Instinto: base.Instinto || 0,
+      Ingenio: base.Ingenio || 0
+    };
+    let freePoints = 2;
+    const extras = APPROACHES
+      .map((name, index) => ({ name, index, points: Math.max(0, normalized[name] - (base[name] || 0)) }))
+      .sort((a, b) => b.points - a.points || a.index - b.index);
+    extras.forEach(({ name, points }) => {
+      const add = Math.min(points, 2 - (migrated[name] || 0), freePoints);
+      if (add > 0) { migrated[name] += add; freePoints -= add; }
+    });
+    APPROACHES.forEach((name) => {
+      if (freePoints <= 0) return;
+      const add = Math.min(2 - (migrated[name] || 0), freePoints);
+      if (add > 0) { migrated[name] += add; freePoints -= add; }
+    });
+    return migrated;
   }
 
   let character: Character = blankCharacter();
@@ -637,7 +647,7 @@
   $: approachValid = approachTotal === 4 && APPROACHES.every(name => {
     const value = Number(approachDraft[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    return value >= fixed && value <= (fixed ? 2 : 1);
+    return value >= fixed && value <= 2;
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
@@ -1011,7 +1021,7 @@
   $: characterApproachesValid = characterApproachTotal === 4 && APPROACHES.every(name => {
     const value = Number(character.approaches?.[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    return value >= fixed && value <= (fixed ? 2 : 1);
+    return value >= fixed && value <= 2;
   });
   $: inventoryValid = character.traits.length === 3 && character.traits.every(trait => {
     const items = character.inventory.filter(item => item.trait === trait);
@@ -1850,14 +1860,14 @@
   function setApproach(name: string, value: number) {
     const fixedValue = ARCHETYPES[character.archetype]?.approaches[name] || 0;
     if (fixedValue > 0 && value < fixedValue) return;
-    const nextValue = Math.max(fixedValue, Math.min(fixedValue ? 2 : 1, value));
+    const nextValue = Math.max(fixedValue, Math.min(2, value));
     const currentValue = Number(approachDraft[name]) || 0;
     if (approachTotal - currentValue + nextValue > 4) return;
     approachDraft = { ...approachDraft, [name]: nextValue };
   }
   function setCharacterApproach(name: string, value: number) {
     const fixedValue = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    const nextValue = Math.max(fixedValue, Math.min(fixedValue ? 2 : 1, value));
+    const nextValue = Math.max(fixedValue, Math.min(2, value));
     const currentValue = Number(character.approaches[name]) || 0;
     if (characterApproachTotal - currentValue + nextValue > 4) return;
     character.approaches = { ...character.approaches, [name]: nextValue };
@@ -1896,7 +1906,7 @@
   }
   function finishEdit() {
     if (!characterApproachesValid) {
-      alert('Los Enfoques deben sumar exactamente 4 puntos. Solo el Enfoque característico del Arquetipo puede llegar a 2; los demás tienen un máximo de 1.');
+      alert('Los Enfoques deben sumar exactamente 4 puntos. El Arquetipo aporta 2 puntos y ningún Enfoque puede superar 2 puntos en total.');
       return;
     }
     updateCharacter(); editingCharacter = false;
@@ -2077,9 +2087,9 @@
             </div>
           {:else if step === 1}
             <h1>¿Cuál es su arquetipo?</h1>
-            <p>El Arquetipo aporta 1 punto en su Enfoque más característico y 2 Rasgos fijos. Junto con el concepto, también define cuándo puedes gastar monedas de esfuerzo. También otorga una capacidad especial que puedes usar una vez por sesión.</p>
+            <p>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo, y 2 Rasgos fijos. Junto con el concepto, también define cuándo puedes gastar monedas de esfuerzo. También otorga una capacidad especial que puedes usar una vez por sesión.</p>
             <div class="trait-picker"><select value={character.archetype} on:change={(event) => selectArchetype(event.currentTarget.value)}><option value="">Seleccionar arquetipo...</option>{#each Object.keys(ARCHETYPES) as archetype}<option value={archetype}>{archetype}</option>{/each}</select></div>
-            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{ARCHETYPES[character.archetype].description}</p><p>Enfoque característico: {APPROACHES.find(name => ARCHETYPES[character.archetype].approaches[name])} 1.</p><p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p><p><strong>Capacidad — {character.archetype === 'Místico' ? 'Sexto sentido' : character.archetype === 'Valiente' ? 'Inspirar' : character.archetype === 'Investigador' ? 'Una pista' : character.archetype === 'Atlético' ? 'Superación física' : 'Contacto'}:</strong> {ARCHETYPES[character.archetype].ability}</p></div>{/if}
+            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{ARCHETYPES[character.archetype].description}</p><p>Enfoques del Arquetipo: {APPROACHES.filter(name => ARCHETYPES[character.archetype].approaches[name] > 0).map(name => name + ' ' + ARCHETYPES[character.archetype].approaches[name]).join(' · ')}.</p><p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p><p><strong>Capacidad — {character.archetype === 'Místico' ? 'Sexto sentido' : character.archetype === 'Valiente' ? 'Inspirar' : character.archetype === 'Investigador' ? 'Una pista' : character.archetype === 'Atlético' ? 'Superación física' : 'Contacto'}:</strong> {ARCHETYPES[character.archetype].ability}</p></div>{/if}
           {:else if step === 2}
             <h1>¿Cuál es su concepto?</h1>
             <p>Escribe una frase que describa quién es, qué lo caracteriza y qué guía sus acciones. El arquetipo y el concepto están unidos: la acción debe guardar relación con al menos uno de ellos para gastar una moneda de esfuerzo.</p>
@@ -2110,9 +2120,9 @@
             <small class="muted">Cada generación combina al azar rasgos independientes —piel, ojos, cabello, rostro y complexión— en una sola descripción. La selección de rasgos ocurre internamente.</small>
           {:else if step === 5}
             <h1>Distribuye sus Enfoques</h1>
-            <p>El Arquetipo aporta 1 punto en su Enfoque característico. Distribuye 3 puntos adicionales: puedes asignar uno al Enfoque característico para elevarlo a 2 y repartir los otros dos entre dos Enfoques distintos. Los demás Enfoques pueden tener como máximo 1 punto.</p>
+            <p>El Arquetipo aporta 2 puntos de Enfoque. Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos del Arquetipo.</p>
             {#each APPROACHES as name}
-              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Punto asignado por el arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= (ARCHETYPES[character.archetype]?.approaches[name] ? 2 : 1) || approachTotal >= 4}>+</button></div></div>
+              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Punto asignado por el arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= 2 || approachTotal >= 4}>+</button></div></div>
             {/each}
             <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 4</div>
           {:else if step === 6}
@@ -2160,7 +2170,7 @@
               <label>Edad<input bind:value={character.age} on:input={updateCharacter}></label>
               <label>Apariencia<textarea bind:value={character.appearance} on:input={updateCharacter}></textarea></label>
               <label>Experiencia<input bind:value={character.experience} on:input={updateCharacter}></label>
-              <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 4. El Arquetipo aporta 1 punto en su Enfoque característico y se añaden 3 puntos libres. Solo ese Enfoque puede llegar a 2; los demás tienen un máximo de 1.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= (ARCHETYPES[character.archetype]?.approaches[name] ? 2 : 1) || characterApproachTotal >= 4}>+</button></div></div>{/each}
+              <h3>Enfoques</h3><p class="muted">Puntos distribuidos: {characterApproachTotal} / 4. El Arquetipo aporta 2 puntos y se añaden 2 puntos libres. Ningún Enfoque puede superar 2 puntos en total.</p>{#each APPROACHES as name}<div class="approach-row"><strong>{name}</strong><div class="stepper"><button on:click={() => setCharacterApproach(name, character.approaches[name] - 1)} disabled={character.approaches[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{character.approaches[name]}</b><button on:click={() => setCharacterApproach(name, character.approaches[name] + 1)} disabled={character.approaches[name] >= 2 || characterApproachTotal >= 4}>+</button></div></div>{/each}
               <h3>Rasgos</h3>{#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<input list="mimprov-knowledge-options" value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:input={(event) => updateArchetypeKnowledge(event.currentTarget.value)} placeholder="Elige o escribe un conocimiento"></label><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}{#each character.traits as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span>{#if isFixedArchetypeTrait(trait)}<small>Fijo</small>{:else}<button class="remove" on:click={() => removeTrait(trait)}>Quitar</button>{/if}</div>{/each}<div class="trait-picker"><select bind:value={traitDraft}><option value="">Añadir Rasgo...</option>{#each TRAITS.filter((trait) => magicEnabled || trait !== 'Iniciado en lo arcano') as trait}<option value={trait} disabled={character.traits.includes(trait) || character.traits.length >= 3}>{traitLabel(trait, selectedGenre)}</option>{/each}</select>{#if traitDraft === 'Conocedor de...'}<input bind:value={customTraitField} list="mimprov-knowledge-options" placeholder="Elige o escribe un conocimiento"><datalist id="mimprov-knowledge-options">{#each knowledgeOptions(selectedGenre) as option}<option value={option}></option>{/each}</datalist>{/if}<button on:click={addTrait} disabled={!traitDraft || (traitDraft === 'Conocedor de...' && !customTraitField.trim())}>Añadir</button></div>
               <button on:click={finishEdit}>Guardar cambios</button>
             </div>
