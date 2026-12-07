@@ -1122,14 +1122,16 @@
   }
 
   async function spendGmSheetEffort(mode: 'extra-die' | 'recover-will') {
-    if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
-    if (gmSheetEffortCoins <= 0) return;
-    updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
-    if (mode === 'extra-die') { gmSheetEffortBonus += 1; gmSheetError = ''; return; }
-    if (mode === 'recover-will' && gmSheetCharacter.will < gmSheetCharacter.maxWill) {
-      updateGmSheetResources(gmSheetCharacter.will + 1, gmSheetEffortCoins);
+    if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter || gmSheetEffortCoins <= 0) return;
+    if (mode === 'recover-will') {
+      if (gmSheetCharacter.will >= gmSheetCharacter.maxWill) return;
+      updateGmSheetResources(gmSheetCharacter.will + 1, gmSheetEffortCoins - 1);
       appendSessionLog({ type: 'effort-spent', title: 'Voluntad recuperada', detail: 'Se gastó 1 moneda de esfuerzo para recuperar 1 punto de Voluntad.', timestamp: Date.now() });
+      return;
     }
+    updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
+    gmSheetEffortBonus += 1;
+    gmSheetError = '';
   }
 
   async function rollDice() {
@@ -1152,7 +1154,7 @@
     effortDiceBonus = 0;
   }
 
-  async function spendEffort(mode: 'extra-die') {
+  async function spendEffort(mode: 'extra-die' | 'recover-will') {
     if (pendingDiceRoll) return false;
 
     // Saldo privado del jugador, persistido en su navegador.
@@ -1160,8 +1162,15 @@
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
+    if (mode === 'recover-will') {
+      if (character.will >= character.maxWill) { visibleEffortCoins += 1; localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins)); return false; }
+      adjustWill(1);
+      if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la recuperación de Voluntad', error));
+      appendSessionLog({ type: 'effort-spent', title: 'Voluntad recuperada', detail: 'Gastaste 1 moneda de esfuerzo para recuperar 1 punto de Voluntad.', timestamp: Date.now() });
+      return true;
+    }
     appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
-    if (mode === 'extra-die') { effortDiceBonus += 1; dicePlusError = ''; }
+    effortDiceBonus += 1; dicePlusError = '';
     return true;
   }
 
@@ -2286,6 +2295,7 @@
         onSelectTrait={(name) => { selectedTrait = selectedTrait === name ? '' : name; if (!selectedTrait) rollHelp = false; }}
         onRoll={rollDice}
         onSpendEffort={spendEffort}
+        onRecoverWillWithEffort={recoverWillWithEffort}
         onAdjustWill={(delta) => adjustWill(delta)}
         onAdjustEffort={(delta) => adjustEffortCoins(delta)}
         onUploadPortrait={uploadCharacterPortrait}
@@ -2821,7 +2831,7 @@
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 3. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
       <p>En las acciones normales, el Narrador establece el nivel de Riesgo según lo que podría ocurrir si el personaje fracasa. En la magia, cada conjuro tiene un Riesgo propio determinado por su magnitud. Ese Riesgo se suma al Riesgo de la situación.</p>
-      <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad al fracasar</th></tr></thead><tbody><tr><td>Riesgo bajo</td><td>2 puntos</td></tr><tr><td>Riesgo medio</td><td>3 puntos</td></tr><tr><td>Riesgo alto</td><td>4 puntos</td></tr></tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad al fracasar</th></tr></thead><tbody><tr><td>Riesgo bajo</td><td>1 punto</td></tr><tr><td>Riesgo medio</td><td>2 puntos</td></tr><tr><td>Riesgo alto</td><td>3 puntos</td></tr></tbody></table></div>
       <div class="callout gold">El Riesgo debe conocerse antes de realizar la tirada. El jugador conoce así cuánto puede perder si fracasa. Las monedas de esfuerzo no reducen esa pérdida.</div></section>
       
       <section class="section" id="conflictos"><div class="kicker">10 · Oposición sostenida</div><h2>Conflictos</h2>
