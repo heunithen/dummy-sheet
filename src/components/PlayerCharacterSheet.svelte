@@ -88,7 +88,7 @@
     Debilitado: 'Enfermedad, intoxicación o debilidad física. Afecta al Enfoque Tenacidad.',
     Ansioso: 'Miedo, terror o intimidación. Afecta al Enfoque Disciplina.',
     Confundido: 'Percepción o pensamiento alterados. Afecta al Enfoque Ingenio.',
-    Abrumado: 'Siempre tira 2d6 y conserva el menor. Si gasta monedas de esfuerzo, añade 1d6 por moneda e ignora temporalmente esta condición.'
+    Abrumado: 'Siempre tira 2d6 y conserva el menor. Las monedas de esfuerzo no eliminan esta condición.'
   };
   const archetypeAbilities: Record<string, { name: string; description: string }> = {
     'Valiente': { name: 'Inspirar', description: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
