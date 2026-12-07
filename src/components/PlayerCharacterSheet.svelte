@@ -39,8 +39,7 @@
   export let onSelectApproach: (name: string) => void = () => {};
   export let onSelectTrait: (name: string) => void = () => {};
   export let onRoll: () => void = () => {};
-  export let onSpendEffort: (mode: 'extra-die' | 'recover-will') => void = () => {};
-  export let onRecoverWillWithEffort: () => void = () => {};
+  export let onSpendEffort: (mode: 'extra-die') => void = () => {};
   export let onAdjustWill: (delta: number) => void = () => {};
   export let onAdjustEffort: (delta: number) => void = () => {};
   let cursorX = 0;
@@ -212,7 +211,6 @@
           </div>
           {#if lastRoll?.critical}<p class="effort-bonus">Crítico narrativo: no concede beneficios mecánicos ni monedas adicionales.</p>{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">{effortDiceBonus} moneda(s) gastada(s): +{effortDiceBonus}d6 preparado(s) para la próxima tirada.</p>{/if}
-          {#if effortCoins > 0 && Number(character.will) < Number(character.maxWill || 4)}<button type="button" class="effort-reroll" on:click={onRecoverWillWithEffort} disabled={pendingRoll}>Recuperar 1 Voluntad · 1 moneda</button>{/if}
           {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con {effortDiceBonus}d6 por las monedas de esfuerzo, ignorando temporalmente la condición.</p>{/if}
         </section>
       </div>
