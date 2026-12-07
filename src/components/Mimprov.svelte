@@ -1115,18 +1115,21 @@
     gmSheetEffortBonus = 0;
   }
 
-  function amortizeGmSheetWillLoss() {
-    if (gmSheetRiskLossAvailable <= 0 || gmSheetEffortCoins <= 0 || !gmSheetCharacter) return;
-    gmSheetRiskLossAvailable -= 1;
+  function recoverGmSheetWill() {
+    if (gmSheetEffortCoins <= 0 || !gmSheetCharacter || gmSheetCharacter.will >= gmSheetCharacter.maxWill) return;
     updateGmSheetResources(gmSheetCharacter.will + 1, gmSheetEffortCoins - 1);
-    appendSessionLog({ type: 'effort-spent', title: 'Riesgo amortiguado', detail: 'Se gastó 1 moneda de esfuerzo para amortiguar 1 punto de Voluntad.', timestamp: Date.now() });
+    appendSessionLog({ type: 'effort-spent', title: 'Voluntad recuperada', detail: 'Se gastó 1 moneda de esfuerzo para recuperar 1 punto de Voluntad.', timestamp: Date.now() });
   }
 
-  async function spendGmSheetEffort(mode: 'extra-die') {
+  async function spendGmSheetEffort(mode: 'extra-die' | 'recover-will') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter) return;
     if (gmSheetEffortCoins <= 0) return;
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
     if (mode === 'extra-die') { gmSheetEffortBonus += 1; gmSheetError = ''; return; }
+    if (mode === 'recover-will' && gmSheetCharacter.will < gmSheetCharacter.maxWill) {
+      updateGmSheetResources(gmSheetCharacter.will + 1, gmSheetEffortCoins);
+      appendSessionLog({ type: 'effort-spent', title: 'Voluntad recuperada', detail: 'Se gastó 1 moneda de esfuerzo para recuperar 1 punto de Voluntad.', timestamp: Date.now() });
+    }
   }
 
   async function rollDice() {
@@ -1162,14 +1165,13 @@
     return true;
   }
 
-  function amortizeWillLoss() {
-    if (lastRiskLossAvailable <= 0 || visibleEffortCoins <= 0) return;
-    lastRiskLossAvailable -= 1;
+  function recoverWillWithEffort() {
+    if (visibleEffortCoins <= 0 || character.will >= character.maxWill) return;
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     adjustWill(1);
-    if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la amortiguación del Riesgo', error));
-    appendSessionLog({ type: 'effort-spent', title: 'Riesgo amortiguado', detail: 'Gastaste 1 moneda de esfuerzo para recuperar 1 punto de Voluntad perdido por el fracaso.', timestamp: Date.now() });
+    if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la recuperación de Voluntad', error));
+    appendSessionLog({ type: 'effort-spent', title: 'Voluntad recuperada', detail: 'Gastaste 1 moneda de esfuerzo para recuperar 1 punto de Voluntad.', timestamp: Date.now() });
   }
 
   function applyConflictFailure(active: boolean, danger: string) {
@@ -2194,7 +2196,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 4 disponibles</small></div><p class="muted">Puedes gastar tantas monedas como quieras en una misma tirada: cada una añade 1d6 antes de lanzarla o amortigua en 1 punto la pérdida de Voluntad después de conocer un fracaso. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 4 disponibles</small></div><p class="muted">Puedes gastar tantas monedas como quieras en una misma tirada: cada una añade 1d6 antes de lanzarla. También puedes gastar monedas para recuperar Voluntad: cada moneda recupera 1 punto, sin superar tu máximo. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas monedas de esfuerzo, añades 1d6 por moneda e ignoras temporalmente esta condición. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2354,9 +2356,7 @@
             <p class="result-description">{resultDescription(lastRoll.result)}</p>
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
-            {#if lastRoll.result === 'Fracaso' && lastRiskLossAvailable > 0 && visibleEffortCoins > 0}
-              <button class="secondary full" on:click={amortizeWillLoss}>Amortiguar pérdida: −1 Voluntad · 1 moneda ({lastRiskLossAvailable} por amortiguar)</button>
-            {/if}
+
             {#if lastRoll.critical}<p class="critical-reward">Crítico narrativo: la acción tiene un giro extraordinario en la ficción. No concede beneficios mecánicos ni monedas adicionales.</p>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}
             {#if selectedMagicSpell && lastRoll.result !== 'Fracaso'}
@@ -2447,7 +2447,7 @@
           <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–3).</p><p>Las monedas solo permiten añadir 1d6 antes de una tirada o amortiguar la pérdida de Voluntad después de un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–3).</p><p>Las monedas permiten añadir 1d6 antes de una tirada o recuperar 1 punto de Voluntad por moneda gastada, sin superar el máximo. No reducen la pérdida de Voluntad causada por un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2822,7 +2822,7 @@
       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 3. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
       <p>En las acciones normales, el Narrador establece el nivel de Riesgo según lo que podría ocurrir si el personaje fracasa. En la magia, cada conjuro tiene un Riesgo propio determinado por su magnitud. Ese Riesgo se suma al Riesgo de la situación.</p>
       <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad al fracasar</th></tr></thead><tbody><tr><td>Riesgo bajo</td><td>2 puntos</td></tr><tr><td>Riesgo medio</td><td>3 puntos</td></tr><tr><td>Riesgo alto</td><td>4 puntos</td></tr></tbody></table></div>
-      <div class="callout gold">El Riesgo debe conocerse antes de realizar la tirada. El jugador sabe así qué puede perder si fracasa y puede decidir si desea asumirlo o utilizar monedas de esfuerzo para amortiguar la pérdida después de conocer el resultado.</div></section>
+      <div class="callout gold">El Riesgo debe conocerse antes de realizar la tirada. El jugador conoce así cuánto puede perder si fracasa. Las monedas de esfuerzo no reducen esa pérdida.</div></section>
       
       <section class="section" id="conflictos"><div class="kicker">10 · Oposición sostenida</div><h2>Conflictos</h2>
       <p>Un Conflicto es una situación de oposición sostenida y peligrosa en la que los personajes intentan superar a un adversario, una amenaza o una circunstancia peligrosa. Puede representar una pelea, una persecución, una infiltración, una discusión decisiva o cualquier desafío que necesite resolverse mediante varias acciones relacionadas.</p>
@@ -2863,7 +2863,7 @@
       <h3>Magnitud y Riesgo</h3>
       <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 1 punto de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 3 puntos de Voluntad al fracasar.</p></article></div>
       <p>La magnitud del conjuro determina su Riesgo propio: bajo (1), medio (2) o alto (3). Ese valor se suma al Riesgo de la situación. La magnitud no añade dados ni concede éxitos adicionales: establece cuánto Riesgo adicional implica realizar el conjuro.</p>
-      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 3, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
+      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 3, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. La pérdida se aplica íntegramente; las monedas de esfuerzo no pueden reducirla. Después, el personaje puede gastarlas para recuperar Voluntad, a razón de 1 punto por moneda, sin superar su máximo. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
       </section>
     </main>
   {/if}
