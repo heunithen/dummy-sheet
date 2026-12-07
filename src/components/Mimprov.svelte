@@ -667,8 +667,8 @@
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
   $: gmSheetStatePenalty = gmSheetStates.some((stateName) => { const state = STATES.find((item) => item.name === stateName); return stateName !== 'Abrumado' && !!state && (state.enfoque === gmSheetApproach || state.enfoque === 'Todos'); }) ? 1 : 0;
   $: gmSheetForcedLow = gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0;
-  $: gmSheetDicePool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? 1 : 2) : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
-  $: gmSheetNotation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? '1d6' : '2d6kl1') : gmSheetDicePool <= 0 ? '2d6kl1' : `${gmSheetDicePool}d6kh1`;
+  $: gmSheetDicePool = gmSheetForcedLow ? 2 : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
+  $: gmSheetNotation = gmSheetForcedLow ? '2d6kl1' : gmSheetDicePool <= 0 ? '2d6kl1' : `${gmSheetDicePool}d6kh1`;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
 
@@ -1020,8 +1020,8 @@
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: forcedLowRoll = activeStates.includes('Abrumado') || Number(character.will) <= 0;
-  $: dicePool = forcedLowRoll ? (effortDiceBonus > 0 ? effortDiceBonus : 2) : baseDicePool + effortDiceBonus;
-  $: diceNotation = forcedLowRoll ? (effortDiceBonus > 0 ? `${effortDiceBonus}d6kh1` : '2d6kl1') : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
+  $: dicePool = forcedLowRoll ? 2 : baseDicePool + effortDiceBonus;
+  $: diceNotation = forcedLowRoll ? '2d6kl1' : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
 
   async function checkDicePlusReady(): Promise<boolean> {
     const requestId = `mimprov_ready_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -1106,8 +1106,8 @@
     if (gmSheetSelectedSpell && !gmSheetTrait) { gmSheetError = 'Selecciona un Rasgo para lanzar este conjuro.'; return; }
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
-    const pool = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? gmSheetEffortBonus : 2) : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
-    const notation = gmSheetForcedLow ? (gmSheetEffortBonus > 0 ? `${gmSheetEffortBonus}d6kh1` : '2d6kl1') : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
+    const pool = gmSheetForcedLow ? 2 : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
+    const notation = gmSheetForcedLow ? '2d6kl1' : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
     const retryPool = approachScore + traitBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus;
     const retryNotation = gmSheetForcedLow ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     gmSheetError = '';
@@ -2428,7 +2428,7 @@
           <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–3).</p><p>Las monedas permiten añadir 1d6 antes de una tirada o recuperar 1 punto de Voluntad por moneda gastada, sin superar el máximo. No reducen la pérdida de Voluntad causada por un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–3).</p><p>Las monedas de esfuerzo solo permiten añadir 1d6 a la reserva de una tirada. No tienen ningún otro uso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2717,7 +2717,7 @@
       <ol class="steps">
       <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 1 punto en su Enfoque más característico y 2 Rasgos fijos.</div></li>
       <li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos su identidad y determinan cuándo puede gastar monedas de esfuerzo.</div></li>
-      <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos adicionales entre los cuatro Enfoques. Puedes asignar 1 de ellos al Enfoque característico del Arquetipo para elevarlo a 2; el otro punto debe ir a un Enfoque distinto. Los demás Enfoques no pueden superar 1. Comienzas con 3 puntos en total.</div></li>
+      <li><div><b>Completa tus Enfoques.</b><br>Distribuye 3 puntos adicionales entre los cuatro Enfoques. Puedes asignar 1 de ellos al Enfoque característico del Arquetipo para elevarlo a 2; los otros dos deben repartirse entre dos Enfoques distintos. Los demás Enfoques no pueden superar 1. Comienzas con 4 puntos en total.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible. «Iniciado en lo arcano» es una opción adicional, no un Rasgo fijo de ningún Arquetipo.</div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
       <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y recibes 4 monedas de esfuerzo al inicio de cada sesión.</div></li>
