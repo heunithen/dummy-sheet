@@ -987,8 +987,8 @@
     );
     const kept = keptDice.length ? (roll.notation.includes('kl1') ? Math.min(...keptDice) : Math.max(...keptDice)) : Number(data.result.totalValue);
     const critical = dice.filter((value: number) => value === 6).length >= 2;
-    const failed = kept <= 4;
-    const result = failed ? 'Fracaso' : kept === 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
+    const failed = kept <= 3;
+    const result = failed ? 'Fracaso' : kept <= 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
     const finalResult = critical ? 'Éxito crítico' : result;
     lastRoll = {
       dice, kept, pool: roll.pool,
@@ -2209,7 +2209,7 @@
             <p class="muted">Todavía no hay tiradas registradas.</p>
           {/if}
           <div class="result-thresholds">
-            <span><b>1–4</b> Fallo</span><span><b>5</b> Éxito con consecuencia</span><span><b>6</b> Éxito limpio</span><span><b>2 o más 6</b> Éxito crítico</span>
+            <span><b>1–3</b> Fallo</span><span><b>4–5</b> Éxito con consecuencia</span><span><b>6</b> Éxito limpio</span><span><b>2 o más 6</b> Éxito crítico</span>
           </div>
         </section>
       {/if}
@@ -2254,7 +2254,7 @@
               </div>
             {/if}
           </div>
-          <p class="muted">Todos los personajes participan al iniciar. Marca la casilla para eximir a alguien; si la desmarcas durante el conflicto, entra y comienza a contar sus dos tiradas. El peligro determina la pérdida de Voluntad al fracasar. Cada 6 reduce la Resistencia en 1; un 5 no la reduce. Fallo: Bajo −1 Voluntad · Medio −2 · Alto −3.</p>
+          <p class="muted">Todos los personajes participan al iniciar. Marca la casilla para eximir a alguien; si la desmarcas durante el conflicto, entra y comienza a contar sus dos tiradas. El peligro determina la pérdida de Voluntad al fracasar. Cada 6 reduce la Resistencia en 1; un 4 o 5 consigue la acción con una consecuencia, pero no reduce Resistencia. Fallo (1–3): Bajo −1 Voluntad · Medio −2 · Alto −3.</p>
           {#if gmTracker.conflict.result}<p class="conflict-result">{gmTracker.conflict.result}</p>{/if}
           <div class="gm-conflict-actions"><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button><button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button><p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? `Riesgo ${gmTracker.conflict.singleRollRisk.danger} pendiente: lo asumirá quien realice la primera tirada.` : (gmTracker.conflict.active ? 'Conflicto activo · finaliza cuando cada personaje no exento complete dos tiradas.' : 'No hay un conflicto activo.')}</p></div>
         </section>
@@ -2452,8 +2452,8 @@
         </ul>
         <p>En una tirada normal se conserva el dado más alto. Con desventaja también se conserva el más alto de los dados que se tiren.</p>
         <div class="rules-outcomes">
-          <div><strong>1–4</strong><span>Fracaso</span></div>
-          <div><strong>5</strong><span>Éxito con consecuencia</span></div>
+          <div><strong>1–3</strong><span>Fracaso</span></div>
+          <div><strong>4–5</strong><span>Éxito con consecuencia</span></div>
           <div><strong>6</strong><span>Éxito limpio</span></div>
         </div>
         <p>Si en una tirada aparecen dos o más resultados de 6, obtienes un <strong>éxito crítico</strong> y recuperas 1 punto de Voluntad, sin superar tu máximo.</p>
@@ -2511,7 +2511,7 @@
         <ul>
           <li>El conflicto dura un máximo de dos rondas. Cada participante dispone de una acción por ronda.</li>
           <li>La Resistencia base equivale a 2 puntos por participante. El Narrador puede ajustarla antes de comenzar para representar la escala o fortaleza de la oposición.</li>
-          <li>Cada dado que muestre un 6 reduce la Resistencia en 1. Un 5 logra la acción con una consecuencia, pero no reduce Resistencia. Un fracaso pierde Voluntad según el peligro: <strong>Bajo −1, Medio −2, Alto −3</strong>.</li>
+          <li>Cada dado que muestre un 6 reduce la Resistencia en 1. Un 4 o 5 logra la acción con una consecuencia, pero no reduce Resistencia. Un fracaso pierde Voluntad según el peligro: <strong>Bajo −1, Medio −2, Alto −3</strong>.</li>
           <li>Victoria decisiva: la Resistencia llega a 0. Victoria por resistencia: al terminar la segunda ronda, la Voluntad conjunta de los participantes, incluidos los Abrumados, iguala o supera la Resistencia restante. La igualdad es victoria.</li>
           <li>Derrota: todos los participantes llegan a 0 Voluntad o, al terminar la segunda ronda, la Voluntad conjunta es inferior a la Resistencia restante.</li>
           <li>El Narrador administra el nivel de peligro, la Resistencia y los Estados de los personajes. El Riesgo determina el coste del fracaso, no la dificultad de la oposición.</li>
