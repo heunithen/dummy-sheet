@@ -202,7 +202,7 @@
           <h2>Monedas de esfuerzo</h2>
           <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
             {#each Array.from({ length: 6 }) as _, index}
-              <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar moneda para añadir un dado" disabled={index >= effortCoins || pendingRoll || effortDiceBonus > 0} on:click={() => onSpendEffort('extra-die')}>✦</button>
+              <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar una moneda para añadir 1d6 a la tirada" disabled={index >= effortCoins || pendingRoll} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
             <strong class="resource-value">{effortCoins} / 6</strong>
           </div>
@@ -211,10 +211,10 @@
             <span>Ajustar monedas</span>
             <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 6} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
           </div>
-          {#if lastRoll?.critical}<p class="effort-bonus">Éxito crítico: +1 moneda de esfuerzo (máximo 6).</p>{/if}
-          {#if effortDiceBonus > 0}<p class="effort-bonus">Moneda gastada: +1d6 preparado para la próxima tirada.</p>{/if}
+          {#if lastRoll?.critical}<p class="effort-bonus">Crítico narrativo: no concede beneficios mecánicos ni monedas adicionales.</p>{/if}
+          {#if effortDiceBonus > 0}<p class="effort-bonus">{effortDiceBonus} moneda(s) gastada(s): +{effortDiceBonus}d6 preparado(s) para la próxima tirada.</p>{/if}
           {#if lastRoll?.result === 'Fracaso' && riskLossAvailable > 0 && effortCoins > 0}<button type="button" class="effort-reroll" on:click={onAmortizeWillLoss} disabled={pendingRoll}>Amortiguar pérdida: −1 Voluntad · 1 moneda ({riskLossAvailable})</button>{/if}
-          {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con 1d6 por la moneda de esfuerzo.</p>{/if}
+          {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con {effortDiceBonus}d6 por las monedas de esfuerzo, ignorando temporalmente la condición.</p>{/if}
         </section>
       </div>
 
