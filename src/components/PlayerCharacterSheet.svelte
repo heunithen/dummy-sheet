@@ -90,7 +90,7 @@
     Debilitado: 'Enfermedad, intoxicación o debilidad física. Afecta al Enfoque Tenacidad.',
     Ansioso: 'Miedo, terror o intimidación. Afecta al Enfoque Disciplina.',
     Confundido: 'Percepción o pensamiento alterados. Afecta al Enfoque Ingenio.',
-    Abrumado: 'Siempre tira 2d6 y conserva el menor; con una moneda para añadir un dado, tira 1d6.'
+    Abrumado: 'Siempre tira 2d6 y conserva el menor. Si gasta monedas de esfuerzo, añade 1d6 por moneda e ignora temporalmente esta condición.'
   };
   const archetypeAbilities: Record<string, { name: string; description: string }> = {
     'Valiente': { name: 'Inspirar', description: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
@@ -194,7 +194,7 @@
             <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= Number(character.maxWill || 6)} aria-label="Recuperar 1 punto de Voluntad">+</button>
           </div>
           {#if forcedLowRoll}
-            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor, salvo que uses una moneda para añadir un dado; entonces tiras 1d6.</p>
+            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor. Si gastas monedas de esfuerzo, añades 1d6 por moneda e ignoras temporalmente esta condición.</p>
           {:else}<p class="hint">La Voluntad representa la capacidad del personaje para sostenerse frente a la presión.</p>{/if}
         </section>
 
