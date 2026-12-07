@@ -1211,7 +1211,7 @@
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
       const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
-      const nextWill = Math.max(0, Math.min(6, currentWill - requestedRiskLoss));
+      const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
       const nextCoins = Number(tracker.effortCoins ?? 4);
       tracker.will = nextWill;
       tracker.effortCoins = nextCoins;
@@ -1476,7 +1476,7 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              character = { ...character, will: 4, maxWill: 4 }; visibleEffortCoins = 6; localStorage.setItem(effortCoinsStorageKey, '6'); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 6, effortCoins: 6 }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
+              character = { ...character, will: 4, maxWill: 4 }; visibleEffortCoins = 4; localStorage.setItem(effortCoinsStorageKey, '4'); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 4, effortCoins: 4 }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
               visibleStates = [];
               resetSheetRollSelection();
               pendingRerollWillRecovery = 0;
@@ -1533,7 +1533,7 @@
       const resourceMigrationKey = `mimprov-resource-rules-v2-${roomId}-${playerId}`;
       const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
       if (!localStorage.getItem(resourceMigrationKey)) {
-        visibleEffortCoins = 6;
+        visibleEffortCoins = 4;
         localStorage.setItem(effortCoinsStorageKey, '6');
         localStorage.setItem(resourceMigrationKey, '1');
       } else {
@@ -2741,7 +2741,7 @@
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos adicionales entre los cuatro Enfoques. Puedes asignar 1 de ellos al Enfoque característico del Arquetipo para elevarlo a 2; el otro punto debe ir a un Enfoque distinto. Los demás Enfoques no pueden superar 1. Comienzas con 3 puntos en total.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible. «Iniciado en lo arcano» es una opción adicional, no un Rasgo fijo de ningún Arquetipo.</div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
-      <li><div><b>Anota tus recursos.</b><br>Comienzas con 6 puntos de Voluntad y recibes 6 monedas de esfuerzo al inicio de cada sesión.</div></li>
+      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y recibes 4 monedas de esfuerzo al inicio de cada sesión.</div></li>
       </ol>
       <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
       
@@ -2813,7 +2813,7 @@
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
       <section class="section" id="esfuerzo"><div class="kicker">08 · Superar los límites</div><h2>Monedas de esfuerzo</h2>
-      <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 6 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
+      <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 4 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
       <p>Para utilizarlas, el jugador explica brevemente cómo la acción se relaciona con su Arquetipo o Concepto. El Narrador determina si esa relación resulta pertinente para la ficción.</p>
       <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, puedes gastar una o más monedas para añadir 1d6 por cada moneda a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
       <div class="trait"><h3>Amortiguar el Riesgo</h3><p>Después de conocer un fracaso, puedes gastar monedas para reducir la pérdida de Voluntad provocada por el Riesgo. Cada moneda reduce en 1 punto la pérdida. Solo se gastan las monedas que efectivamente reduzcan esa pérdida.</p></div></section>
@@ -2838,7 +2838,7 @@
       <p>Después de resolver las consecuencias, el Narrador describe el desenlace y la partida continúa desde la nueva situación.</p></section>
       
       <section class="section" id="voluntad"><div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
-      <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 6 puntos de Voluntad y nunca puede superar ese máximo.</p>
+      <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 4 puntos de Voluntad y nunca puede superar ese máximo.</p>
       <p>El crítico es exclusivamente narrativo y no concede monedas de esfuerzo ni modifica los recursos del personaje. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
@@ -2861,7 +2861,7 @@
       <p>La magia es una posibilidad que depende de la ambientación de cada partida. Si el grupo acuerda que existe magia en el mundo, queda habilitada la posibilidad de adquirir el Rasgo <b>Iniciado en lo arcano</b> durante la creación del personaje. Si la partida no incluye magia, este Rasgo y los conjuros no están disponibles.</p>
       <p>Para adquirir y lanzar conjuros es obligatorio tener el Rasgo Iniciado en lo arcano. El jugador elige un conjuro disponible en su ficha y describe cómo pretende utilizarlo. Cada conjuro indica sus efectos, alcance y límites, que deben respetarse durante la partida.</p>
       <h3>Magnitud y Riesgo</h3>
-      <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 3 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 4 puntos de Voluntad al fracasar.</p></article></div>
+      <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 1 punto de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 3 puntos de Voluntad al fracasar.</p></article></div>
       <p>La magnitud del conjuro determina su Riesgo propio: bajo (1), medio (2) o alto (3). Ese valor se suma al Riesgo de la situación. La magnitud no añade dados ni concede éxitos adicionales: establece cuánto Riesgo adicional implica realizar el conjuro.</p>
       <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 3, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
       </section>
