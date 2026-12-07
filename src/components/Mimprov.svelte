@@ -1217,8 +1217,8 @@
     );
     const kept = keptDice.length ? (roll.notation.includes('kl1') ? Math.min(...keptDice) : Math.max(...keptDice)) : Number(data.result.totalValue);
     const critical = dice.filter((value: number) => value === 6).length >= 2;
-    const failed = kept <= 4;
-    const result = failed ? 'Fracaso' : kept === 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
+    const failed = kept <= 3;
+    const result = failed ? 'Fracaso' : kept <= 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
     const finalResult = critical ? 'Éxito crítico' : result;
     if (roll.targetPlayerId) {
       gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel };
@@ -2406,7 +2406,7 @@
             <p class="muted">Todavía no hay tiradas registradas.</p>
           {/if}
           <div class="result-thresholds">
-            <span><b>1–4</b> Fallo</span><span><b>5</b> Éxito con consecuencia</span><span><b>6</b> Éxito limpio</span><span><b>2 o más 6</b> Éxito crítico</span>
+            <span><b>1–3</b> Fallo</span><span><b>4–5</b> Éxito con consecuencia</span><span><b>6</b> Éxito limpio</span><span><b>2 o más 6</b> Éxito crítico</span>
           </div>
         </section>
       {/if}
@@ -2472,7 +2472,7 @@
           <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (2); magia moderada: riesgo medio (3); magia extraordinaria: riesgo alto (4).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–4).</p><p>Las monedas solo permiten añadir 1d6 antes de una tirada o amortiguar la pérdida de Voluntad después de un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (2); magia moderada: riesgo medio (3); magia extraordinaria: riesgo alto (4).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–3).</p><p>Las monedas solo permiten añadir 1d6 antes de una tirada o amortiguar la pérdida de Voluntad después de un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2831,8 +2831,8 @@
       <h3>Interpretar el resultado</h3>
       <div class="grid2">
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
-      <article class="card"><h3>5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
-      <article class="card"><h3>1–4 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
+      <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
+      <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
       <article class="card"><h3>Dos o más 6 · Crítico</h3><p>Obtienes un resultado especialmente favorable y recibes 1 moneda de esfuerzo, sin superar el máximo de 6.</p></article>
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
@@ -2844,7 +2844,7 @@
       <div class="trait"><h3>Amortiguar el Riesgo</h3><p>Después de conocer un fracaso, puedes gastar monedas para reducir la pérdida de Voluntad provocada por el Riesgo. Cada moneda reduce en 1 punto la pérdida. Solo se gastan las monedas que efectivamente reduzcan esa pérdida.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-      <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 4. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
+      <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 3. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
       <p>En las acciones normales, el Narrador establece el nivel de Riesgo según lo que podría ocurrir si el personaje fracasa. En la magia, cada conjuro tiene un Riesgo propio determinado por su magnitud. Ese Riesgo se suma al Riesgo de la situación.</p>
       <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad al fracasar</th></tr></thead><tbody><tr><td>Riesgo bajo</td><td>2 puntos</td></tr><tr><td>Riesgo medio</td><td>3 puntos</td></tr><tr><td>Riesgo alto</td><td>4 puntos</td></tr></tbody></table></div>
       <div class="callout gold">El Riesgo debe conocerse antes de realizar la tirada. El jugador sabe así qué puede perder si fracasa y puede decidir si desea asumirlo o utilizar monedas de esfuerzo para amortiguar la pérdida después de conocer el resultado.</div></section>
@@ -2855,8 +2855,8 @@
       <p>Un personaje puede ayudar a otro durante su acción. Para hacerlo, debe tener el mismo Rasgo que está utilizando el personaje al que ayuda y poder colaborar con él dentro de la ficción. La Ayuda aporta 1d6 adicional a la tirada del personaje asistido, pero consume la acción de quien ayuda durante esa ronda. Solo una persona puede ayudar en cada tirada.</p>
       <ul>
       <li>Cada dado que muestre un 6 acerca a los personajes al final del conflicto sin consecuencias.</li>
-      <li>Un resultado de 5 consigue la acción con una consecuencia narrativa o un Estado.</li>
-      <li>Un resultado de 1 a 4 es un fracaso: el personaje pierde Voluntad según el Riesgo establecido. Como en cualquier otra tirada, el Narrador puede asignarle un Estado si la situación lo justifica.</li>
+      <li>Un resultado de 4 o 5 consigue la acción con una consecuencia narrativa o un Estado.</li>
+      <li>Un resultado de 1 a 3 es un fracaso: el personaje pierde Voluntad según el Riesgo establecido. Como en cualquier otra tirada, el Narrador puede asignarle un Estado si la situación lo justifica.</li>
       </ul>
       <p>Al finalizar el Conflicto, los personajes obtienen la victoria si al menos uno de ellos conserva 1 o más puntos de Voluntad. Si ninguno conserva Voluntad, los personajes pierden el Conflicto y se revisan sus consecuencias.</p>
       <p>Ante una derrota, cada jugador cuyo personaje haya caído puede decidir si su personaje muere o sobrevive con una secuela permanente. Si elige sobrevivir, pierde permanentemente 1 dado de uno de sus Enfoques en el que todavía tenga al menos 1 dado. La secuela debe guardar relación con lo ocurrido durante el Conflicto y con la ficción de la partida.</p>
@@ -2888,7 +2888,7 @@
       <h3>Magnitud y Riesgo</h3>
       <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 3 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 4 puntos de Voluntad al fracasar.</p></article></div>
       <p>La magnitud del conjuro determina su Riesgo propio: bajo (2), medio (3) o alto (4). Ese valor se suma al Riesgo de la situación. La magnitud no añade dados ni concede éxitos adicionales: establece cuánto Riesgo adicional implica realizar el conjuro.</p>
-      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 4, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
+      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 3, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
       </section>
     </main>
   {/if}
