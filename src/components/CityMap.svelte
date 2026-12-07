@@ -26,6 +26,7 @@
   let selectedPinId: string | null = null;
   let draggingPinId: string | null = null;
   let saving = false;
+  let imageLoadError = false;
 
   $: imageTransform = `translate(${offsetX}px, ${offsetY}px) scale(${zoomLevel})`;
   $: stageStyle = `width:${stageWidth}px;height:${stageHeight}px;left:${stageLeft}px;top:${stageTop}px;transform:${imageTransform};`;
@@ -250,7 +251,8 @@
         src={cityMapImage}
         alt="Mapa ilustrado de la Ciudad de Antigua"
         draggable="false"
-        on:load={updateImageBounds}
+        on:load={() => { imageLoadError = false; updateImageBounds(); }}
+        on:error={() => { imageLoadError = true; console.error('No se pudo cargar la imagen del mapa de Antigua:', cityMapImage); }}
       />
       {#each pins as pin (pin.id)}
         <button
@@ -271,6 +273,9 @@
         </button>
       {/each}
     </div>
+    {#if imageLoadError}
+      <div class="map-image-error" role="alert">No se pudo cargar la imagen del mapa. Recarga la pestaña o comprueba la conexión.</div>
+    {/if}
     <div class="map-compass" aria-hidden="true">N<span>▲</span></div>
     <div class="map-scale">CIUDAD DE ANTIGUA · CARTOGRAFÍA</div>
   </div>
@@ -336,12 +341,13 @@
   .map-instruction { margin:0; padding:.65rem .85rem; border:1px solid #8c7448; border-radius:6px; color:#f1d99f; background:#342c20; }
   .city-map-frame {
     position:relative; width:100%; height:calc(100vh - 230px); min-height:540px;
-    overflow:hidden; border:1px solid #75674e; border-radius:8px; background:#000;
+    overflow:hidden; border:1px solid #75674e; border-radius:8px; background:#d9cba7;
     box-shadow:0 8px 28px #0005; cursor:grab; touch-action:none; user-select:none;
   }
   .city-map-frame.dragging { cursor:grabbing; }
   .city-map-frame.placing-pin { cursor:crosshair; }
   .map-stage { position:absolute; transform-origin:center center; will-change:transform; }
+  .map-image-error { position:absolute; inset:auto 1rem 1rem; z-index:5; padding:.8rem 1rem; border:1px solid #81514a; border-radius:6px; color:#54251f; background:#f5d8d2; font-size:.9rem; text-align:center; }
   .city-map-image { display:block; width:100%; height:100%; object-fit:fill; pointer-events:none; }
   .map-pin {
     position:absolute; z-index:2; display:flex; flex-direction:column; align-items:center; gap:2px;
