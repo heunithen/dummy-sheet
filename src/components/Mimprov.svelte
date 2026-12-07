@@ -2563,8 +2563,7 @@
             pendingRoll={!!pendingDiceRoll}
             rollError={gmSheetError}
             lastRoll={gmSheetLastRoll}
-            riskLossAvailable={gmSheetRiskLossAvailable}
-            onAmortizeWillLoss={amortizeGmSheetWillLoss}
+            onRecoverWillWithEffort={recoverGmSheetWill}
             onSelectApproach={(name) => { gmSheetApproach = gmSheetApproach === name ? '' : name; }}
             onSelectTrait={(name) => { gmSheetTrait = gmSheetTrait === name ? '' : name; }}
             onRoll={rollGmSheetDice}
@@ -2826,7 +2825,7 @@
       <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 4 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
       <p>Para utilizarlas, el jugador explica brevemente cómo la acción se relaciona con su Arquetipo o Concepto. El Narrador determina si esa relación resulta pertinente para la ficción.</p>
       <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, puedes gastar una o más monedas para añadir 1d6 por cada moneda a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
-      <div class="trait"><h3>Amortiguar el Riesgo</h3><p>Después de conocer un fracaso, puedes gastar monedas para reducir la pérdida de Voluntad provocada por el Riesgo. Cada moneda reduce en 1 punto la pérdida. Solo se gastan las monedas que efectivamente reduzcan esa pérdida.</p></div></section>
+      <div class="trait"><h3>Recuperar Voluntad</h3><p>Puedes gastar monedas de esfuerzo para recuperar Voluntad. Cada moneda gastada recupera 1 punto, sin superar tu máximo. Esta opción no reduce ni evita la pérdida causada por un fracaso: la pérdida se aplica íntegramente y la recuperación se aplica después.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 3. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
