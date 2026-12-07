@@ -484,7 +484,7 @@
   const blankCharacter = (): Character => ({
     name: '', archetype: '', concept: '', age: '', appearance: '', experience: '', notes: '', portrait: '',
     approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 },
-    traits: [], inventory: [], customTraits: {}, will: 6, maxWill: 6, created: false
+    traits: [], inventory: [], customTraits: {}, will: 4, maxWill: 4, created: false
   });
 
   function normalizeApproaches(value: any, archetypeName = ''): Record<string, number> {
@@ -575,7 +575,7 @@
   let selectedEquipmentIds: number[] = [];
   const ACTIVE_STATES_KEY = 'com.heunithen.dummysheet-mimprov/active-states';
   const SELECTED_EQUIPMENT_KEY = 'com.heunithen.dummysheet-mimprov/selected-equipment';
-  let visibleEffortCoins = 6;
+  let visibleEffortCoins = 4;
   let visibleConflictActive = false;
   let effortDiceBonus = 0;
   let lastRiskLossAvailable = 0;
@@ -617,7 +617,7 @@
     }
   }
 
-  function riskValue(level: string | undefined) { const text = String(level || ''); const numeric = Number(text); if (Number.isFinite(numeric) && text.trim() !== '') return Math.max(0, numeric); return ({ Bajo: 2, Medio: 3, Alto: 4 } as Record<string, number>)[text] || 0; }
+  function riskValue(level: string | undefined) { const text = String(level || ''); const numeric = Number(text); if (Number.isFinite(numeric) && text.trim() !== '') return Math.max(0, numeric); return ({ Bajo: 1, Medio: 2, Alto: 3 } as Record<string, number>)[text] || 0; }
   function combinedRisk(first: string | undefined, second: string | undefined) { return String(riskValue(first) + riskValue(second)); }
   function spellRiskLevel(spell: any) { return ['Bajo', 'Medio', 'Alto'].includes(spell?.risk) ? spell.risk : spell?.magnitude === 'extraordinary' ? 'Alto' : spell?.magnitude === 'moderate' ? 'Medio' : 'Bajo'; }
   function resetSheetRollSelection() {
@@ -659,9 +659,9 @@
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
-  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 6, will: current >= oldMax ? 6 : current }; })() : undefined;
+  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: Math.min(4, current) }; })() : undefined;
   $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
-  $: gmSheetEffortCoins = Math.max(0, Math.min(6, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 6)));
+  $: gmSheetEffortCoins = Math.max(0, Math.min(4, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 4)));
   $: gmSheetSpells = selectedPlayer?.metadata?.[PLAYER_MAGIC_KEY]?.spells || [];
   $: gmSheetSelectedSpell = gmSheetSpells.find((spell: any) => spell.id === gmSheetSelectedSpellId);
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
@@ -703,15 +703,15 @@
 
   async function startNewSession() {
     if (!$isGM || !OBR.isAvailable) return;
-    if (!confirm('¿Iniciar una nueva sesión? Todas las fichas recuperarán 6 puntos de Voluntad, eliminarán sus Estados y recibirán 6 monedas de esfuerzo.')) return;
+    if (!confirm('¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán 4 monedas de esfuerzo.')) return;
     try {
       const players = await OBR.party.getPlayers();
       players.filter((player: any) => player.role !== 'GM').forEach((player: any) => {
         const tracker = playerTracker(player.id);
-        tracker.states = []; tracker.will = 6; tracker.effortCoins = 6;
+        tracker.states = []; tracker.will = 4; tracker.effortCoins = 4;
       });
       Object.values(gmTracker.players || {}).forEach((tracker: any) => {
-        tracker.states = []; tracker.will = 6; tracker.effortCoins = 6;
+        tracker.states = []; tracker.will = 4; tracker.effortCoins = 4;
       });
       saveGmTracker();
       await OBR.broadcast.sendMessage(SESSION_RESET_CHANNEL, {
@@ -818,7 +818,7 @@
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
       const saved = JSON.parse(raw);
-      const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.approaches, saved.archetype) };
+      const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(saved.approaches, saved.archetype) };
     } catch { return blankCharacter(); }
   }
   function saveLocalCharacter() {
@@ -848,7 +848,7 @@
   async function useSavedCharacter(saved: SavedCharacter) {
     if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
     activeSavedCharacterId = saved.id;
-    const oldMax = Number(saved.character.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.character.will ?? oldMax))); character = { ...blankCharacter(), ...clone(saved.character), maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(saved.character.approaches, saved.character.archetype) };
+    const oldMax = Number(saved.character.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.character.will ?? oldMax))); character = { ...blankCharacter(), ...clone(saved.character), maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(saved.character.approaches, saved.character.archetype) };
     playerMagicRecord = { spells: clone(saved.spells || []) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
@@ -972,8 +972,8 @@
         approaches: normalizeApproaches(incoming.approaches, incoming.archetype),
         traits: incoming.traits.map((trait: any) => String(trait)),
         inventory: normalizedInventory,
-        will: Math.max(0, Math.min(6, Number(incoming.will ?? 6))),
-        maxWill: 6,
+        will: Math.max(0, Math.min(4, Number(incoming.will ?? 4))),
+        maxWill: 4,
         created: true
       };
       approachDraft = { ...character.approaches };
@@ -1081,8 +1081,8 @@
   function updateGmSheetResources(will: number, effortCoins: number) {
     if (!$isGM || !selectedPlayerId) return;
     const tracker = playerTracker(selectedPlayerId);
-    tracker.will = Math.max(0, Math.min(6, Math.floor(Number(will) || 0)));
-    tracker.effortCoins = Math.max(0, Math.min(6, Math.floor(Number(effortCoins) || 0)));
+    tracker.will = Math.max(0, Math.min(4, Math.floor(Number(will) || 0)));
+    tracker.effortCoins = Math.max(0, Math.min(4, Math.floor(Number(effortCoins) || 0)));
     saveGmTracker();
     OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: selectedPlayerId, will: tracker.will, effortCoins: tracker.effortCoins }, { destination: 'ALL' })
       .catch((error) => console.error('No se pudieron enviar los recursos a la ficha del jugador', error));
@@ -1212,7 +1212,7 @@
       const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(6, currentWill - requestedRiskLoss));
-      const nextCoins = Number(tracker.effortCoins ?? 6);
+      const nextCoins = Number(tracker.effortCoins ?? 4);
       tracker.will = nextWill;
       tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
@@ -1269,7 +1269,7 @@
           rollHistoryKey = `mimprov-roll-history-v1-${roomId}-${playerId}`;
           effortCoinsStorageKey = `mimprov-effort-coins-v1-${roomId}-${playerId}`;
           const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
-          visibleEffortCoins = savedEffortCoins === null ? 6 : Math.max(0, Math.min(6, Number(savedEffortCoins) || 0));
+          visibleEffortCoins = savedEffortCoins === null ? 4 : Math.max(0, Math.min(4, Number(savedEffortCoins) || 0));
           sessionLogKey = `mimprov-session-log-v1-${roomId}-${playerId}`;
           loadSessionLog();
           playerNotesStorageKey = `mimprov-player-notes-v1-${roomId}-${playerId}`;
@@ -1324,7 +1324,7 @@
             }
             if (metadata[DATA_KEY]) {
               const incoming = metadata[DATA_KEY] as Character;
-              const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 6, will: oldWill >= oldMax ? 6 : oldWill, approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
+              const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
               saveLocalCharacter();
             } else if (character.created) {
               await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
@@ -1446,8 +1446,8 @@
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               const tracker = playerTracker(sender.id);
-              tracker.effortCoins = Math.max(0, Math.min(6, Math.floor(Number(data.effortCoins))));
-              if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(6, Math.floor(Number(data.will))));
+              tracker.effortCoins = Math.max(0, Math.min(4, Math.floor(Number(data.effortCoins))));
+              if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(4, Math.floor(Number(data.will))));
               saveGmTracker();
             } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
           });
@@ -1462,7 +1462,7 @@
               const will = Math.max(0, Math.floor(Number(data.will) || 0));
               character = { ...character, will };
               if (Number.isFinite(Number(data.effortCoins))) {
-                visibleEffortCoins = Math.max(0, Math.min(6, Math.floor(Number(data.effortCoins))));
+                visibleEffortCoins = Math.max(0, Math.min(4, Math.floor(Number(data.effortCoins))));
                 localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
               }
               updateCharacter();
@@ -1476,7 +1476,7 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              character = { ...character, will: 6, maxWill: 6 }; visibleEffortCoins = 6; localStorage.setItem(effortCoinsStorageKey, '6'); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 6, effortCoins: 6 }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
+              character = { ...character, will: 4, maxWill: 4 }; visibleEffortCoins = 6; localStorage.setItem(effortCoinsStorageKey, '6'); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 6, effortCoins: 6 }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
               visibleStates = [];
               resetSheetRollSelection();
               pendingRerollWillRecovery = 0;
@@ -1537,7 +1537,7 @@
         localStorage.setItem(effortCoinsStorageKey, '6');
         localStorage.setItem(resourceMigrationKey, '1');
       } else {
-        visibleEffortCoins = savedEffortCoins === null ? 6 : Math.max(0, Math.min(6, Number(savedEffortCoins) || 0));
+        visibleEffortCoins = savedEffortCoins === null ? 4 : Math.max(0, Math.min(4, Number(savedEffortCoins) || 0));
       }
       loaded = true;
     }
@@ -1758,8 +1758,8 @@
       const resourceMigrationKey = `mimprov-resource-rules-v2-gm-${room}`;
       if (!localStorage.getItem(resourceMigrationKey)) {
         Object.values(gmTracker.players || {}).forEach((tracker: any) => {
-          tracker.effortCoins = 6;
-          if (Number(tracker.will) >= 4) tracker.will = 6;
+          tracker.effortCoins = 4;
+          if (Number(tracker.will) >= 4) tracker.will = 4;
         });
         localStorage.setItem(resourceMigrationKey, '1');
       }
@@ -1861,7 +1861,7 @@
     if (step === 7 && !inventoryValid) return;
     if (step === 5) character.approaches = { ...approachDraft };
     if (step < 8) step += 1;
-    else { character.created = true; character.will = 6; character.maxWill = 6; updateCharacter(); editingCharacter = false; activeTab = 'hoja'; }
+    else { character.created = true; character.will = 4; character.maxWill = 4; updateCharacter(); editingCharacter = false; activeTab = 'hoja'; }
   }
   function previousStep() { if (step > 0) step -= 1; }
   function setApproach(name: string, value: number) {
@@ -1923,7 +1923,7 @@
     if (![-1, 1].includes(delta)) return;
     const reservedDice = effortDiceBonus;
     const adjustment = delta + reservedDice;
-    visibleEffortCoins = Math.max(0, Math.min(6, visibleEffortCoins + adjustment));
+    visibleEffortCoins = Math.max(0, Math.min(4, visibleEffortCoins + adjustment));
     effortDiceBonus = 0;
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
@@ -2159,7 +2159,7 @@
             <div class="total-points" class:valid={inventoryValid}>Cada Rasgo debe tener tres objetos con nombre. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
           {:else}
             <h1>Revisa el personaje</h1>
-            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 6 / 6</p><p>Monedas de esfuerzo iniciales: 6 / 6</p></div>
+            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 4 / 4</p></div>
           {/if}
           <div class="wizard-actions">
             {#if step > 0}<button class="secondary" on:click={previousStep}>Anterior</button>{/if}
@@ -2193,8 +2193,8 @@
           <div class="sheet-grid">
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
-            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 6). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 6 disponibles</small></div><p class="muted">Puedes gastar tantas monedas como quieras en una misma tirada: cada una añade 1d6 antes de lanzarla o amortigua en 1 punto la pérdida de Voluntad después de conocer un fracaso. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}</section>
+            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p></section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 4 disponibles</small></div><p class="muted">Puedes gastar tantas monedas como quieras en una misma tirada: cada una añade 1d6 antes de lanzarla o amortigua en 1 punto la pérdida de Voluntad después de conocer un fracaso. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Si gastas una moneda para añadir un dado, esa tirada será de 1d6.</p>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Si gastas monedas de esfuerzo, añades 1d6 por moneda e ignoras temporalmente esta condición. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2399,7 +2399,7 @@
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Riesgo de la situación</h3>
-              <p>Define cuánto perderá el personaje si fracasa una tirada con riesgo: Bajo (2), Medio (3) o Alto (4) puntos de Voluntad. Si se lanza un conjuro, su Riesgo propio se suma al Riesgo de la situación.</p>
+              <p>Define cuánto perderá el personaje si fracasa una tirada con riesgo: Bajo (1), Medio (2) o Alto (3) puntos de Voluntad. Si se lanza un conjuro, su Riesgo propio se suma al Riesgo de la situación.</p>
             </div>
             <div class="danger-levels">{#each ['Bajo', 'Medio', 'Alto'] as danger}<button class:active={gmTracker.conflict.danger === danger} class="secondary" on:click={() => setConflictDanger(danger)}>{danger}</button>{/each}</div>
           </div>
@@ -2430,7 +2430,7 @@
     </main>
   {:else if !$isGM && activeTab === 'magia'}
     <main class="content magic-content"><div class="eyebrow">CATÁLOGO DE CONJUROS</div><h1>Magia</h1>
-      <p class="magic-intro">Selecciona los conjuros que tu personaje conoce. La magia siempre requiere una tirada y siempre implica riesgo. La magnitud fija el Riesgo propio del conjuro: bajo (2), medio (3) o alto (4). El Riesgo del conjuro se suma al Riesgo de la situación.</p>{#if !character.traits.includes('Iniciado en lo arcano')}<section class="card"><p>Para escoger conjuros necesitas tener el Rasgo <strong>Iniciado en lo arcano</strong>. Añádelo a tu personaje durante la creación o edición de la ficha.</p></section>{/if}
+      <p class="magic-intro">Selecciona los conjuros que tu personaje conoce. La magia siempre requiere una tirada y siempre implica riesgo. La magnitud fija el Riesgo propio del conjuro: bajo (1), medio (2) o alto (3). El Riesgo del conjuro se suma al Riesgo de la situación.</p>{#if !character.traits.includes('Iniciado en lo arcano')}<section class="card"><p>Para escoger conjuros necesitas tener el Rasgo <strong>Iniciado en lo arcano</strong>. Añádelo a tu personaje durante la creación o edición de la ficha.</p></section>{/if}
       <section class="card"><h2>Catálogo de conjuros</h2><p class="muted">Puedes añadir directamente cualquier conjuro del catálogo a tu personaje.</p>
         {#each [...new Set(MAGIC_CATALOG.map((spell) => spell.category))] as category}
           <div class="magic-catalog-group"><h3>{category}</h3>
@@ -2447,7 +2447,7 @@
           <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Riesgo {spellRiskLevel(spell)}</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
         {/each}</section>
       {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (2); magia moderada: riesgo medio (3); magia extraordinaria: riesgo alto (4).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–3).</p><p>Las monedas solo permiten añadir 1d6 antes de una tirada o amortiguar la pérdida de Voluntad después de un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
+      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal, con las mismas reglas que cualquier otra acción. La magnitud no añade dados ni éxitos adicionales: determina el riesgo mínimo del conjuro. Truco simple: riesgo bajo (1); magia moderada: riesgo medio (2); magia extraordinaria: riesgo alto (3).</p><p>La magia siempre lleva riesgo, incluso cuando se utiliza fuera de un conflicto. Si la situación ya tiene un Riesgo, se suma al Riesgo propio del conjuro. Solo se pierde Voluntad si la tirada fracasa (resultado 1–3).</p><p>Las monedas solo permiten añadir 1d6 antes de una tirada o amortiguar la pérdida de Voluntad después de un fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2839,7 +2839,7 @@
       
       <section class="section" id="voluntad"><div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
       <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 6 puntos de Voluntad y nunca puede superar ese máximo.</p>
-      <p>El crítico es exclusivamente narrativo y no concede monedas de esfuerzo ni modifica los recursos del personaje. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 6 puntos.</p>
+      <p>El crítico es exclusivamente narrativo y no concede monedas de esfuerzo ni modifica los recursos del personaje. Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
       <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si gasta monedas de esfuerzo antes de tirar, añade 1d6 por cada moneda y puede ignorar temporalmente esta condición. Si aparecen dos o más resultados de 6, el crítico es exclusivamente narrativo.</p>
@@ -2862,7 +2862,7 @@
       <p>Para adquirir y lanzar conjuros es obligatorio tener el Rasgo Iniciado en lo arcano. El jugador elige un conjuro disponible en su ficha y describe cómo pretende utilizarlo. Cada conjuro indica sus efectos, alcance y límites, que deben respetarse durante la partida.</p>
       <h3>Magnitud y Riesgo</h3>
       <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 3 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 4 puntos de Voluntad al fracasar.</p></article></div>
-      <p>La magnitud del conjuro determina su Riesgo propio: bajo (2), medio (3) o alto (4). Ese valor se suma al Riesgo de la situación. La magnitud no añade dados ni concede éxitos adicionales: establece cuánto Riesgo adicional implica realizar el conjuro.</p>
+      <p>La magnitud del conjuro determina su Riesgo propio: bajo (1), medio (2) o alto (3). Ese valor se suma al Riesgo de la situación. La magnitud no añade dados ni concede éxitos adicionales: establece cuánto Riesgo adicional implica realizar el conjuro.</p>
       <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 3, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. El personaje puede utilizar monedas de esfuerzo para amortiguar esa pérdida, siguiendo las reglas habituales. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
       </section>
     </main>
