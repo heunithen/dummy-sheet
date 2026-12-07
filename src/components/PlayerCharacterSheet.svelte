@@ -6,7 +6,7 @@
   export let selectedEquipmentIds: number[] = [];
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
-  export let effortCoins = 6;
+  export let effortCoins = 4;
   export let spells: any[] = [];
   export let catalogSpells: readonly any[] = [];
   export let selectedSpellId = '';
@@ -204,12 +204,12 @@
             {#each Array.from({ length: 6 }) as _, index}
               <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar una moneda para añadir 1d6 a la tirada" disabled={index >= effortCoins || pendingRoll} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
-            <strong class="resource-value">{effortCoins} / 6</strong>
+            <strong class="resource-value">{effortCoins} / 4</strong>
           </div>
           <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de sobreesfuerzo">
             <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de sobreesfuerzo">−</button>
             <span>Ajustar monedas</span>
-            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 6} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
+            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 4} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
           </div>
           {#if lastRoll?.critical}<p class="effort-bonus">Crítico narrativo: no concede beneficios mecánicos ni monedas adicionales.</p>{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">{effortDiceBonus} moneda(s) gastada(s): +{effortDiceBonus}d6 preparado(s) para la próxima tirada.</p>{/if}
