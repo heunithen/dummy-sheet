@@ -2763,7 +2763,7 @@
       <ol class="steps">
       <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 1 punto en su Enfoque más característico y 2 Rasgos fijos.</div></li>
       <li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos su identidad y determinan cuándo puede gastar monedas de esfuerzo.</div></li>
-      <li><div><b>Completa tus Enfoques.</b><br>Distribuye 1 punto adicional libremente entre los cuatro Enfoques. Puedes colocarlo en el Enfoque característico del Arquetipo o en otro. Ningún Enfoque puede superar 2 y comienzas con 2 puntos en total.</div></li>
+      <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos adicionales entre los cuatro Enfoques. Puedes asignar 1 de ellos al Enfoque característico del Arquetipo para elevarlo a 2; el otro punto debe ir a un Enfoque distinto. Los demás Enfoques no pueden superar 1. Comienzas con 3 puntos en total.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible. «Iniciado en lo arcano» es una opción adicional, no un Rasgo fijo de ningún Arquetipo.</div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
       <li><div><b>Anota tus recursos.</b><br>Comienzas con 6 puntos de Voluntad y recibes 6 monedas de esfuerzo al inicio de cada sesión.</div></li>
