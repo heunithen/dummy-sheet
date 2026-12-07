@@ -497,6 +497,7 @@
       Ingenio: Math.max(0, Math.min(2, Number(source.Ingenio ?? source.Astucia) || 0))
     };
     APPROACHES.forEach((name) => { normalized[name] = Math.max(normalized[name] || 0, base[name] || 0); });
+    if (!ARCHETYPES[archetypeName]) return normalized;
     const migrated: Record<string, number> = {
       Tenacidad: base.Tenacidad || 0,
       Disciplina: base.Disciplina || 0,
@@ -2122,7 +2123,7 @@
             <h1>Distribuye sus Enfoques</h1>
             <p>El Arquetipo aporta 2 puntos de Enfoque. Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos del Arquetipo.</p>
             {#each APPROACHES as name}
-              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Punto asignado por el arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= 2 || approachTotal >= 4}>+</button></div></div>
+              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Aporte del Arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= 2 || approachTotal >= 4}>+</button></div></div>
             {/each}
             <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 4</div>
           {:else if step === 6}
