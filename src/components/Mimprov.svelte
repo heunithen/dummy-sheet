@@ -2795,7 +2795,7 @@
       <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 4 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
       <p>Para utilizarlas, el jugador explica brevemente cómo la acción se relaciona con su Arquetipo o Concepto. El Narrador determina si esa relación resulta pertinente para la ficción.</p>
       <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, puedes gastar una o más monedas para añadir 1d6 por cada moneda a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
-      <div class="trait"><h3>Recuperar Voluntad</h3><p>Puedes gastar monedas de esfuerzo para recuperar Voluntad. Cada moneda gastada recupera 1 punto, sin superar tu máximo. Esta opción no reduce ni evita la pérdida causada por un fracaso: la pérdida se aplica íntegramente y la recuperación se aplica después.</p></div></section>
+</section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 3. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
@@ -2842,7 +2842,7 @@
       <h3>Magnitud y Riesgo</h3>
       <div class="grid3"><article class="card"><h3>Truco simple</h3><p>No añade dados ni éxitos. Riesgo bajo: 1 punto de Voluntad al fracasar.</p></article><article class="card"><h3>Magia moderada</h3><p>No añade dados ni éxitos. Riesgo medio: 2 puntos de Voluntad al fracasar.</p></article><article class="card"><h3>Magia extraordinaria</h3><p>No añade dados ni éxitos. Riesgo alto: 3 puntos de Voluntad al fracasar.</p></article></div>
       <p>La magnitud del conjuro determina su Riesgo propio: bajo (1), medio (2) o alto (3). Ese valor se suma al Riesgo de la situación. La magnitud no añade dados ni concede éxitos adicionales: establece cuánto Riesgo adicional implica realizar el conjuro.</p>
-      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 3, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. La pérdida se aplica íntegramente; las monedas de esfuerzo no pueden reducirla. Después, el personaje puede gastarlas para recuperar Voluntad, a razón de 1 punto por moneda, sin superar su máximo. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
+      <p>La pérdida de Voluntad ocurre únicamente si el resultado es un fracaso, entre 1 y 3, y corresponde a la suma del Riesgo de la situación y el Riesgo propio del conjuro. La pérdida se aplica íntegramente. Las monedas de esfuerzo solo sirven para añadir dados a una tirada. El jugador puede describir la apariencia y manifestación de la magia, siempre dentro de los efectos y límites establecidos para el conjuro.</p>
       </section>
     </main>
   {/if}
