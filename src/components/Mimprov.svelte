@@ -46,7 +46,7 @@
   };
   const TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
-'Intimidante', 'Liderazgo', 'Maestro Chasquilla', 'Observador',
+'Intimidante', 'Liderazgo', 'Maestro Chasquilla', 'Magia', 'Observador',
     'Peleador', 'Persuasivo', 'Sanador', 'Superviviente', 'Tirador', 'Personalizado'
   ];
   const GENRE_KEY = 'com.heunithen.dummysheet-mimprov/genre';
@@ -125,6 +125,10 @@
       long: 'Tienes habilidad práctica para reparar, adaptar, montar y construir cosas con los materiales y herramientas disponibles. Puedes improvisar arreglos, comprender mecanismos sencillos y encontrar soluciones manuales cuando no cuentas con el equipo ideal.',
       short: 'Reparar, adaptar e improvisar soluciones prácticas.'
     },
+    'Magia': {
+      long: 'Conoces y puedes manipular fuerzas sobrenaturales mediante talento, estudio, intuición o práctica. Reconoces fenómenos mágicos y puedes intentar producir efectos extraordinarios cuando la ficción y el Narrador lo permitan. Este Rasgo no concede una lista de conjuros ni efectos automáticos: su alcance se resuelve como cualquier otro Rasgo, según la situación y sus consecuencias.',
+      short: 'Comprender y manipular fuerzas sobrenaturales.'
+    },
     'Observador': {
       long: 'Percibes detalles fuera de lugar y detectas movimientos, sonidos o señales que otros pasan por alto. Observas lo que ocurre, pero no interpretas indicios ni reconstruyes hechos: eso corresponde a Investigador.',
       short: 'Detectar detalles, movimientos, sonidos y señales.'
@@ -157,6 +161,7 @@
     'Furtivo': ['Capa con capucha', 'Ropa oscura', 'Herramientas de apertura sencillas'],
     'Intimidante': ['Vestimenta intimidante', 'Insignia o símbolo de autoridad', 'Accesorio amenazante'],
     'Maestro Chasquilla': ['Juego de herramientas manuales', 'Alicates', 'Cinta métrica'],
+    'Magia': ['Amuleto o foco arcano', 'Libro de símbolos', 'Componentes rituales'],
     'Observador': ['Lupa', 'Linterna', 'Espejo de inspección'],
     'Peleador': ['Guantes de combate', 'Vendas para las manos', 'Protector corporal ligero'],
     'Persuasivo': ['Vestimenta apropiada para negociar', 'Documento o credencial de presentación', 'Objeto de intercambio o cortesía'],
