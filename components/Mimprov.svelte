@@ -27,7 +27,6 @@
   const CONFLICT_ROLL_CHANNEL = 'com.heunithen.dummysheet-mimprov/conflict-roll';
   const SINGLE_RISK_ROLL_CHANNEL = 'com.heunithen.dummysheet-mimprov/single-risk-roll';
   const DELETE_CHARACTER_CHANNEL = 'com.heunithen.dummysheet-mimprov/delete-character';
-  const PLAYER_MAGIC_KEY = 'com.heunithen.dummysheet-mimprov/player-magic';
   const LINES_VEILS_KEY = 'com.heunithen.dummysheet-mimprov/lines-veils';
   const LINES_VEILS_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/lines-veils-update';
   const EFFORT_STATE_REQUEST_CHANNEL = 'com.heunithen.dummysheet-mimprov/effort-state-request';
@@ -40,314 +39,15 @@
     { name: 'Confundido', enfoque: 'Ingenio', detail: 'Percepción o pensamiento alterados.' },
   ];
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
-  const MAGIC_CATALOG = [
-  {
-    "id": "catalog_1",
-    "category": "Percepción",
-    "name": "Ojo del rastro",
-    "effect": "Percibes huellas, rastros y señales recientes que normalmente pasarían inadvertidos.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_2",
-    "category": "Percepción",
-    "name": "Visión oculta",
-    "effect": "Ves en la oscuridad o distingues detalles a gran distancia.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_3",
-    "category": "Percepción",
-    "name": "Lectura de vestigios",
-    "effect": "Obtienes impresiones sobre un objeto o lugar a partir de los rastros que conserva.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_4",
-    "category": "Percepción",
-    "name": "Sentidos compartidos",
-    "effect": "Percibes durante un breve tiempo a través de los sentidos de una criatura conocida.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_5",
-    "category": "Comunicación",
-    "name": "Voz distante",
-    "effect": "Envías un mensaje breve a alguien cuya ubicación conoces.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_6",
-    "category": "Comunicación",
-    "name": "Lengua universal",
-    "effect": "Comprendes y te haces entender por criaturas que hablan otros idiomas.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_7",
-    "category": "Comunicación",
-    "name": "Eco de los ausentes",
-    "effect": "Formulas preguntas sencillas a un espíritu ligado al lugar u objeto.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_8",
-    "category": "Protección",
-    "name": "Manto protector",
-    "effect": "Una fuerza invisible amortigua un golpe o peligro inmediato.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_9",
-    "category": "Protección",
-    "name": "Círculo de resguardo",
-    "effect": "Delimita un área pequeña que dificulta la entrada de amenazas.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_10",
-    "category": "Protección",
-    "name": "Velo de resistencia",
-    "effect": "Protege a una criatura de un elemento o peligro concreto durante un tiempo limitado.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_11",
-    "category": "Protección",
-    "name": "Barrera arcana",
-    "effect": "Levanta una barrera que bloquea el paso o detiene una amenaza importante.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_12",
-    "category": "Restauración",
-    "name": "Aliento vital",
-    "effect": "Estabiliza a una criatura al borde de la muerte y la mantiene con vida.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_13",
-    "category": "Restauración",
-    "name": "Manos restauradoras",
-    "effect": "Cierra heridas leves y alivia el dolor de una criatura.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_14",
-    "category": "Restauración",
-    "name": "Purificación",
-    "effect": "Elimina una contaminación, veneno o influencia menor del cuerpo o de un objeto.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_15",
-    "category": "Restauración",
-    "name": "Restauración profunda",
-    "effect": "Revierte una alteración física o espiritual grave, si existe una forma razonable de hacerlo.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_16",
-    "category": "Movimiento",
-    "name": "Paso ligero",
-    "effect": "Te desplazas brevemente sin hacer ruido y con mayor agilidad.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_17",
-    "category": "Movimiento",
-    "name": "Caída suspendida",
-    "effect": "Reduce o anula el daño de una caída para una criatura.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_18",
-    "category": "Movimiento",
-    "name": "Salto imposible",
-    "effect": "Permite superar de un salto una distancia u obstáculo extraordinarios.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_19",
-    "category": "Movimiento",
-    "name": "Umbral distante",
-    "effect": "Abres un paso mágico entre dos lugares que puedes identificar con precisión.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_20",
-    "category": "Creación",
-    "name": "Lumbre evocada",
-    "effect": "Creas una pequeña llama o fuente de luz que dura un tiempo limitado.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_21",
-    "category": "Creación",
-    "name": "Manos invisibles",
-    "effect": "Manipulas objetos pequeños a distancia, como si una mano invisible los moviera.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_22",
-    "category": "Transformación",
-    "name": "Forma prestada",
-    "effect": "Alteras temporalmente un rasgo visible de tu apariencia o la de otra criatura.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_23",
-    "category": "Transformación",
-    "name": "Materia mutable",
-    "effect": "Cambias temporalmente la forma o consistencia de una cantidad limitada de materia.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_24",
-    "category": "Control",
-    "name": "Raíces apresadoras",
-    "effect": "Haces surgir raíces, lianas o fibras que inmovilizan a un objetivo o bloquean un paso.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_25",
-    "category": "Control",
-    "name": "Orden imperceptible",
-    "effect": "Implantas una instrucción breve y sencilla que una criatura puede resistir.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_26",
-    "category": "Control",
-    "name": "Dominio elemental",
-    "effect": "Manipulas una masa importante de agua, fuego, aire o tierra dentro de límites claros.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_27",
-    "category": "Control",
-    "name": "Voluntad sometida",
-    "effect": "Restringes temporalmente las acciones de una criatura que no logra resistir el conjuro.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_28",
-    "category": "Daño",
-    "name": "Proyectil arcano",
-    "effect": "Lanzas un impacto mágico preciso contra un objetivo visible.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_29",
-    "category": "Daño",
-    "name": "Estallido elemental",
-    "effect": "Provocas una explosión localizada de fuego, hielo, electricidad u otra fuerza elemental.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_30",
-    "category": "Daño",
-    "name": "Lanza devastadora",
-    "effect": "Concentras energía en un ataque mágico de gran potencia contra un objetivo.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_31",
-    "category": "Daño",
-    "name": "Tormenta desatada",
-    "effect": "Desatas una fuerza elemental sobre una zona amplia, afectando a varios objetivos expuestos.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_32",
-    "category": "Ilusión",
-    "name": "Imagen fugaz",
-    "effect": "Creas una imagen o sonido breve que puede engañar a quien no lo examine de cerca.",
-    "magnitude": "simple",
-    "willCost": 1
-  },
-  {
-    "id": "catalog_33",
-    "category": "Ilusión",
-    "name": "Rostro ajeno",
-    "effect": "Adoptas la apariencia de otra persona durante un tiempo limitado.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_34",
-    "category": "Ilusión",
-    "name": "Escenario ilusorio",
-    "effect": "Proyectas una escena compleja que altera lo que otros ven y oyen en un área.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  },
-  {
-    "id": "catalog_35",
-    "category": "Invocación",
-    "name": "Familiar espiritual",
-    "effect": "Llamas a un pequeño espíritu que observa, transmite señales o realiza tareas sencillas.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_36",
-    "category": "Invocación",
-    "name": "Compañero salvaje",
-    "effect": "Convocas temporalmente una criatura natural que puede ayudarte en tareas sencillas.",
-    "magnitude": "moderate",
-    "willCost": 2
-  },
-  {
-    "id": "catalog_37",
-    "category": "Invocación",
-    "name": "Guardián espectral",
-    "effect": "Invocas una presencia protectora que defiende un lugar o a una criatura durante un tiempo limitado.",
-    "magnitude": "extraordinary",
-    "willCost": 3
-  }
-] as const;
   const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[] }> = {
     'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 1, Disciplina: 0, Instinto: 1, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'] },
-    'Místico': { description: 'Se interesa por lo oculto, lo inexplicable y las fuerzas que escapan a la comprensión cotidiana. Observa señales, busca significados y conoce prácticas, tradiciones o saberes poco comunes.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 1, Ingenio: 0 }, traits: ['Observador', 'Conocedor de...'] },
     'Investigador': { description: 'Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 1 }, traits: ['Investigador', 'Conocedor de...'] },
     'Atlético': { description: 'Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.', approaches: { Tenacidad: 1, Disciplina: 0, Instinto: 1, Ingenio: 0 }, traits: ['Atlético', 'Superviviente'] },
     'Sociable': { description: 'Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 1 }, traits: ['Persuasivo', 'Liderazgo'] }
   };
   const TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
-    'Iniciado en lo arcano', 'Intimidante', 'Liderazgo', 'Maestro Chasquilla', 'Observador',
+'Intimidante', 'Liderazgo', 'Maestro Chasquilla', 'Observador',
     'Peleador', 'Persuasivo', 'Sanador', 'Superviviente', 'Tirador', 'Personalizado'
   ];
   const GENRE_KEY = 'com.heunithen.dummysheet-mimprov/genre';
@@ -402,10 +102,6 @@
       long: 'Posees conocimientos y experiencia en un campo específico que defines al elegir el Rasgo. Puedes reconocer elementos propios de esa materia, comprender información especializada, recordar procedimientos y resolver problemas relacionados con ese ámbito.',
       short: 'Aplicar conocimientos y experiencia en el campo que definiste.'
     },
-    'Iniciado en lo arcano': {
-      long: 'Has comenzado a estudiar o practicar las artes arcanas. Reconoces símbolos, tradiciones y principios mágicos, y sabes realizar conjuros cuando la ambientación permite la magia.',
-      short: 'Reconocer y practicar principios básicos de la magia.'
-    },
     'Espadachín': {
       long: 'Tienes entrenamiento y experiencia en el uso de espadas. Sabes manejar este tipo de arma, medir distancias, encontrar aperturas y aprovechar sus características en un enfrentamiento o en otras situaciones donde sea relevante tu dominio de la espada.',
       short: 'Usar espadas con técnica y experiencia.'
@@ -458,7 +154,6 @@
   const EQUIPMENT: Record<string, string[]> = {
     'Atlético': ['Cuerda', 'Guantes de agarre', 'Botella de agua'],
     'Conocedor de...': ['Cuaderno de referencia', 'Instrumento de medición', 'Kit básico de trabajo'],
-    'Iniciado en lo arcano': ['Cuaderno o grimorio arcano', 'Foco mágico', 'Componentes rituales'],
     'Espadachín': ['Espada', 'Escudo', 'Vaina'],
     'Furtivo': ['Capa con capucha', 'Ropa oscura', 'Herramientas de apertura sencillas'],
     'Intimidante': ['Vestimenta intimidante', 'Insignia o símbolo de autoridad', 'Accesorio amenazante'],
@@ -531,8 +226,6 @@
   let equipmentDraft: string[] = [];
   let editingCharacter = false;
   let activeTab = 'hoja';
-  let playerMagicRecord: any = { spells: [] };
-  let selectedMagicSpellId = '';
   let gmTracker: any = { players: {}, conflict: { active: false, danger: 'Bajo', resistance: null } };
   let conflictActive = false;
   let conflictDanger = 'Bajo';
@@ -569,7 +262,7 @@
   let rollHistory: Array<{ id: string; timestamp: number; approach: string; dice: number[]; kept: number; result: string; critical: boolean; notation: string }> = [];
   let rollHistoryKey = '';
   let dicePlusError = '';
-  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; singleRiskId?: string; spellCost?: number; spellName?: string } | null = null;
+  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; singleRiskId?: string } | null = null;
 
   function savePlayerNotes(event: Event) {
     playerNotes = (event.currentTarget as HTMLTextAreaElement).value;
@@ -759,29 +452,10 @@
     updateCharacter();
   }
 
-  function addCatalogSpell(spell: typeof MAGIC_CATALOG[number]) {
-    if (!character.traits.includes('Iniciado en lo arcano')) return;
-    const spells = [...(playerMagicRecord?.spells || [])];
-    if (spells.some((item: any) => item.id === spell.id)) return;
-    spells.push({ ...spell, price: '', status: 'accepted', source: 'catalog' });
-    playerMagicRecord = { ...playerMagicRecord, spells };
-    if (OBR.isAvailable) OBR.player.setMetadata({ [PLAYER_MAGIC_KEY]: playerMagicRecord }).catch((error) => console.error('No se pudo guardar el conjuro', error));
-  }
-  function removeCatalogSpell(spellId: string) {
-    playerMagicRecord = { ...playerMagicRecord, spells: (playerMagicRecord?.spells || []).filter((spell) => !(spell.id === spellId && spell.source === 'catalog')) };
-    if (selectedMagicSpellId === spellId) selectedMagicSpellId = '';
-    if (OBR.isAvailable) OBR.player.setMetadata({ [PLAYER_MAGIC_KEY]: playerMagicRecord }).catch((error) => console.error('No se pudo actualizar la lista de conjuros', error));
-  }
-  function spellDuration(name: string) { const durations: Record<string, string> = {"Ojo del rastro":"Hasta terminar de examinar el lugar.","Visión oculta":"Mientras mantengas la mirada, hasta el final de la escena.","Lectura de vestigios":"Durante unos instantes al examinar el objeto o lugar.","Sentidos compartidos":"Unos minutos o hasta que se interrumpa el vínculo.","Voz distante":"Un único mensaje, al instante.","Lengua universal":"Hasta el final de la escena.","Eco de los ausentes":"Hasta formular tres preguntas o hasta que el eco se retire.","Manto protector":"Hasta amortiguar un peligro inmediato.","Círculo de resguardo":"Hasta el final de la escena o hasta que sea alterado.","Velo de resistencia":"Hasta el final de la escena.","Barrera arcana":"Hasta el final de la escena o hasta que sea quebrada.","Aliento vital":"Hasta recibir ayuda o sufrir un nuevo deterioro.","Manos restauradoras":"Efecto inmediato.","Purificación":"Efecto inmediato.","Restauración profunda":"Efecto inmediato.","Paso ligero":"Durante una maniobra o hasta el final de la escena.","Caída suspendida":"Hasta llegar al suelo.","Salto imposible":"Un único salto.","Umbral distante":"Un minuto.","Lumbre evocada":"Hasta una hora o hasta que se disipe.","Manos invisibles":"Hasta un minuto.","Forma prestada":"Hasta el final de la escena o hasta que se disipe.","Materia mutable":"Hasta el final de la escena; luego recupera su forma original.","Raíces apresadoras":"Hasta liberarse o terminar la escena.","Orden imperceptible":"Una única instrucción.","Dominio elemental":"Hasta el final de la escena, mientras el elemento siga al alcance.","Voluntad sometida":"Hasta el final de la escena; termina antes si el objetivo recibe daño o afronta un peligro inmediato.","Proyectil arcano":"Instantánea.","Estallido elemental":"Instantánea.","Lanza devastadora":"Instantánea.","Tormenta desatada":"Una única descarga.","Imagen fugaz":"Unos segundos.","Rostro ajeno":"Hasta el final de la escena o hasta que se disipe.","Escenario ilusorio":"Hasta el final de la escena o hasta que se disipe.","Familiar espiritual":"Hasta el final de la escena o hasta que sea dispersado.","Compañero salvaje":"Hasta el final de la escena.","Guardián espectral":"Hasta el final de la escena o hasta que sea dispersado."}; return durations[name] || 'Según la descripción del conjuro.'; }
-  function magicMagnitudeLabel(magnitude: string | undefined) {
-    if (magnitude === 'moderate') return 'Magia moderada (+1 éxito adicional)';
-    if (magnitude === 'extraordinary') return 'Magia extraordinaria (+2 éxitos adicionales)';
-    return 'Truco simple (sin éxitos adicionales)';
-  }
 
 
   function exportCharacter() {
-    const data = JSON.stringify({ format: 'MIMPROV-character', version: 2, character, spells: playerMagicRecord?.spells || [], states: visibleStates || [] }, null, 2);
+    const data = JSON.stringify({ format: 'MIMPROV-character', version: 2, character, states: visibleStates || [] }, null, 2);
     const blob = new Blob([data], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -816,13 +490,12 @@
         created: true
       };
       approachDraft = { ...character.approaches };
-      playerMagicRecord = { spells: Array.isArray(parsed?.spells) ? parsed.spells.filter((spell: any) => MAGIC_CATALOG.some((catalog) => catalog.id === spell.id || catalog.name === spell.name)) : [] };
       visibleStates = Array.isArray(parsed?.states) ? parsed.states.filter((state: string) => STATES.some(item => item.name === state)) : [];
       updateCharacter();
       editingCharacter = false;
       step = 0;
       if (OBR.isAvailable) {
-        await OBR.player.setMetadata({ [DATA_KEY]: clone(character), [PLAYER_MAGIC_KEY]: clone(playerMagicRecord) });
+        await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
         const roomMetadata = await OBR.room.getMetadata();
         const allStates = { ...(roomMetadata?.[STATE_KEY] || {}) };
         allStates[$currentPlayerId] = [...visibleStates];
@@ -835,8 +508,6 @@
       input.value = '';
     }
   }
-  $: selectedMagicSpell = (playerMagicRecord?.spells || []).find((spell) => spell.id === selectedMagicSpellId);
-  $: selectedMagicSpellBonus = selectedMagicSpell?.magnitude === 'moderate' ? 1 : selectedMagicSpell?.magnitude === 'extraordinary' ? 2 : 0;
   $: selectedApproachScore = Number(character.approaches?.[selectedApproach] || 0);
   $: selectedTraitBonus = selectedTrait && character.traits.includes(selectedTrait) ? 1 : 0;
   $: selectedState = visibleStates.find((stateName) => {
@@ -877,13 +548,13 @@
     });
   }
 
-  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, spellCost = 0, spellName = '') {
+  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool) {
     if (!OBR.isAvailable || !loaded || pendingDiceRoll) return;
     dicePlusError = '';
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       pendingDiceRoll = {
-        rollId, pool, notation, approach, effortReroll, retryNotation, retryPool, spellCost, spellName,
+        rollId, pool, notation, approach, effortReroll, retryNotation, retryPool,
         conflictActive: conflictActive || !!singleRollRisk, danger: singleRollRisk?.danger || conflictDanger,
         singleRiskId: singleRollRisk?.id
       };
@@ -917,23 +588,14 @@
 
   async function rollDice() {
     if (!sheetApproachSelected || !selectedApproach) return;
-    if (selectedMagicSpell && !selectedTrait) {
-      dicePlusError = 'Selecciona un Rasgo para lanzar este conjuro.';
-      return;
-    }
     if (!OBR.isAvailable || !loaded) {
       dicePlusError = 'Esta tirada necesita Owlbear Rodeo y la extensión Dice+.';
       return;
     }
     if (pendingDiceRoll) return;
-    const spellCost = Number(selectedMagicSpell?.willCost || 0);
-    if (selectedMagicSpell && spellCost > Number(character.will || 0)) {
-      dicePlusError = `No tienes suficiente Voluntad para lanzar ${selectedMagicSpell.name || 'este conjuro'} (necesitas ${spellCost}).`;
-      return;
-    }
     const retryPool = selectedApproachScore + selectedTraitBonus + helpDiceBonus + effortDiceBonus + (rollModifier === 'advantage' ? 1 : rollModifier === 'disadvantage' ? -1 : 0);
     const retryNotation = forcedLowRoll ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
-    await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool, selectedMagicSpell ? spellCost : 0, selectedMagicSpell?.name || 'el conjuro');
+    await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool);
     effortDiceBonus = 0;
   }
 
@@ -997,7 +659,6 @@
       retryNotation: roll.retryNotation, retryPool: roll.retryPool
     };
     // El resultado se anuncia a toda la sala mediante un mensaje visual de sistema.
-    if (roll.spellCost > 0) { character.will = Math.max(0, Number(character.will || 0) - roll.spellCost); updateCharacter(); dicePlusError = `Has gastado ${roll.spellCost} Voluntad para lanzar ${roll.spellName || 'el conjuro'}.`; }
     pendingDiceRoll = null;
     if (roll.singleRiskId) {
       visibleConflictActive = false;
@@ -1104,11 +765,8 @@
               character = blankCharacter();
               approachDraft = { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 };
               localStorage.removeItem('mimprov-character-v1');
-              await OBR.player.setMetadata({ [DATA_KEY]: clone(character), [PLAYER_MAGIC_KEY]: { spells: [] } });
-              playerMagicRecord = { spells: [] };
+              await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
             }
-            const savedMagic = (await OBR.player.getMetadata())?.[PLAYER_MAGIC_KEY] || { spells: [] };
-             playerMagicRecord = { spells: (savedMagic.spells || []).filter((spell: any) => MAGIC_CATALOG.some((catalog) => catalog.id === spell.id || catalog.name === spell.name)) };
             const syncStates = (metadata: any) => {
               const allStates = metadata?.[STATE_KEY] || {};
               visibleStates = Array.isArray(allStates[$currentPlayerId]) ? allStates[$currentPlayerId].filter((stateName: string) => stateName !== 'Incapacitado' && stateName !== 'Abrumado').map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName) : [];
@@ -1258,8 +916,7 @@
               editingCharacter = false;
               step = 0;
               localStorage.removeItem('mimprov-character-v1');
-              await OBR.player.setMetadata({ [DATA_KEY]: clone(character), [PLAYER_MAGIC_KEY]: { spells: [] } });
-              playerMagicRecord = { spells: [] };
+              await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
             } catch (error) {
               console.error('No se pudo borrar la ficha del personaje', error);
             }
@@ -1582,10 +1239,9 @@
     step = 0;
     character = blankCharacter();
     approachDraft = { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 };
-    playerMagicRecord = { spells: [] };
     localStorage.removeItem('mimprov-character-v1');
     if (OBR.isAvailable && loaded && !$isGM) {
-      OBR.player.setMetadata({ [DATA_KEY]: clone(character), [PLAYER_MAGIC_KEY]: { spells: [] } }).catch((error) => console.error('No se pudo reiniciar la creación del personaje', error));
+      OBR.player.setMetadata({ [DATA_KEY]: clone(character) }).catch((error) => console.error('No se pudo reiniciar la creación del personaje', error));
     }
   }
   function isFixedArchetypeTrait(trait: string): boolean {
@@ -1732,7 +1388,7 @@
 
   async function requestOwnCharacterDeletion() {
     if (!character.created) return;
-    if (!confirm(`¿Eliminar tu personaje ${character.name || ''}? También se eliminarán los conjuros guardados en tu ficha.`)) return;
+    if (!confirm(`¿Eliminar tu personaje ${character.name || ''}? `)) return;
     if (!OBR.isAvailable || !$currentPlayerId) {
       character = blankCharacter();
       localStorage.removeItem('mimprov-character-v1');
@@ -2004,7 +1660,7 @@
             <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 4</div>
           {:else if step === 6}
             <h1>Completa tus cuatro Rasgos</h1>
-            <p>El arquetipo aporta dos Rasgos fijos. Escoge otros dos de la lista disponible. «Iniciado en lo arcano» es una opción adicional y opcional.</p>
+            <p>El arquetipo aporta dos Rasgos fijos. Escoge otros dos de la lista disponible. </p>
             <div class="selected-list"><strong>Rasgos fijos del arquetipo</strong>{#each character.traits.slice(0, 2) as trait}<div class="selected-item"><span>{traitLabel(trait, selectedGenre)}</span><small>Fijo</small></div>{/each}</div>
             {#if ARCHETYPES[character.archetype]?.traits.includes('Conocedor de...')}<label>{traitLabel('Conocedor de...', selectedGenre)}<select value={character.traits.find((trait) => trait.startsWith('Conocedor de '))?.replace('Conocedor de ', '') || ''} on:change={(event) => updateArchetypeKnowledge(event.currentTarget.value)}><option value="">Selecciona un conocimiento...</option>{#each knowledgeOptions(selectedGenre) as option}<option value={option}>{option}</option>{/each}</select></label>{/if}
             <div class="trait-picker">
@@ -2088,12 +1744,6 @@
         states={displayedStates}
         conflictActive={visibleConflictActive}
         effortCoins={visibleEffortCoins}
-        spells={playerMagicRecord?.spells || []}
-        catalogSpells={MAGIC_CATALOG}
-        selectedSpellId={selectedMagicSpellId}
-        canAddSpells={character.traits.includes('Iniciado en lo arcano')}
-        onSelectSpell={(id) => { selectedMagicSpellId = selectedMagicSpellId === id ? '' : id; dicePlusError = ''; }}
-        onAddSpell={addCatalogSpell}
         {traitLabel}
         {equipmentDisplayName}
         traitDescription={(trait) => trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : character.customTraits?.[trait] || TRAIT_DESCRIPTIONS[trait]?.long || TRAIT_DESCRIPTIONS[trait]?.short || 'Rasgo personalizado acordado con el Narrador.'}
@@ -2130,19 +1780,7 @@
                 <option value={approach}>{approach} · {character.approaches[approach] || 0}d6</option>
               {/each}
             </select>
-          </label>
-          {#if playerMagicRecord?.spells?.length}
-            <label>Conjuro (opcional)
-              <select bind:value={selectedMagicSpellId}>
-                <option value="">Tirada normal, sin magia</option>
-                {#each playerMagicRecord.spells as spell}
-                  <option value={spell.id}>{spell.name || spell.effect.slice(0, 90)} · {magicMagnitudeLabel(spell.magnitude)}{#if spell.willCost} · {spell.willCost} Voluntad{/if}</option>
-                {/each}
-              </select>
-            </label>
-            {#if selectedMagicSpell}<p class="muted">Conjuro seleccionado: {selectedMagicSpell.name || selectedMagicSpell.effect} · {magicMagnitudeLabel(selectedMagicSpell.magnitude)}{#if selectedMagicSpell.willCost} · Coste: {selectedMagicSpell.willCost} Voluntad{/if}. Se realiza esta misma tirada normal.</p>{/if}
-          {/if}
-          <label>Rasgo
+          </label>          <label>Rasgo
             <select bind:value={selectedTrait}>
               <option value="">Sin Rasgo</option>
               {#each character.traits as trait}
@@ -2186,13 +1824,7 @@
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
             {#if lastRoll.critical}<p class="critical-reward">Éxito crítico: recuperas 1 punto de Voluntad.</p>{/if}
-            {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}
-            {#if selectedMagicSpell && lastRoll.result !== 'Fracaso'}
-              <p class="critical-reward">Contribución mágica al conflicto: {lastRoll.dice.filter((die) => die === 6).length + selectedMagicSpellBonus} éxitos ({lastRoll.dice.filter((die) => die === 6).length} éxitos obtenidos + {selectedMagicSpellBonus} adicionales). Los éxitos adicionales no modifican el resultado narrativo ni cuentan para críticos.</p>
-            {:else if selectedMagicSpell}
-              <p class="muted">El conjuro no añade éxitos: la tirada fue un fracaso.</p>
-            {/if}
-          </section>
+            {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
         <section class="card roll-history">
           <div class="history-heading"><div><h2>Registro de tiradas</h2><p class="muted">Se conservan las últimas 50 tiradas de este personaje en esta sala.</p></div><button class="secondary clear-history" on:click={clearRollHistory} disabled={!rollHistory.length}>Borrar registro</button></div>
@@ -2261,27 +1893,6 @@
       </section>
 
       {/if}
-    </main>
-  {:else if !$isGM && activeTab === 'magia'}
-    <main class="content magic-content"><div class="eyebrow">CATÁLOGO DE CONJUROS</div><h1>Magia</h1>
-      <p class="magic-intro">Selecciona los conjuros que tu personaje conoce. Todos requieren una tirada normal. El coste de Voluntad se descuenta después de resolverla, tanto si tiene éxito como si fracasa.</p>{#if !character.traits.includes('Iniciado en lo arcano')}<section class="card"><p>Para escoger conjuros necesitas tener el Rasgo <strong>Iniciado en lo arcano</strong>. Añádelo a tu personaje durante la creación o edición de la ficha.</p></section>{/if}
-      <section class="card"><h2>Catálogo de conjuros</h2><p class="muted">Puedes añadir directamente cualquier conjuro del catálogo a tu personaje.</p>
-        {#each [...new Set(MAGIC_CATALOG.map((spell) => spell.category))] as category}
-          <div class="magic-catalog-group"><h3>{category}</h3>
-            {#each MAGIC_CATALOG.filter((spell) => spell.category === category) as spell}
-              <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Coste: {spell.willCost} Voluntad</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p>
-                {#if !character.traits.includes('Iniciado en lo arcano')}<button class="secondary" disabled>Requiere «Iniciado en lo arcano»</button>{:else if playerMagicRecord?.spells?.some((item) => item.id === spell.id)}<button class="secondary" disabled>Ya está en tu lista</button>{:else}<button on:click={() => addCatalogSpell(spell)}>Añadir a mi personaje</button>{/if}
-              </article>
-            {/each}
-          </div>
-        {/each}
-      </section>
-      {#if (playerMagicRecord?.spells || []).some((spell) => spell.source === 'catalog')}
-        <section class="card"><h2>Mis conjuros</h2>{#each playerMagicRecord.spells.filter((spell) => spell.source === 'catalog') as spell}
-          <article class="catalog-spell"><h3>{spell.name}</h3><p>{spell.effect}</p><p class="muted">{magicMagnitudeLabel(spell.magnitude)} · Coste: {spell.willCost} Voluntad</p><p class="muted"><strong>Duración:</strong> {spellDuration(spell.name)}</p><button class="secondary" on:click={() => removeCatalogSpell(spell.id)}>Quitar de mi lista</button></article>
-        {/each}</section>
-      {/if}
-      <section class="card"><h2>Resolver la magia</h2><p>Todos los conjuros requieren una tirada normal. Si la tirada tiene éxito, los éxitos adicionales amplían el efecto descrito; no se convierten en resultados de 6, no reducen Resistencia ni generan críticos.</p><p>Primero se resuelve la tirada y después se descuenta el coste de Voluntad. Debes tener Voluntad suficiente al comenzar el lanzamiento. Si fracasa, se aplica también la pérdida de Voluntad correspondiente al fracaso.</p><p>La resistencia a los efectos de control mental se resuelve narrativamente según el resultado de la tirada y la situación, sin tirada opuesta independiente. Los conjuros no requieren concentración y puedes mantener varios simultáneamente.</p></section>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2422,13 +2033,12 @@
         <p>Cada personaje se define mediante su nombre, arquetipo, concepto, edad, apariencia, cuatro Enfoques, cuatro Rasgos y su equipo. Elige primero el arquetipo y después escribe el concepto.</p>
         <ul>
           <li><strong>Valiente:</strong> Tenacidad 1 e Instinto 1; Peleador y Superviviente.</li>
-          <li><strong>Místico:</strong> Disciplina 1 e Instinto 1; Observador y Conocedor de...</li>
           <li><strong>Investigador:</strong> Disciplina 1 e Ingenio 1; Investigador y Conocedor de...</li>
           <li><strong>Atlético:</strong> Tenacidad 1 e Instinto 1; Atlético y Superviviente.</li>
           <li><strong>Sociable:</strong> Disciplina 1 e Ingenio 1; Persuasivo y Liderazgo.</li>
           <li><strong>Arquetipo:</strong> aporta 2 puntos de Enfoque, repartidos entre dos Enfoques distintos (1 punto en cada uno), y 2 Rasgos fijos.</li>
           <li><strong>Enfoques:</strong> distribuye los otros 2 puntos exclusivamente entre los dos Enfoques que no recibieron puntos del arquetipo. Puedes asignarlos ambos al mismo o repartirlos entre ambos. Los Enfoques del arquetipo permanecen en 1 y ninguno puede superar 2; empiezas con 4 puntos en total.</li>
-          <li><strong>Rasgos:</strong> conserva los 2 Rasgos fijos y escoge otros 2. Cada Rasgo aporta +1 dado cuando resulta directamente relevante. «Iniciado en lo arcano» es opcional. También puedes elegir «Personalizado», escribir un nombre y una descripción, y acordar su alcance con el Narrador.</li>
+          <li><strong>Rasgos:</strong> conserva los 2 Rasgos fijos y escoge otros 2. Cada Rasgo aporta +1 dado cuando resulta directamente relevante.  También puedes elegir «Personalizado», escribir un nombre y una descripción, y acordar su alcance con el Narrador.</li>
           <li><strong>Equipo:</strong> cada Rasgo proporciona tres espacios de objetos asociados. Debes completar al menos 12 objetos para terminar la creación.</li>
           <li><strong>Voluntad:</strong> comienzas con 4 puntos y tu máximo inicial también es 4.</li>
           <li><strong>Monedas de esfuerzo:</strong> comienzas cada sesión con 3 monedas. El arquetipo y el concepto forman juntos la identidad del personaje: puedes gastar una moneda cuando la acción esté relacionada con el arquetipo o con el concepto. Puedes añadir 1d6 a una tirada o volver a lanzar todos sus dados. Gastar una moneda no genera Estados.</li>
@@ -2519,12 +2129,6 @@
       </section>
 
       <section class="card">
-        <h2>8. Magia</h2>
-        <p>Todos los conjuros requieren una tirada normal. Truco simple: sin éxitos adicionales; magia moderada: +1 éxito adicional; magia extraordinaria: +2 éxitos adicionales. Los éxitos adicionales solo amplían el efecto del conjuro si la tirada tiene éxito; no cuentan como resultados de 6, no reducen Resistencia ni generan críticos.</p>
-        <p>El personaje debe tener Voluntad suficiente al comenzar el lanzamiento. Primero se resuelve la tirada y después se descuenta el coste, tanto si tiene éxito como si fracasa. Si fracasa, también se aplica la pérdida de Voluntad correspondiente.</p>
-        <p>La resistencia a los efectos de control mental se resuelve narrativamente según la tirada y la situación, sin una tirada opuesta independiente. Los conjuros no requieren concentración y pueden mantenerse varios simultáneamente. Sus duraciones se indican en el catálogo.</p>
-      </section>
-      <section class="card">
         <h2>9. Dirección de juego</h2>
         <p>El Narrador determina cuándo una acción requiere una tirada, qué Enfoque corresponde, si un Rasgo resulta aplicable y qué consecuencias tiene el resultado. Durante un conflicto, ayudar a otro participante consume la acción de quien ayuda; el ayudante debe tener el mismo Rasgo y solo una persona puede ayudar en cada tirada. Las reglas no establecen rondas, turnos, ataques ni movimientos automáticos: esos elementos se resuelven según la situación y la dirección del narrador.</p>
         <p>Las tiradas se realizan mediante Dice+. La aplicación sincroniza las fichas, la Voluntad, los Estados, las monedas de esfuerzo y el estado del conflicto con la sala de Owlbear Rodeo.</p>
@@ -2547,13 +2151,9 @@
     background:rgba(0,0,0,.22); color:#eee; font:inherit; line-height:1.5;
   }
   .player-personal-notes:focus { outline:1px solid #d5a64b; }
-  .magic-content .magic-intro { margin:.3rem 0 1.2rem; line-height:1.7; }
   .notes-intro { margin:.3rem 0 1.2rem; line-height:1.7; }
   .player-notes { min-height:24rem; line-height:1.65; resize:vertical; }
   .shared-safety-text { min-height:12rem; line-height:1.65; resize:vertical; }
-  .magic-content .field-hint { display:block; color:#999; text-align:right; font-size:.75rem; margin-top:.3rem; }
-  .magic-content textarea { min-height:7rem; line-height:1.55; }
-  .magic-message { color:#f2c879; margin:.8rem 0 0; }
   .rules-content .rules-intro { margin:.2rem 0 1.2rem; }
   .rules-content .card { padding:1.35rem 1.5rem; }
   .rules-content h2 { margin-bottom:.65rem; }
