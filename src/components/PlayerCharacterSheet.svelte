@@ -7,14 +7,6 @@
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
   export let effortCoins = 4;
-  export let spells: any[] = [];
-  export let catalogSpells: readonly any[] = [];
-  export let selectedSpellId = '';
-  export let canAddSpells = false;
-  export let magicEnabled = true;
-  export let onSelectSpell: (id: string) => void = () => {};
-  export let onAddSpell: (spell: any) => void = () => {};
-  let showSpellCatalog = false;
   export let traitLabel: (trait: string) => string = (trait) => trait;
   export let equipmentDisplayName: (item: any) => string = (item) => item?.name || '';
   export let traitDescription: (trait: string) => string = () => '';
@@ -51,7 +43,7 @@
   let holdTimer: ReturnType<typeof setTimeout> | null = null;
   const HOLD_DURATION = 850;
   $: cursorDiceCount = !approachSelected ? 0 : Math.max(0, dicePool);
-  $: canStartRoll = approachSelected && !pendingRoll && (!selectedSpell || (!!selectedTrait && canCastSelectedSpell));
+  $: canStartRoll = approachSelected && !pendingRoll;
   function trackPointer(event: MouseEvent) {
     cursorX = event.clientX;
     cursorY = event.clientY;
@@ -92,16 +84,12 @@
   };
   const archetypeAbilities: Record<string, { name: string; description: string }> = {
     'Valiente': { name: 'Inspirar', description: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Místico': { name: 'Sexto sentido', description: "Una vez por sesión, lanza 1d6 para percibir lo sobrenatural que te rodea. Con 1–3 no percibes nada. Con 4–5 percibes lo sobrenatural, pero este también te percibe. Con 6 lo percibes sin que advierta tu presencia." },
     'Investigador': { name: 'Una pista', description: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
     'Atlético': { name: 'Superación física', description: "Una vez por sesión, cuando una acción física importante tenga un fracaso o un éxito con consecuencia, puedes convertir el resultado en un éxito limpio." },
     'Sociable': { name: 'Contacto', description: "Una vez por sesión, puedes recurrir a un contacto que podría ayudarte y que tiene relación con la trama. No está obligado a ayudarte; el Narrador determina quién es y cuál es su relación contigo." }
   };
   $: archetypeAbility = archetypeAbilities[character?.archetype] || null;
   $: groupedEquipment = character?.inventory || [];
-  $: characterSpells = spells || [];
-  $: selectedSpell = characterSpells.find((spell) => spell.id === selectedSpellId);
-  $: canCastSelectedSpell = true;
 </script>
 
 <svelte:window on:pointerup={cancelHold} />
@@ -158,8 +146,7 @@
             </button>
           {/each}
         </div>
-        <p class="hold-roll-hint" class:hold-roll-disabled={!canStartRoll}>{canStartRoll ? 'Mantén presionada cualquier zona libre de la hoja para lanzar los dados.' : selectedSpell && !selectedTrait ? 'Selecciona también un Rasgo para lanzar este conjuro.' : 'Selecciona un Enfoque para habilitar la tirada.'}</p>
-        {#if selectedSpell && selectedTrait}<p class="hint">Tirada de {selectedSpell.name}: Enfoque + Rasgo. Riesgo {selectedSpell.risk || (selectedSpell.magnitude === 'extraordinary' ? 'Alto' : selectedSpell.magnitude === 'moderate' ? 'Medio' : 'Bajo')}.</p>{/if}
+        <p class="hold-roll-hint" class:hold-roll-disabled={!canStartRoll}>{canStartRoll ? 'Mantén presionada cualquier zona libre de la hoja para lanzar los dados.' : 'Selecciona un Enfoque para habilitar la tirada.'}</p>
       </section>
 
       <section class="sheet-panel">
@@ -227,40 +214,6 @@
         </div>
       </section>
 
-      {#if magicEnabled}
-      <section class="sheet-panel full">
-        <div class="spell-heading"><h2>Magia</h2><button type="button" class="spell-add-button" disabled={!canAddSpells} on:click={() => showSpellCatalog = !showSpellCatalog}>{showSpellCatalog ? 'Cerrar catálogo' : '＋ Agregar conjuros'}</button></div>
-        {#if !canAddSpells}<p class="empty-copy">Necesitas el Rasgo «Iniciado en lo arcano» para agregar conjuros.</p>{/if}
-        {#if showSpellCatalog}
-          <div class="spell-catalog"><h3>Base de datos de conjuros</h3>
-            {#each [...new Set(catalogSpells.map((spell) => spell.category))] as category}
-              <div class="spell-category"><h4>{category}</h4>
-                {#each catalogSpells.filter((spell) => spell.category === category) as spell}
-                  <article class="spell-catalog-item"><div><strong>{spell.name}</strong><p>{spell.effect}</p><small>{spell.magnitude === 'extraordinary' ? 'Magia extraordinaria' : spell.magnitude === 'moderate' ? 'Magia moderada' : 'Truco simple'} · Riesgo {spell.risk || (spell.magnitude === 'extraordinary' ? 'Alto' : spell.magnitude === 'moderate' ? 'Medio' : 'Bajo')}</small></div>
-                    {#if characterSpells.some((known) => known.id === spell.id)}<span class="spell-added">Agregado</span>{:else}<button type="button" class="spell-add-button" on:click={() => onAddSpell(spell)}>Agregar</button>{/if}
-                  </article>
-                {/each}
-              </div>
-            {/each}
-          </div>
-        {/if}
-        {#if characterSpells.length}
-          <p class="spell-instruction">Selecciona un conjuro y luego elige un Enfoque y un Rasgo para realizar la tirada normal.</p>
-          <div class="spell-grid">
-            {#each characterSpells as spell}
-              <button type="button" class="spell" class:selected-spell={selectedSpellId === spell.id} class:muted-spell={!!selectedSpellId && selectedSpellId !== spell.id} aria-pressed={selectedSpellId === spell.id} on:click={() => onSelectSpell(spell.id)}>
-                <strong>{spell.name || 'Conjuro'}</strong><p>{spell.effect}</p><small>{spell.magnitude === 'extraordinary' ? 'Magia extraordinaria' : spell.magnitude === 'moderate' ? 'Magia moderada' : 'Truco simple'} · Riesgo {spell.risk || (spell.magnitude === 'extraordinary' ? 'Alto' : spell.magnitude === 'moderate' ? 'Medio' : 'Bajo')}</small>
-                <span class="spell-select-label">{selectedSpellId === spell.id ? 'Conjuro seleccionado · volver a pulsar para quitar' : 'Seleccionar conjuro'}</span>
-              </button>
-            {/each}
-          </div>
-        {:else}<p class="empty-copy">No has añadido conjuros.</p>{/if}
-        {#if selectedSpellId && characterSpells.find((spell) => spell.id === selectedSpellId)}
-          {@const activeSpell = characterSpells.find((spell) => spell.id === selectedSpellId)}
-          <p class="spell-cost-note">El Riesgo propio del conjuro se suma al Riesgo de la situación.</p>
-        {/if}
-      </section>
-      {/if}
 
       <section class="sheet-panel full">
         <h2>Equipo</h2>
@@ -336,7 +289,6 @@
   .mimprov-sheet .effort-controls,
   .mimprov-sheet .trait,
   .mimprov-sheet .state,
-  .mimprov-sheet .spell,
   .mimprov-sheet .data-grid div,
   .mimprov-sheet .approach,
   .mimprov-sheet .effort-coin,
@@ -348,7 +300,6 @@
   .mimprov-sheet.conflict-active .effort-controls,
   .mimprov-sheet.conflict-active .trait,
   .mimprov-sheet.conflict-active .state,
-  .mimprov-sheet.conflict-active .spell,
   .mimprov-sheet.conflict-active .data-grid div {
     background:#111214;
     border-color:#71343a;
@@ -359,7 +310,6 @@
   .mimprov-sheet.conflict-active h3,
   .mimprov-sheet.conflict-active .trait strong,
   .mimprov-sheet.conflict-active .state strong,
-  .mimprov-sheet.conflict-active .spell strong,
   .mimprov-sheet.conflict-active .approach b,
   .mimprov-sheet.conflict-active .resource-value {
     color:#f2f2f2;
@@ -383,7 +333,6 @@
   .mimprov-sheet.conflict-active .state { box-shadow:inset 3px 0 0 #a52b36; }
   .mimprov-sheet.conflict-active .identity-copy p,
   .mimprov-sheet.conflict-active .trait p,
-  .mimprov-sheet.conflict-active .spell p,
   .mimprov-sheet.conflict-active .hint,
   .mimprov-sheet.conflict-active .empty-copy { color:#c5c5c5; }
   .sheet-head { display:flex; justify-content:space-between; align-items:center; gap:1.2rem; flex-wrap:wrap; margin-bottom:1.5rem; padding-bottom:1.3rem; border-bottom:1px solid var(--sheet-line); }
@@ -443,31 +392,11 @@
   .approach strong { color:var(--sheet-text); font-size:.86rem; }
   .approach b { color:var(--sheet-accent); font:800 1.4rem Manrope,sans-serif; }
   .approach small { grid-column:1/-1; color:var(--sheet-muted); font-size:.72rem; line-height:1.4; }
-  .trait-list, .state-list, .spell-grid { display:grid; gap:.6rem; }
   .trait-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .trait, .state, .spell { padding:.8rem; border:1px solid var(--sheet-line); border-radius:8px; background:var(--sheet-panel-inner); }
   button.state-toggle { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
   button.state-toggle.state-active { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
   button.state-toggle:not(.state-active) { opacity:.55; filter:grayscale(.65); }
   .state-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
-  .spell-heading { display:flex; align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap; }
-  .spell-heading h2 { margin-bottom:.4rem; }
-  .spell-add-button { border:1px solid var(--sheet-gold); border-radius:7px; padding:.55rem .8rem; background:#373a3e; color:var(--sheet-accent); font-weight:700; cursor:pointer; }
-  .spell-add-button:disabled { opacity:.45; cursor:not-allowed; }
-  .spell-instruction,.spell-cost-note { margin:.6rem 0; color:var(--sheet-muted); font-size:.8rem; line-height:1.5; }
-  .spell-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  button.spell { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
-  .spell.selected-spell { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); opacity:1; filter:none; }
-  .spell.muted-spell { opacity:.32; filter:grayscale(1); }
-  .spell-select-label { display:block; margin-top:.55rem; color:var(--sheet-gold); font-size:.7rem; }
-  .spell-catalog { margin:.8rem 0 1rem; padding:.85rem; border:1px solid var(--sheet-line); border-radius:8px; background:var(--sheet-panel-inner); }
-  .spell-catalog h3 { margin:0 0 .7rem; color:var(--sheet-accent); font-size:.9rem; }
-  .spell-category { margin-top:.8rem; }
-  .spell-category h4 { margin:.4rem 0; color:var(--sheet-gold); font-size:.78rem; }
-  .spell-catalog-item { display:flex; align-items:center; justify-content:space-between; gap:.7rem; padding:.65rem 0; border-top:1px solid var(--sheet-line); }
-  .spell-catalog-item p { margin:.25rem 0; color:var(--sheet-muted); font-size:.78rem; line-height:1.4; }
-  .spell-catalog-item small { color:var(--sheet-muted); font-size:.7rem; }
-  .spell-added { color:var(--sheet-gold); font-size:.72rem; white-space:nowrap; }
   button.trait { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
   button.trait:not(.muted-trait) { opacity:1; filter:none; border-color:#806638; background:#303236; box-shadow:inset 0 0 0 1px rgba(213,166,75,.12); }
   .trait-die { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.72rem; }
@@ -502,9 +431,6 @@
   .cursor-dice { position:fixed; z-index:9999; display:flex; gap:2px; pointer-events:none; filter:drop-shadow(0 2px 3px #000b); }
   .cursor-dice span { display:grid; place-items:center; width:22px; height:22px; border:1px solid #d2a954; border-radius:5px; background:#373a3e; color:#f4f4f4; font-size:15px; font-weight:800; }
   .cursor-dice .cursor-zero { width:auto; min-width:22px; padding:0 5px; font-size:14px; }
-  .trait strong, .state strong, .spell strong { color:var(--sheet-accent); }
-  .trait p, .spell p { margin:.35rem 0 0; color:#c7c7c7; font-size:.82rem; line-height:1.5; }
-  .state small, .spell small, .equipment-item small { display:block; margin-top:.3rem; color:var(--sheet-muted); font-size:.72rem; line-height:1.4; }
   .resource-row { display:flex; justify-content:space-between; align-items:center; gap:.8rem; flex-wrap:wrap; }
   .resource-dots { display:flex; gap:.35rem; flex-wrap:wrap; }
   .resource-dot { width:30px; height:30px; display:grid; place-items:center; border:1px solid #806638; border-radius:50%; background:var(--sheet-panel-inner); color:#888888; font-size:.85rem; }
@@ -530,7 +456,6 @@
   .sheet-empty { margin:2rem auto; max-width:650px; padding:2rem; border:1px solid #806638; border-radius:12px; background:linear-gradient(145deg,#292b2e,#202124); text-align:center; }
   .sheet-empty h1 { font-size:1.8rem; }
   .sheet-empty p { color:var(--sheet-muted); }
-  @media(max-width:700px) { .sheet-panel.full { grid-column:auto; } .resource-pair { grid-template-columns:repeat(2,minmax(0,1fr)); } .trait-list { grid-template-columns:1fr; } .equipment-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .spell-grid { grid-template-columns:1fr; } .sheet-head { align-items:flex-start; } }
   @media(max-width:430px) { .resource-pair { grid-template-columns:1fr; } .resource-panel h2 { min-height:0; } .equipment-grid { grid-template-columns:1fr; } .portrait { width:min(150px, 100%); height:auto; aspect-ratio:3 / 4; flex:0 1 150px; } }
 
   .archetype-ability{margin-top:.65rem;padding:.7rem .85rem;border-left:3px solid var(--accent,#c4dc8b);background:rgba(196,220,139,.07);border-radius:0 .45rem .45rem 0;max-width:42rem}
