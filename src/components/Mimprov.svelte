@@ -506,11 +506,19 @@
     if (result === 'Fracaso') return 'No consigues lo que intentaste y la situación puede empeorar.';
     return '';
   }
+  function stripLegacyArcaneTrait(source: any): any {
+    return {
+      ...source,
+      traits: Array.isArray(source?.traits) ? source.traits.filter((trait: string) => trait !== 'Iniciado en lo arcano') : [],
+      inventory: Array.isArray(source?.inventory) ? source.inventory.filter((item: any) => item?.trait !== 'Iniciado en lo arcano') : []
+    };
+  }
+
   function getStoredCharacter(): Character {
     try {
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
-      const saved = JSON.parse(raw);
+      const saved = stripLegacyArcaneTrait(JSON.parse(raw));
       const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(saved.approaches, saved.archetype) };
     } catch { return blankCharacter(); }
   }
@@ -520,7 +528,7 @@
   function loadSavedCharacters() {
     try {
       const parsed = JSON.parse(localStorage.getItem(savedCharactersKey) || '[]');
-      savedCharacters = Array.isArray(parsed) ? parsed.filter((item: any) => item?.id && item?.character?.created) : [];
+      savedCharacters = Array.isArray(parsed) ? parsed.filter((item: any) => item?.id && item?.character?.created).map((item: any) => ({ ...item, character: stripLegacyArcaneTrait(item.character) })) : [];
     } catch { savedCharacters = []; }
   }
   function persistSavedCharacters() {
@@ -541,7 +549,8 @@
   async function useSavedCharacter(saved: SavedCharacter) {
     if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
     activeSavedCharacterId = saved.id;
-    const oldMax = Number(saved.character.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.character.will ?? oldMax))); character = { ...blankCharacter(), ...clone(saved.character), maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(saved.character.approaches, saved.character.archetype) };
+    const cleanSavedCharacter = stripLegacyArcaneTrait(clone(saved.character));
+    const oldMax = Number(cleanSavedCharacter.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(cleanSavedCharacter.will ?? oldMax))); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
     updateCharacter();
@@ -638,12 +647,12 @@
         id: Number(item?.id) || Date.now() + index,
         name: String(item?.name ?? '').trim(),
         trait: String(item?.trait ?? 'Personal')
-      })).filter((item: Item) => item.name);
+      })).filter((item: Item) => item.name && item.trait !== 'Iniciado en lo arcano');
       character = {
         ...blankCharacter(),
         ...incoming,
         approaches: normalizeApproaches(incoming.approaches, incoming.archetype),
-        traits: incoming.traits.map((trait: any) => String(trait)),
+        traits: incoming.traits.map((trait: any) => String(trait)).filter((trait: string) => trait !== 'Iniciado en lo arcano'),
         inventory: normalizedInventory,
         will: Math.max(0, Math.min(4, Number(incoming.will ?? 4))),
         maxWill: 4,
@@ -969,7 +978,7 @@
               if (playerNotesStorageKey) localStorage.setItem(playerNotesStorageKey, playerNotes);
             }
             if (metadata[DATA_KEY]) {
-              const incoming = metadata[DATA_KEY] as Character;
+              const incoming = stripLegacyArcaneTrait(metadata[DATA_KEY] as Character);
               const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
               saveLocalCharacter();
             } else if (character.created) {
@@ -1436,7 +1445,7 @@
   }
   function getPlayerCharacter(player: any): Character | undefined {
     const stored = player?.metadata?.[DATA_KEY] as Character | undefined;
-    return stored ? { ...stored, approaches: normalizeApproaches(stored.approaches, stored.archetype) } : undefined;
+    return stored ? (() => { const clean = stripLegacyArcaneTrait(stored); return { ...clean, approaches: normalizeApproaches(clean.approaches, clean.archetype) }; })() : undefined;
   }
 
   function startCreation() {
