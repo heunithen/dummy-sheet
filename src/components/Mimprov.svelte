@@ -1202,7 +1202,7 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins[data.playerId] = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(data.effortCoins))));
+              if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins = { ...sharedEffortCoins, [data.playerId]: Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(data.effortCoins)))) };
               if (data.playerId !== $currentPlayerId) return;
               const will = Math.max(0, Math.floor(Number(data.will) || 0));
               character = { ...character, will };
