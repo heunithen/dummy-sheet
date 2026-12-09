@@ -39,11 +39,11 @@
     { name: 'Abrumado', enfoque: 'Todos', detail: 'Siempre tira 2d6 y conserva el menor. Las monedas de esfuerzo no eliminan esta condición.' },
   ];
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
-  const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string }> = {
-    'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 2, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Investigador': { description: 'Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 2 }, traits: ['Investigador', 'Conocedor de...'], ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
-    'Atlético': { description: 'Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Atlético', 'Superviviente'], ability: "Una vez por sesión, cuando una acción física importante tenga un fracaso o un éxito con consecuencia, puedes convertir el resultado en un éxito limpio." },
-    'Sociable': { description: 'Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.', approaches: { Tenacidad: 0, Disciplina: 1, Instinto: 0, Ingenio: 1 }, traits: ['Persuasivo', 'Liderazgo'], ability: "Una vez por sesión, puedes recurrir a un contacto que podría ayudarte y que tiene relación con la trama. No está obligado a ayudarte; el Narrador determina quién es y cuál es su relación contigo." }
+  const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string; abilityName: string }> = {
+    'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 2, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], abilityName: 'Inspirar', ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
+    'Místico': { description: 'Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen." },
+    'Académico': { description: 'Busca comprender el mundo mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 2 }, traits: ['Investigador', 'Conocedor de...'], abilityName: 'Una pista', ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
+    'Líder': { description: 'Organiza, coordina y mantiene unido al grupo. Su presencia permite que los demás sigan adelante incluso cuando la presión amenaza con quebrarlos.', approaches: { Tenacidad: 0, Disciplina: 2, Instinto: 0, Ingenio: 0 }, traits: ['Persuasivo', 'Liderazgo'], abilityName: 'Liderazgo', ability: "Puedes ignorar la condición Abrumado mientras al menos otro personaje distinto de ti que esté en la escena conserve Voluntad." }
   };
   const TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
@@ -52,8 +52,8 @@
   ];
   const GENRE_KEY = 'com.heunithen.dummysheet-mimprov/genre';
   const SESSION_KEY = 'com.heunithen.dummysheet-mimprov/session';
-  const GPO_CLASSES: Record<string, string[]> = { 'Valiente': ['Guardián', 'Duelista'], 'Investigador': ['Alquimista', 'Conjurador'], 'Atlético': ['Asesino', 'Señor de las Bestias'], 'Sociable': ['Clérigo', 'Bardo'] };
-  const GPO_ARCHETYPE_DESCRIPTIONS: Record<string, string> = { 'Valiente': '', 'Investigador': '', 'Atlético': '', 'Sociable': '' };
+  const GPO_CLASSES: Record<string, string[]> = { 'Valiente': ['Guardián', 'Duelista'], 'Místico': ['Asesino', 'Señor de las Bestias'], 'Académico': ['Alquimista', 'Conjurador'], 'Líder': ['Clérigo', 'Bardo'] };
+  const GPO_ARCHETYPE_DESCRIPTIONS: Record<string, string> = { 'Valiente': '', 'Místico': '', 'Académico': '', 'Líder': '' };
   const GENRES = [{id:'fantasy',label:'Fantasía'},{id:'scifi',label:'Ciencia ficción'},{id:'horror',label:'Terror'},{id:'modern',label:'Contemporánea'},{id:'postapoc',label:'Postapocalíptica'}];
   const GENRE_TRAIT_LABELS: Record<string, Record<string,string>> = {
     fantasy:{'Maestro Chasquilla':'Herrero','Tirador':'Arquero'},
@@ -196,27 +196,12 @@
       Instinto: Math.max(0, Math.min(2, Number(source.Instinto ?? source.Rapidez) || 0)),
       Ingenio: Math.max(0, Math.min(2, Number(source.Ingenio ?? source.Astucia) || 0))
     };
-    APPROACHES.forEach((name) => { normalized[name] = Math.max(normalized[name] || 0, base[name] || 0); });
     if (!ARCHETYPES[archetypeName]) return normalized;
-    const migrated: Record<string, number> = {
-      Tenacidad: base.Tenacidad || 0,
-      Disciplina: base.Disciplina || 0,
-      Instinto: base.Instinto || 0,
-      Ingenio: base.Ingenio || 0
-    };
+    const migrated: Record<string, number> = { ...base };
     let freePoints = 2;
-    const extras = APPROACHES
-      .map((name, index) => ({ name, index, points: Math.max(0, normalized[name] - (base[name] || 0)) }))
-      .sort((a, b) => b.points - a.points || a.index - b.index);
-    extras.forEach(({ name, points }) => {
-      const add = Math.min(points, 2 - (migrated[name] || 0), freePoints);
-      if (add > 0) { migrated[name] += add; freePoints -= add; }
-    });
-    APPROACHES.forEach((name) => {
-      if (freePoints <= 0) return;
-      const add = Math.min(2 - (migrated[name] || 0), freePoints);
-      if (add > 0) { migrated[name] += add; freePoints -= add; }
-    });
+    const extras = APPROACHES.filter((name) => !base[name]).map((name, index) => ({ name, index, points: normalized[name] })).sort((a, b) => b.points - a.points || a.index - b.index);
+    extras.forEach(({ name, points }) => { const add = Math.min(points, 1, freePoints); if (add > 0) { migrated[name] = add; freePoints -= add; } });
+    APPROACHES.filter((name) => !base[name]).forEach((name) => { if (freePoints > 0 && !migrated[name]) { migrated[name] = 1; freePoints -= 1; } });
     return migrated;
   }
 
@@ -349,7 +334,7 @@
   $: approachValid = approachTotal === 4 && APPROACHES.every(name => {
     const value = Number(approachDraft[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    return value >= fixed && value <= 2;
+    return value >= fixed && value <= (fixed ? 2 : 1);
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
@@ -374,7 +359,8 @@
   $: gmSheetEffortCoins = Math.max(0, Math.min(3, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 3)));
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
   $: gmSheetStatePenalty = gmSheetStates.some((stateName) => { const state = STATES.find((item) => item.name === stateName); return stateName !== 'Abrumado' && !!state && (state.enfoque === gmSheetApproach || state.enfoque === 'Todos'); }) ? 1 : 0;
-  $: gmSheetForcedLow = gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0;
+  $: gmSheetLeaderHasAllyWithWill = gmSheetCharacter?.archetype === 'Líder' && partyMembers.some((player) => player.id !== selectedPlayerId && Number(gmTracker.players?.[player.id]?.will ?? getPlayerCharacter(player)?.will ?? 0) > 0);
+  $: gmSheetForcedLow = !gmSheetLeaderHasAllyWithWill && (gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0);
   $: gmSheetClassBonus = 0;
   $: gmSheetDicePool = gmSheetForcedLow ? 2 : Math.max(1, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
   $: gmSheetNotation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, gmSheetDicePool)}d6kh1`;
@@ -712,7 +698,7 @@
   $: characterApproachesValid = characterApproachTotal === 4 && APPROACHES.every(name => {
     const value = Number(character.approaches?.[name]) || 0;
     const fixed = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    return value >= fixed && value <= 2;
+    return value >= fixed && value <= (fixed ? 2 : 1);
   });
   $: inventoryValid = character.traits.length === 3 && character.traits.every(trait => {
     const items = character.inventory.filter(item => item.trait === trait);
@@ -720,7 +706,8 @@
   }) && character.inventory.filter(item => item.trait === 'Personal').every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedClassBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
-  $: forcedLowRoll = activeStates.includes('Abrumado') || Number(character.will) <= 0;
+  $: leaderHasAllyWithWill = character.archetype === 'Líder' && partyMembers.some((player) => player.id !== $currentPlayerId && Number(getPlayerCharacter(player)?.will || 0) > 0);
+  $: forcedLowRoll = !leaderHasAllyWithWill && (activeStates.includes('Abrumado') || Number(character.will) <= 0);
   $: dicePool = forcedLowRoll ? 2 : Math.max(1, baseDicePool);
   $: diceNotation = forcedLowRoll ? '2d6kl1' : `${Math.max(1, dicePool)}d6kh1`;
 
@@ -1586,7 +1573,7 @@
   function setApproach(name: string, value: number) {
     const fixedValue = ARCHETYPES[character.archetype]?.approaches[name] || 0;
     if (fixedValue > 0 && value < fixedValue) return;
-    const nextValue = Math.max(fixedValue, Math.min(2, value));
+    const nextValue = Math.max(fixedValue, Math.min(fixedValue > 0 ? 2 : 1, value));
     const currentValue = Number(approachDraft[name]) || 0;
     if (approachTotal - currentValue + nextValue > 4) return;
     approachDraft = { ...approachDraft, [name]: nextValue };
@@ -1814,7 +1801,7 @@
             <h1>¿Cuál es su arquetipo?</h1>
             {#if gameMode === 'gpo'}<p>El Arquetipo representa tu perfil de jugador y determina tus Enfoques iniciales. No es una profesión ni una especialización del personaje. En GPO eliges tres Rasgos libremente.</p>{:else}<p>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo, y 2 Rasgos fijos. Junto con el concepto, también define cuándo puedes gastar monedas de esfuerzo. También otorga una capacidad especial que puedes usar una vez por sesión.</p>{/if}
             <div class="trait-picker"><select value={character.archetype} on:change={(event) => selectArchetype(event.currentTarget.value)}><option value="">Seleccionar arquetipo...</option>{#each Object.keys(ARCHETYPES) as archetype}<option value={archetype}>{archetype}</option>{/each}</select></div>
-            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{gameMode === 'gpo' ? GPO_ARCHETYPE_DESCRIPTIONS[character.archetype] : ARCHETYPES[character.archetype].description}</p><p>Enfoques del Arquetipo: {APPROACHES.filter(name => ARCHETYPES[character.archetype].approaches[name] > 0).map(name => name + ' ' + ARCHETYPES[character.archetype].approaches[name]).join(' · ')}.</p>{#if gameMode === 'gpo'}<p>Elige tres Rasgos libremente y una Clase en el siguiente paso.</p>{:else}<p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p><p><strong>Capacidad — {character.archetype === 'Valiente' ? 'Inspirar' : character.archetype === 'Investigador' ? 'Una pista' : character.archetype === 'Atlético' ? 'Superación física' : 'Contacto'}:</strong> {ARCHETYPES[character.archetype].ability}</p>{/if}</div>{/if}
+            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{gameMode === 'gpo' ? GPO_ARCHETYPE_DESCRIPTIONS[character.archetype] : ARCHETYPES[character.archetype].description}</p><p>Enfoque principal: {APPROACHES.find(name => ARCHETYPES[character.archetype].approaches[name] === 2)} 2. Recibirás 2 puntos adicionales para distribuir entre los otros tres enfoques, con un máximo de 1 punto en cada uno.</p>{#if gameMode === 'gpo'}<p>Elige tres Rasgos libremente y una Clase en el siguiente paso.</p>{:else}<p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p><p><strong>Capacidad — {ARCHETYPES[character.archetype].abilityName}:</strong> {ARCHETYPES[character.archetype].ability}</p>{/if}</div>{/if}
           {:else if step === 2}
             {#if gameMode === 'gpo'}
               <h1>¿Cuál es su clase?</h1>
@@ -1852,9 +1839,9 @@
             <small class="muted">Cada generación combina al azar rasgos independientes —piel, ojos, cabello, rostro y complexión— en una sola descripción. La selección de rasgos ocurre internamente.</small>
           {:else if step === 5}
             <h1>Distribuye sus Enfoques</h1>
-            <p>El Arquetipo aporta 2 puntos de Enfoque. Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos del Arquetipo.</p>
+            <p>Tu enfoque principal comienza en 2. Distribuye los otros 2 puntos entre los tres enfoques restantes: dos quedarán en 1 y uno en 0. Ningún enfoque secundario puede superar 1 punto.</p>
             {#each APPROACHES as name}
-              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Aporte del Arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= 2 || approachTotal >= 4}>+</button></div></div>
+              <div class="approach-row"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].long}{#if ARCHETYPES[character.archetype]?.approaches[name]} · Aporte del Arquetipo.{/if}</small></div><div class="stepper"><button on:click={() => setApproach(name, approachDraft[name] - 1)} disabled={approachDraft[name] <= (ARCHETYPES[character.archetype]?.approaches[name] || 0)}>−</button><b>{approachDraft[name]}</b><button on:click={() => setApproach(name, approachDraft[name] + 1)} disabled={approachDraft[name] >= (ARCHETYPES[character.archetype]?.approaches[name] ? 2 : 1) || approachTotal >= 4}>+</button></div></div>
             {/each}
             <div class:valid={approachValid} class="total-points">Puntos distribuidos: {approachTotal} / 4</div>
           {:else if step === 6}
