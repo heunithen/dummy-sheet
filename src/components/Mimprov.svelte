@@ -1580,7 +1580,7 @@
   }
   function setCharacterApproach(name: string, value: number) {
     const fixedValue = ARCHETYPES[character.archetype]?.approaches[name] || 0;
-    const nextValue = Math.max(fixedValue, Math.min(2, value));
+    const nextValue = Math.max(fixedValue, Math.min(fixedValue > 0 ? 2 : 1, value));
     const currentValue = Number(character.approaches[name]) || 0;
     if (characterApproachTotal - currentValue + nextValue > 4) return;
     character.approaches = { ...character.approaches, [name]: nextValue };
