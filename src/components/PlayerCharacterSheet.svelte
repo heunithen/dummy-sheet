@@ -1,5 +1,8 @@
 <script lang="ts">
   export let character: any;
+  export let gameMode: 'mimprov' | 'gpo' = 'mimprov';
+  export let classBonusActive = false;
+  export let onToggleClassBonus: () => void = () => {};
   export let states: string[] = [];
   export let activeStates: string[] = [];
   export let onToggleState: (name: string) => void = () => {};
@@ -115,8 +118,8 @@
         <div class="identity-copy">
           <span class="eyebrow">PERSONAJE MIMPROV</span>
           <h1>{character.name || 'Sin nombre'}</h1>
-          <p>{character.archetype || 'Sin arquetipo'} · {character.concept || 'Sin concepto'}</p>
-          {#if archetypeAbility}<div class="archetype-ability"><strong>Capacidad · {archetypeAbility.name}</strong><p>{archetypeAbility.description}</p></div>{/if}
+          <p>{character.archetype || 'Sin arquetipo'} · {gameMode === 'gpo' ? (character.characterClass || 'Sin clase') : (character.concept || 'Sin concepto')}</p>
+          {#if gameMode !== 'gpo' && archetypeAbility}<div class="archetype-ability"><strong>Capacidad · {archetypeAbility.name}</strong><p>{archetypeAbility.description}</p></div>{/if}
           <div class="identity-details">
             <span>Edad: <strong>{character.age || '—'}</strong></span>
             <span>Apariencia: <strong>{character.appearance || '—'}</strong></span>
@@ -149,6 +152,16 @@
         <p class="hold-roll-hint" class:hold-roll-disabled={!canStartRoll}>{canStartRoll ? 'Mantén presionada cualquier zona libre de la hoja para lanzar los dados.' : 'Selecciona un Enfoque para habilitar la tirada.'}</p>
       </section>
 
+      {#if gameMode === 'gpo' && character.characterClass}
+        <section class="sheet-panel class-panel">
+          <h2>Clase</h2>
+          <button type="button" class="trait class-bonus" class:selected={classBonusActive} aria-pressed={classBonusActive} on:click={onToggleClassBonus}>
+            <strong>{character.characterClass}</strong>
+            <p>Tu especialización en GPO. Cuando la acción corresponde a tu Clase, puedes añadir un dado adicional a la reserva.</p>
+            <small class="trait-die">{classBonusActive ? '+1d6 de Clase seleccionado para la próxima tirada' : 'Seleccionar +1d6 de Clase'}</small>
+          </button>
+        </section>
+      {/if}
       <section class="sheet-panel">
         <h2>Rasgos</h2>
         {#if character.traits?.length}
@@ -400,6 +413,8 @@
   button.trait { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
   button.trait:not(.muted-trait) { opacity:1; filter:none; border-color:#806638; background:#303236; box-shadow:inset 0 0 0 1px rgba(213,166,75,.12); }
   .trait-die { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.72rem; }
+  .class-bonus { width:100%; text-align:left; }
+  .class-bonus.selected { border-color:var(--sheet-gold); box-shadow:inset 0 0 0 1px rgba(213,166,75,.2); }
   .roll-modifier-controls button:focus-visible { outline:2px solid var(--sheet-gold); outline-offset:2px; }
   .roll-panel { display:grid; gap:.85rem; }
   .roll-selection-summary { display:flex; flex-wrap:wrap; gap:.6rem; }
