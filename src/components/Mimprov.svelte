@@ -291,7 +291,7 @@
   let selectedTrait = '';
   let selectedState = '';
   let lastWillSyncRequestId = '';
-  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; canEffortReroll?: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number; riskLevel?: string; effortRerollLevel?: number } | null = null;
+  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number; riskLevel?: string; effortRerollLevel?: number } | null = null;
   let failedRollForEffort: { notation: string; pool: number; approach: string; level: number } | null = null;
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
   let rollToastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -901,23 +901,12 @@
       canReroll: true
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
-    if (critical && visibleEffortCoins < 3) {
-      visibleEffortCoins = Math.min(3, visibleEffortCoins + 1);
-      localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
-      OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la moneda recuperada por el crítico', error));
-      appendSessionLog({ type: 'effort-earned', title: 'Moneda recuperada por crítico', detail: 'Obtuviste dos o más seises y recuperaste 1 moneda de esfuerzo.', timestamp: Date.now() });
-    }
     // El riesgo reduce Voluntad cuando la tirada fracasa.
     const appliedRisk = riskValue(roll.riskLevel);
     const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), appliedRisk) : 0;
     if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
     dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
-    if (failed) {
-      failedRollForEffort = { notation: roll.notation, pool: roll.pool, approach: roll.approach, level: 0 };
-    } else {
-      failedRollForEffort = null;
-    }
-    if (lastRoll) lastRoll = { ...lastRoll, canEffortReroll: failed && !!failedRollForEffort && visibleEffortCoins > 0 };
+    failedRollForEffort = null;
     pendingDiceRoll = null;
     if (roll.singleRiskId) {
       visibleConflictActive = false;
