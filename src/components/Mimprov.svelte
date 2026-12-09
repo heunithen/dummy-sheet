@@ -672,6 +672,9 @@
       if (!incoming || typeof incoming !== 'object' || !incoming.approaches || !Array.isArray(incoming.traits) || !Array.isArray(incoming.inventory)) {
         throw new Error('El archivo no contiene una ficha MIMPROV válida.');
       }
+      if (gameMode === 'gpo' && !(GPO_CLASSES[incoming.archetype] || []).includes(incoming.characterClass)) {
+        throw new Error('En modo GPO, la ficha importada debe incluir una Clase válida para su Arquetipo. Crea el personaje en modo GPO o exporta una ficha GPO.');
+      }
       const normalizedInventory = incoming.inventory.map((item: any, index: number) => ({
         id: Number(item?.id) || Date.now() + index,
         name: String(item?.name ?? '').trim(),
