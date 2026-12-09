@@ -291,7 +291,7 @@
   let selectedTrait = '';
   let selectedState = '';
   let lastWillSyncRequestId = '';
-  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number; riskLevel?: string; effortRerollLevel?: number } | null = null;
+  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number; riskLevel?: string; effortRerollLevel?: number; rerollCount?: number } | null = null;
   let failedRollForEffort: { notation: string; pool: number; approach: string; level: number } | null = null;
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
   let rollToastTimer: ReturnType<typeof setTimeout> | null = null;
