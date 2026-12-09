@@ -90,9 +90,9 @@
   };
   const archetypeAbilities: Record<string, { name: string; description: string }> = {
     'Valiente': { name: 'Inspirar', description: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Investigador': { name: 'Una pista', description: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
-    'Atlético': { name: 'Superación física', description: "Una vez por sesión, cuando una acción física importante tenga un fracaso o un éxito con consecuencia, puedes convertir el resultado en un éxito limpio." },
-    'Sociable': { name: 'Contacto', description: "Una vez por sesión, puedes recurrir a un contacto que podría ayudarte y que tiene relación con la trama. No está obligado a ayudarte; el Narrador determina quién es y cuál es su relación contigo." }
+    'Místico': { name: 'Sexto sentido', description: "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen." },
+    'Académico': { name: 'Una pista', description: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
+    'Líder': { name: 'Liderazgo', description: "Puedes ignorar la condición Abrumado mientras al menos otro personaje distinto de ti que esté en la escena conserve Voluntad." }
   };
   $: archetypeAbility = archetypeAbilities[character?.archetype] || null;
   $: groupedEquipment = character?.inventory || [];
