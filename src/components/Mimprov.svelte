@@ -433,7 +433,7 @@
 
   async function startNewSession() {
     if (!$isGM || !OBR.isAvailable) return;
-    if (!confirm('¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán 4 monedas de esfuerzo.')) return;
+    if (!confirm(`¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán ${gameMode === 'gpo' ? '1 moneda de esfuerzo' : '4 monedas de esfuerzo'}.`)) return;
     try {
       const players = await OBR.party.getPlayers();
       players.filter((player: any) => player.role !== 'GM').forEach((player: any) => {
@@ -2027,6 +2027,8 @@
         onSpendEffort={spendEffort}
                 onAdjustWill={(delta) => adjustWill(delta)}
         onAdjustEffort={(delta) => adjustEffortCoins(delta)}
+        giftTargets={partyMembers.filter((player) => player.id !== $currentPlayerId).map((player) => ({ id: player.id, name: getPlayerCharacter(player)?.name || player.name || 'Compañero' }))}
+        onGiftEffortCoin={(targetId) => { giftTargetId = targetId; giftEffortCoin(); }}
         onUploadPortrait={uploadCharacterPortrait}
         onRemovePortrait={removeCharacterPortrait}
         onEdit={() => { activeTab = 'personaje'; editingCharacter = true; }}
@@ -2446,7 +2448,7 @@
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos que aporta el Arquetipo. Comienzas con 4 puntos de Enfoque.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>{gameMode === 'gpo' ? 'Elige 3 Rasgos de la lista disponible.' : 'Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible.'} </div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
-      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y 1 moneda de esfuerzo. En GPO nunca puedes tener más de 1.</div></li>
+      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y {gameMode === 'gpo' ? '1 moneda de esfuerzo (máximo 1)' : '4 monedas de esfuerzo al inicio de cada sesión'}.</div></li>
       </ol>
       <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
       
