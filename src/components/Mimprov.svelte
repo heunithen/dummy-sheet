@@ -1960,7 +1960,6 @@
         {selectedTrait}
         {dicePool}
         {forcedLowRoll}
-        {effortDiceBonus}
         pendingRoll={!!pendingDiceRoll}
         rollError={dicePlusError}
         {lastRoll}
@@ -2174,7 +2173,6 @@
             selectedTrait={gmSheetTrait}
             dicePool={gmSheetDicePool}
             forcedLowRoll={gmSheetForcedLow}
-            effortDiceBonus={gmSheetEffortBonus}
             pendingRoll={!!pendingDiceRoll}
             rollError={gmSheetError}
             lastRoll={gmSheetLastRoll}
