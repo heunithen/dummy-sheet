@@ -210,7 +210,7 @@
           {#if gameMode !== 'gpo' || !showManagementActions}
             <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de esfuerzo">
               <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de esfuerzo">−</button>
-              <span>Ajustar monedas</span>
+              <span>{gameMode === 'gpo' ? 'Premiar buena interpretación' : 'Ajustar monedas'}</span>
               <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= (gameMode === 'gpo' ? 1 : 4)} aria-label="Añadir 1 moneda de esfuerzo">+</button>
             </div>
           {/if}
