@@ -901,7 +901,7 @@
       tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: false && critical, canGiftEffort: gameMode === 'gpo' && critical && currentEffortCoins > 0, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: false && critical, canGiftEffort: false && critical && currentEffortCoins > 0, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
@@ -912,15 +912,15 @@
     lastRoll = {
       dice, kept, pool: roll.pool,
       result: finalResult,
-      critical, canGiftEffort: gameMode === 'gpo' && critical && visibleEffortCoins > 0, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
+      critical, canGiftEffort: false && critical && visibleEffortCoins > 0, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel,
       canEffortReroll: failed && visibleEffortCoins > 0 && (roll.effortRerollLevel || 0) < 3
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
-    if (gameMode === 'gpo' && critical && visibleEffortCoins < 1) {
-      visibleEffortCoins = 1;
-      localStorage.setItem(effortCoinsStorageKey, '1');
-      OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: 1 }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la moneda recuperada por el crítico', error));
+    if (false && critical && visibleEffortCoins < 1) {
+      visibleEffortCoins = 3;
+      localStorage.setItem(effortCoinsStorageKey, '3');
+      OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: 3 }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la moneda recuperada por el crítico', error));
       appendSessionLog({ type: 'effort-earned', title: 'Moneda recuperada por crítico', detail: 'Obtuviste dos o más seises y recuperaste 1 moneda de esfuerzo.', timestamp: Date.now() });
     }
     // El riesgo reduce Voluntad cuando la tirada fracasa.
@@ -1149,16 +1149,16 @@
               if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId || !recipient) return;
               const giverTracker = playerTracker(sender.id);
               const recipientTracker = playerTracker(recipient.id);
-              const giverCoins = Math.max(0, Math.min(1, Number(giverTracker.effortCoins ?? 1)));
-              const recipientCoins = Math.max(0, Math.min(1, Number(recipientTracker.effortCoins ?? 1)));
+              const giverCoins = Math.max(0, Math.min(3, Number(giverTracker.effortCoins ?? 3)));
+              const recipientCoins = Math.max(0, Math.min(3, Number(recipientTracker.effortCoins ?? 3)));
               if (giverCoins < 1 || recipientCoins > 0) return;
               giverTracker.effortCoins = 0;
-              recipientTracker.effortCoins = 1;
+              recipientTracker.effortCoins = 3;
               saveGmTracker();
               const giverCharacter = getPlayerCharacter(party.find((player: any) => player.id === sender.id));
               const recipientCharacter = getPlayerCharacter(recipient);
               OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: sender.id, will: Number(giverTracker.will ?? giverCharacter?.will ?? 4), effortCoins: 0 }, { destination: 'ALL' }).catch((error) => console.error('No se pudo actualizar la moneda del jugador que la regaló', error));
-              OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: recipient.id, will: Number(recipientTracker.will ?? recipientCharacter?.will ?? 4), effortCoins: 1 }, { destination: 'ALL' }).catch((error) => console.error('No se pudo entregar la moneda al compañero', error));
+              OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: recipient.id, will: Number(recipientTracker.will ?? recipientCharacter?.will ?? 4), effortCoins: 3 }, { destination: 'ALL' }).catch((error) => console.error('No se pudo entregar la moneda al compañero', error));
               appendSessionLog({ playerId: sender.id, playerName: giverCharacter?.name || sender.name || 'Jugador', type: 'effort-gift', title: 'Moneda de esfuerzo compartida', detail: `Entregó su moneda de esfuerzo a ${recipientCharacter?.name || recipient.name || 'un compañero'}.` });
             } catch (error) { console.error('No se pudo procesar la transferencia de una moneda de esfuerzo', error); }
           });
@@ -1170,12 +1170,12 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins = { ...sharedEffortCoins, [data.playerId]: Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(data.effortCoins)))) };
+              if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins = { ...sharedEffortCoins, [data.playerId]: Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins)))) };
               if (data.playerId !== $currentPlayerId) return;
               const will = Math.max(0, Math.floor(Number(data.will) || 0));
               character = { ...character, will };
               if (Number.isFinite(Number(data.effortCoins))) {
-                visibleEffortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(data.effortCoins))));
+                visibleEffortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
                 localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
               }
               updateCharacter();
@@ -1472,7 +1472,7 @@
       const resourceMigrationKey = `mimprov-resource-rules-v2-gm-${room}`;
       if (!localStorage.getItem(resourceMigrationKey)) {
         Object.values(gmTracker.players || {}).forEach((tracker: any) => {
-          tracker.effortCoins = 4;
+          tracker.effortCoins = 3;
           if (Number(tracker.will) >= 4) tracker.will = 4;
         });
         localStorage.setItem(resourceMigrationKey, '1');
@@ -1787,7 +1787,7 @@
               {#each nameOptions as option}<option value={option}></option>{/each}
             </datalist>
             <div class="name-generator">
-              <label>Ambientación<select bind:value={nameStyle} disabled={gameMode === 'gpo'}>
+              <label>Ambientación<select bind:value={nameStyle} disabled={false}>
                 <option value="fantasy">Fantasía</option><option value="contemporary">Contemporánea</option><option value="futuristic">Futurista</option>
               </select></label>
               <label>Tipo de nombre<select bind:value={nameGender}>
@@ -1875,7 +1875,7 @@
             <div class="total-points" class:valid={inventoryValid}>Cada Rasgo debe tener tres objetos con nombre. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
           {:else}
             <h1>Revisa el personaje</h1>
-            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {gameMode === 'gpo' ? character.characterClass : character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 3 / 3</p></div>
+            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 3 / 3</p></div>
           {/if}
           <div class="wizard-actions">
             {#if step > 0}<button class="secondary" on:click={previousStep}>Anterior</button>{/if}
@@ -1884,7 +1884,7 @@
         </section>
       {:else}
         <section class="character-sheet">
-          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {gameMode === 'gpo' ? character.characterClass : character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
+          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
           <section class="card extra-info"><h2>Datos del personaje</h2><p><strong>Edad:</strong> {character.age || '—'}</p><p><strong>Apariencia:</strong> {character.appearance || '—'}</p><p><strong>Experiencia:</strong> {character.experience || '—'}</p></section>
           {#if editingCharacter}
             <div class="card edit-card">
@@ -1928,7 +1928,7 @@
             {#each savedCharacters as saved}
               <article class="saved-character-card">
                 {#if saved.character.portrait}<img src={saved.character.portrait} alt="Retrato de {saved.name}">{:else}<div class="saved-character-placeholder">?</div>{/if}
-                <div class="saved-character-info"><h2>{saved.name}</h2><p>{saved.character.archetype} · {gameMode === 'gpo' ? (saved.character.characterClass || 'Sin clase') : saved.character.concept}</p><small>Guardado: {new Date(saved.savedAt).toLocaleDateString()}</small></div>
+                <div class="saved-character-info"><h2>{saved.name}</h2><p>{saved.character.archetype} · {saved.character.concept}</p><small>Guardado: {new Date(saved.savedAt).toLocaleDateString()}</small></div>
                 <div class="saved-character-actions"><button on:click={() => useSavedCharacter(saved)}>Usar personaje</button><button class="danger-button" on:click={() => deleteSavedCharacter(saved.id)}>Eliminar</button></div>
               </article>
             {/each}
@@ -2133,7 +2133,7 @@
                 {#if protagonist?.portrait}<img src={protagonist.portrait} alt="Retrato de {protagonist.name || 'personaje'}" />{/if}
                 <div class="important-protagonist-copy">
                   <h3>{protagonist?.name || player.name || 'Personaje'}</h3>
-                  {#if gameMode === 'gpo' ? protagonist?.characterClass : protagonist?.concept}<p>{gameMode === 'gpo' ? protagonist.characterClass : protagonist.concept}</p>{/if}
+                  {#if protagonist?.concept}<p>{protagonist.concept}</p>{/if}
                   {#if protagonist?.appearance}<p class="important-protagonist-appearance">{protagonist.appearance}</p>{/if}
                 </div>
               </article>
@@ -2245,7 +2245,7 @@
                 {#if protagonist?.portrait}<img src={protagonist.portrait} alt="Retrato de {protagonist.name || 'personaje'}" />{/if}
                 <div class="important-protagonist-copy">
                   <h3>{protagonist?.name || player.name || 'Personaje'}</h3>
-                  {#if gameMode === 'gpo' ? protagonist?.characterClass : protagonist?.concept}<p>{gameMode === 'gpo' ? protagonist.characterClass : protagonist.concept}</p>{/if}
+                  {#if protagonist?.concept}<p>{protagonist.concept}</p>{/if}
                   {#if protagonist?.appearance}<p class="important-protagonist-appearance">{protagonist.appearance}</p>{/if}
                 </div>
               </article>
@@ -2280,7 +2280,7 @@
       <section class="card gm-npc-settings">
           <h3>Generación de personajes importantes</h3>
           <label for="gm-npc-genre">Ambientación</label>
-          <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre} disabled={gameMode === 'gpo'}>
+          <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre} disabled={false}>
             {#each GM_NPC_GENRES as genre}
               <option value={genre.id}>{genre.label}</option>
             {/each}
@@ -2412,7 +2412,7 @@
       <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
       
       <section class="section" id="personaje"><div class="kicker">03 · Tu protagonista</div><h2>Arquetipos</h2>
-      <p>{gameMode === 'gpo' ? 'El Arquetipo representa el perfil de jugador y determina tus Enfoques iniciales. No es una profesión ni una especialización del personaje. Las capacidades del personaje se expresan mediante su Clase y sus Rasgos.' : 'El Arquetipo describe el tipo general de protagonista que quieres interpretar. No es una profesión ni limita la historia del personaje. Junto con el Concepto, ayuda a definir su identidad y permite determinar si una acción está suficientemente relacionada con él como para gastar monedas de esfuerzo. La relación debe tener sentido en la ficción y se acuerda con el Narrador.'}</p>
+      <p>{'El Arquetipo describe el tipo general de protagonista que quieres interpretar. No es una profesión ni limita la historia del personaje. Junto con el Concepto, ayuda a definir su identidad y permite determinar si una acción está suficientemente relacionada con él como para gastar monedas de esfuerzo. La relación debe tener sentido en la ficción y se acuerda con el Narrador.'}</p>
       <div class="grid2">
       <article class="card"><h3>Valiente</h3>{#if gameMode === 'gpo'}<p>Disfruta afrontar desafíos directos, asumir riesgos y actuar cuando la situación exige decisión.</p>{:else}<p>Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Tenacidad 2.</p></article>
       <article class="card"><h3>Investigador</h3>{#if gameMode === 'gpo'}<p>Disfruta descubrir secretos, estudiar el mundo, comprender sus sistemas y conectar pistas.</p>{:else}<p>Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p>{/if}<p><b>Enfoques del Arquetipo:</b> Ingenio 2.</p></article>
