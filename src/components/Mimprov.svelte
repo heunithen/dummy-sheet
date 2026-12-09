@@ -4,7 +4,7 @@
   import OBR from '@owlbear-rodeo/sdk';
   import { PartyStore, currentPlayerId, isGM } from '../services/OBRHelper';
   import { getNameOptions, getSurnameOptions } from '../data/name-library';
-  import { getConceptOptions } from '../data/concept-library';
+  import { getConceptOptions, getConceptEquipment } from '../data/concept-library';
   import { APPEARANCE_AGES, getRandomAppearance, type AppearanceAge, type AppearanceGender } from '../data/appearance-library';
   import { GM_NPC_GENRES, getRandomGmNpcPersonality, type GmNpcGenre } from '../data/gm-npc-library';
   import { getRandomGmNpcName, type GmNpcNameGender } from '../data/gm-npc-name-library';
@@ -188,7 +188,7 @@
 
   type Item = { id: number; name: string; trait: string };
   type Character = {
-    name: string; archetype: string; concept: string; characterClass?: string; age: string; appearance: string; experience: string; notes: string; portrait?: string;
+    name: string; archetype: string; concept: string; conceptEquipment?: string[]; characterClass?: string; age: string; appearance: string; experience: string; notes: string; portrait?: string;
     approaches: Record<string, number>; traits: string[]; inventory: Item[]; customTraits?: Record<string, string>;
     will: number; maxWill: number; created: boolean;
   };
@@ -231,7 +231,8 @@
     updateCharacter();
   }
   let conceptGenre = 'fantasy';
-  $: conceptOptions = getConceptOptions(conceptGenre);
+  $: conceptOptions = getConceptOptions(conceptGenre, character.archetype);
+  $: conceptEquipmentOptions = getConceptEquipment(conceptGenre, character.archetype, character.concept);
   let appearanceAge: AppearanceAge = 'young';
   let appearanceGender: AppearanceGender = 'male';
   function syncAppearanceAge() {
@@ -241,10 +242,8 @@
     character.appearance = getRandomAppearance(appearanceAge, appearanceGender);
     updateCharacter();
   }
-  function generateRandomConcept() {
-    if (!conceptOptions.length) return;
-    character.concept = conceptOptions[Math.floor(Math.random() * conceptOptions.length)];
-  }
+  function selectConcept(name: string) { if (!conceptOptions.some((option) => option.name === name)) return; character.concept = name; character.conceptEquipment = []; character.inventory = character.inventory.filter((item) => item.trait !== 'Concepto'); updateCharacter(); }
+  function toggleConceptEquipment(name: string) { const selected = [...(character.conceptEquipment || [])]; character.conceptEquipment = selected.includes(name) ? selected.filter((item) => item !== name) : selected.length < 3 ? [...selected, name] : selected; character.inventory = character.inventory.filter((item) => item.trait !== 'Concepto'); character.conceptEquipment.forEach((item,index) => character.inventory.push({id:Date.now()+index,name:item,trait:'Concepto'})); updateCharacter(); }
   let approachDraft: Record<string, number> = { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 };
   let traitDraft = '';
   let customTraitField = '';
@@ -435,7 +434,7 @@
   function knowledgeOptions(genre: string = selectedGenre): string[] { return KNOWLEDGE_BY_GENRE[genre] || KNOWLEDGE_BY_GENRE.fantasy; }
   function equipmentForTrait(trait: string): string[] {
     const base = trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait;
-    return GENRE_EQUIPMENT[selectedGenre]?.[base] || EQUIPMENT[base] || ['', '', ''];
+    const items = GENRE_EQUIPMENT[selectedGenre]?.[base] || EQUIPMENT[base] || []; return items.length ? [items[0]] : ['Herramienta principal'];
   }
   // Presenta el mismo objeto de equipo con el nombre de la ambientación activa.
   // Los nombres personalizados no se alteran; solo se traducen los objetos sugeridos por el sistema.
@@ -761,8 +760,8 @@
   });
   $: inventoryValid = character.traits.length === 3 && character.traits.every(trait => {
     const items = character.inventory.filter(item => item.trait === trait);
-    return items.length === 3 && items.every(item => typeof item.name === 'string' && item.name.trim().length > 0);
-  }) && character.inventory.filter(item => item.trait === 'Personal').every(item => typeof item.name === 'string' && item.name.trim().length > 0);
+    return items.length === 1 && items.every(item => typeof item.name === 'string' && item.name.trim().length > 0);
+  }) && (character.conceptEquipment || []).length === 3 && character.inventory.filter(item => item.trait === 'Personal').every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedClassBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: leaderHasAllyWithWill = character.archetype === 'Líder' && partyMembers.some((player) => player.id !== $currentPlayerId && Number(getPlayerCharacter(player)?.will || 0) > 0);
@@ -1613,7 +1612,7 @@
   }
   function nextStep() {
     if (step === 1 && !character.archetype) return;
-    if (step === 2 && !character.concept.trim()) return;
+    if (step === 2 && (!character.concept || !conceptOptions.some((option) => option.name === character.concept))) return;
     if (step === 5 && !approachValid) return;
     if (step === 6 && character.traits.length !== 3) return;
     if (step === 7 && !inventoryValid) return;
@@ -1648,9 +1647,7 @@
       character.customTraits = { ...(character.customTraits || {}), [trait]: customTraitDescription.trim() };
     }
     character.traits = [...character.traits, trait];
-    const equipment = traitDraft === 'Personalizado'
-      ? ['Objeto o herramienta 1', 'Objeto o herramienta 2', 'Objeto o herramienta 3']
-      : equipmentForTrait(trait);
+    const equipment = traitDraft === 'Personalizado' ? ['Herramienta principal por definir'] : equipmentForTrait(trait);
     equipment.forEach((name, i) => character.inventory.push({ id: Date.now() + i + character.inventory.length, name, trait }));
     traitDraft = ''; customTraitField = ''; customTraitDescription = ''; updateCharacter();
   }
@@ -1863,15 +1860,10 @@
               {#if character.characterClass}<div class="selected-list"><strong>{character.characterClass}</strong><p>+1d6 cuando realizas una acción característica de esta Clase. No limita las demás acciones que puede intentar tu personaje.</p></div>{/if}
             {:else}
               <h1>¿Cuál es su concepto?</h1>
-              <p>Escribe una frase que describa quién es, qué lo caracteriza y qué guía sus acciones. El arquetipo y el concepto están unidos y orientan la identidad del personaje.</p>
-              <label>Concepto<textarea bind:value={character.concept} rows="3" placeholder="Una exploradora que busca rutas seguras entre ciudades aisladas..."></textarea></label>
-              <div class="name-generator concept-generator">
-                <label>Género narrativo<select bind:value={conceptGenre}>
-                  <option value="fantasy">Fantasía</option><option value="scifi">Ciencia ficción</option><option value="horror">Terror</option><option value="modern">Contemporáneo / urbano</option><option value="postapocalyptic">Postapocalíptico</option>
-                </select></label>
-                <button type="button" class="name-dice" on:click={generateRandomConcept} aria-label="Generar concepto aleatorio">🎲 Generar concepto</button>
-              </div>
-              <small class="muted">Elige un género y genera una frase aleatoria. Puedes editarla libremente.</small>
+              <p>Elige una identidad acorde con tu Arquetipo y la ambientación. El Concepto determina el equipo complementario.</p>
+              <label>Género narrativo<select bind:value={conceptGenre} on:change={() => { character.concept=''; character.conceptEquipment=[]; character.inventory=character.inventory.filter((item)=>item.trait!=='Concepto'); updateCharacter(); }}><option value="fantasy">Fantasía</option><option value="scifi">Ciencia ficción</option><option value="horror">Terror</option><option value="modern">Contemporáneo / urbano</option><option value="postapocalyptic">Postapocalíptico</option></select></label>
+              <label>Concepto<select value={character.concept} on:change={(event)=>selectConcept(event.currentTarget.value)} disabled={!character.archetype}><option value="">Seleccionar concepto...</option>{#each conceptOptions as option}<option value={option.name}>{option.name}</option>{/each}</select></label>
+              {#if conceptOptions.find((option)=>option.name===character.concept)}<div class="selected-list"><strong>{character.concept}</strong><p>{conceptOptions.find((option)=>option.name===character.concept)?.description}</p></div>{/if}
             {/if}
           {:else if step === 3}
             <h1>¿Qué edad tiene?</h1>
@@ -1911,17 +1903,14 @@
             <div class="total-points" class:valid={character.traits.length === 3}>Rasgos seleccionados: {character.traits.length} / 3</div>
           {:else if step === 7}
             <h1>Prepara su equipo</h1>
-            <p>Cada Rasgo entrega tres objetos asociados. Puedes editar los nombres de los objetos y añadir pertenencias personales.</p>
-            {#each character.traits as trait}
-              <div class="equipment-group"><h3>{traitLabel(trait, selectedGenre)}</h3>{#each character.inventory.filter(i => i.trait === trait) as item}
-                <label class="inline-label"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Nombre del objeto" on:input={(e) => { item.name = e.currentTarget.value; updateCharacter(); }}></label>
-              {/each}</div>
-            {/each}
+            <p>Elige tres objetos de la lista del Concepto. Cada Rasgo entrega un objeto principal específico. Evita repetir objetos.</p>
+            <div class="equipment-group"><h3>Equipo del Concepto · {character.concept}</h3><p class="muted">Seleccionados: {(character.conceptEquipment||[]).length} / 3</p>{#each conceptEquipmentOptions as item}<label class="check-row"><input type="checkbox" checked={(character.conceptEquipment||[]).includes(item)} disabled={!(character.conceptEquipment||[]).includes(item)&&(character.conceptEquipment||[]).length>=3} on:change={()=>toggleConceptEquipment(item)}><span>{item}</span></label>{/each}</div>
+            {#each character.traits as trait}<div class="equipment-group"><h3>{traitLabel(trait,selectedGenre)}</h3>{#each character.inventory.filter(i=>i.trait===trait) as item}<div class="selected-item"><strong>{equipmentDisplayName(item,selectedGenre)}</strong><small>Objeto principal del Rasgo</small></div>{/each}</div>{/each}
             <button class="secondary" on:click={addInventoryItem}>Añadir objeto personal</button>
             {#each character.inventory.filter(i => i.trait === 'Personal') as item}
               <div class="inventory-row"><input bind:value={item.name} placeholder="Objeto personal"><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>
             {/each}
-            <div class="total-points" class:valid={inventoryValid}>Cada Rasgo debe tener tres objetos con nombre. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
+            <div class="total-points" class:valid={inventoryValid}>El Concepto debe tener tres objetos y cada Rasgo un objeto principal. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
           {:else}
             <h1>Revisa el personaje</h1>
             <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Relanzamientos ilimitados</p></div>
