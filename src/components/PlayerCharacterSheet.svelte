@@ -223,16 +223,16 @@
         <h2>Voluntad</h2>
         <div class="resource-row">
           <div class="resource-dots" aria-label="Voluntad actual">
-            {#each Array.from({ length: Math.max(Number(character.maxWill) || 4, Number(character.will) || 0, 1) }) as _, index}
-              <span class:filled={index < (Number(character.will) || 0)} class="resource-dot">♥</span>
+            {#each Array.from({ length: 4 }) as _, index}
+              <span class:filled={index < Math.max(0, Math.min(4, Number(character.will) || 0))} class="resource-dot">♥</span>
             {/each}
           </div>
-          <strong class="resource-value">{character.will} / {character.maxWill}</strong>
+          <strong class="resource-value">{Math.max(0, Math.min(4, Number(character.will) || 0))} / 4</strong>
         </div>
         <div class="will-adjust-controls" aria-label="Ajustar Voluntad">
-          <button type="button" on:click={() => onAdjustWill(-1)} aria-label="Bajar 1 punto de Voluntad">−</button>
-          <span>Ajustar Voluntad libremente</span>
-          <button type="button" on:click={() => onAdjustWill(1)} aria-label="Subir 1 punto de Voluntad">+</button>
+          <button type="button" on:click={() => onAdjustWill(-1)} disabled={Number(character.will) <= 0} aria-label="Bajar 1 punto de Voluntad">−</button>
+          <span>Ajustar Voluntad · máximo 4</span>
+          <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= 4} aria-label="Subir 1 punto de Voluntad">+</button>
         </div>
         {#if forcedLowRoll}
           <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor.</p>
@@ -457,7 +457,8 @@
   .resource-value { color:var(--sheet-gold); font:800 1.65rem Manrope,sans-serif; white-space:nowrap; }
   .will-panel { padding:1.6rem; border-width:2px; }
   .will-panel h2 { font-size:1.3rem; margin-bottom:1.25rem; }
-  .will-panel .resource-row { gap:1.2rem; }
+  .will-panel .resource-row { justify-content:center; gap:1.2rem; }
+  .will-panel .resource-dots { justify-content:center; }
   .will-adjust-controls { display:flex; align-items:center; justify-content:center; gap:1rem; margin-top:1.1rem; font-size:1rem; }
   .will-adjust-controls button { width:2.6rem; height:2.6rem; padding:0; border:1px solid var(--sheet-gold); border-radius:6px; background:#373a3e; color:var(--sheet-accent); font-size:1.2rem; font-weight:800; cursor:pointer; }
   .will-adjust-controls button:disabled { opacity:.3; cursor:not-allowed; }
