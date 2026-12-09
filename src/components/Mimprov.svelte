@@ -2467,132 +2467,177 @@
     <main class="content rules-content">
       <div class="eyebrow">SISTEMA DE JUEGO</div>
       <h1>Reglamento MIMPROV</h1>
-      <p class="rules-intro">Reglamento completo del sistema. Consulta las reglas de creación, resolución de acciones y dirección de juego durante la partida.</p>
-      <section class="intro" id="reglas"><div class="kicker">MIMPROV · Manual</div><h2>Reglas del juego</h2><p>Este manual reúne las reglas necesarias para crear personajes y resolver las situaciones de la partida. La ficción determina qué es posible; las tiradas establecen qué ocurre cuando el resultado es incierto y tiene consecuencias relevantes.</p></section>
-      
-      <section class="section" id="como-jugar"><div class="kicker">01 · La experiencia de juego</div><h2>Cómo se juega</h2>
-      <p>MIMPROV es un juego de rol narrativo minimalista y genérico. Sus reglas sirven para contar historias de distintos géneros y ambientaciones, pero no establecen un mundo, un tono ni una temática determinados. El grupo decide qué historia quiere jugar y utiliza las reglas cuando una acción incierta puede cambiar lo que sucede.</p>
-      <p>Durante la partida, los jugadores describen las acciones de sus personajes y el Narrador presenta las situaciones, interpreta a los demás personajes y determina las consecuencias de lo que ocurre. Cuando una acción tiene un resultado incierto y consecuencias relevantes, se resuelve mediante una tirada de dados.</p>
-      <p>El objetivo no es superar una dificultad numérica, sino descubrir cómo cambia la situación a partir de las decisiones de los personajes y los resultados obtenidos.</p></section>
-      
-      <section class="section" id="empezar"><div class="kicker">02 · Primeros pasos</div><h2>Creación de personajes</h2>
-      <p>Para jugar necesitas personajes, una persona que actúe como Narrador y dados de seis caras (d6). Cada personaje se construye a partir de un Arquetipo, un Concepto, sus Enfoques, sus Rasgos, su equipo y su Voluntad.</p>
-      <ol class="steps">
-      <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo.{#if gameMode !== 'gpo'} También aporta 2 Rasgos fijos.{:else} En GPO representa tu perfil de jugador.{/if}</div></li>
-      {#if gameMode === 'gpo'}<li><div><b>Elige una Clase.</b><br>Selecciona una de las dos Clases de tu Arquetipo. La Clase representa tu especialización y añade +1d6 cuando realizas una acción característica de ella.</div></li>{:else}<li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos la identidad del personaje.</div></li>{/if}
-      <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos que aporta el Arquetipo. Comienzas con 4 puntos de Enfoque.</div></li>
-      <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible. </div></li>
-      <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
-      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y 4 puntos de Voluntad.</div></li>
-      </ol>
-      <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
-      
-      <section class="section" id="personaje"><div class="kicker">03 · Tu protagonista</div><h2>Arquetipos</h2>
-      <p>El Arquetipo describe el tipo general de protagonista que quieres interpretar. No es una profesión ni limita la historia del personaje. Junto con el Concepto, ayuda a definir la identidad del personaje y a orientar sus decisiones dentro de la ficción.</p>
-      <div class="grid2">
-      <article class="card"><h3>Valiente</h3>{#if gameMode === 'gpo'}<p>Disfruta afrontar desafíos directos, asumir riesgos y actuar cuando la situación exige decisión.</p>{:else}<p>Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Tenacidad 2.</p></article>
-      <article class="card"><h3>Investigador</h3>{#if gameMode === 'gpo'}<p>Disfruta descubrir secretos, estudiar el mundo, comprender sus sistemas y conectar pistas.</p>{:else}<p>Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p>{/if}<p><b>Enfoques del Arquetipo:</b> Ingenio 2.</p></article>
-      <article class="card"><h3>Atlético</h3>{#if gameMode === 'gpo'}<p>Prefiere un estilo de juego activo y dinámico. Disfruta explorar y superar pruebas de habilidad mediante rapidez y destreza.</p>{:else}<p>Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.</p><p><b>Rasgos fijos:</b> Atlético, Superviviente.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Instinto 2.</p></article>
-      <article class="card"><h3>Sociable</h3>{#if gameMode === 'gpo'}<p>Disfruta la cooperación, las alianzas y la vida en comunidad. Le motiva construir relaciones y alcanzar objetivos en grupo.</p>{:else}<p>Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.</p><p><b>Rasgos fijos:</b> Persuasivo, Liderazgo.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Ingenio 1, Disciplina 1.</p></article>
-      </div>
-      {#if gameMode === 'gpo'}<h3>Clases de GPO</h3><div class="grid2"><article class="card"><h3>Valiente</h3><p>Guardián · Duelista</p></article><article class="card"><h3>Investigador</h3><p>Alquimista · Conjurador</p></article><article class="card"><h3>Atlético</h3><p>Asesino · Señor de las Bestias</p></article><article class="card"><h3>Sociable</h3><p>Clérigo · Bardo</p></article></div><p>La Clase añade +1d6 cuando realizas una acción característica de ella. No limita las acciones que puedes intentar.</p>{/if}</section>
-      
-      <section class="section" id="enfoques"><div class="kicker">04 · Cómo afrontas los desafíos</div><h2>Enfoques</h2>
-      <p>Los Enfoques describen cómo aborda un personaje una situación, no qué conocimientos o habilidades posee. Antes de tirar, describe lo que quieres hacer y propone el Enfoque que mejor represente tu manera de intentarlo. El jugador y el Narrador acuerdan cuál corresponde.</p>
-      <div class="grid2">
-      <article class="card"><h3>Tenacidad</h3><p>Imponerse a una situación y seguir adelante pese a la oposición, el dolor o la adversidad. Es la fuerza de voluntad convertida en acción.</p></article>
-      <article class="card"><h3>Disciplina</h3><p>Actuar con calma y cuidado, buscando la precisión y evitando errores. Cada movimiento se realiza de manera medida y deliberada.</p></article>
-      <article class="card"><h3>Instinto</h3><p>Actuar antes de que la situación cambie o de que alguien pueda reaccionar. Es la velocidad de movimiento y respuesta.</p></article>
-      <article class="card"><h3>Ingenio</h3><p>Encontrar caminos alternativos, aprovechar las circunstancias y descubrir soluciones que otros podrían pasar por alto.</p></article>
-      </div>
-      <div class="callout gold">Cada punto que tengas en el Enfoque utilizado aporta 1d6 a tu reserva. Puedes utilizar cualquier Enfoque, incluso si tienes 0 puntos en él.</div></section>
-      
-      <section class="section" id="rasgos"><div class="kicker">05 · Lo que sabes hacer</div><h2>Rasgos</h2>
-      <p>Los Rasgos representan aquello que un personaje sabe hacer especialmente bien gracias a su experiencia, entrenamiento o conocimientos. Si un Rasgo resulta directamente relevante para la acción, aporta 1d6 adicional. Solo puedes aplicar un Rasgo por tirada.</p>
-      <p>Al escoger un Rasgo recibes también sus tres objetos de equipo sugeridos. Cuando uno de esos objetos resulta pertinente para la acción y está disponible, aporta 1d6 adicional. Solo puedes utilizar un objeto por tirada: no se pueden combinar varios objetos para sumar dados, aunque más de uno pudiera contribuir a la acción.</p>
-      <p>Algunos Rasgos dependen de herramientas o armas concretas. Espadachín, Maestro Chasquilla y Tirador requieren disponer del equipo adecuado para poder utilizarse. Si no tienes a mano el objeto necesario, no puedes utilizar ese Rasgo ni recibir su dado adicional.</p>
-      <p>También puedes elegir un Rasgo personalizado, describiendo la especialidad y las situaciones en que resulta aplicable. Su nombre y sus límites deben acordarse con el Narrador. Un Rasgo personalizado no concede equipo automático, por lo que los objetos necesarios deben anotarse por separado. </p>
-      <div class="trait"><h3>Atlético</h3><p>Puedes correr, saltar, trepar, nadar y soportar esfuerzos físicos prolongados.</p><p class="equipment">Equipo: cuerda, guantes de agarre y botella de agua.</p></div>
-      <div class="trait"><h3>Conocedor de…</h3><p>Dominas un área de conocimiento especializada. Puedes reconocer elementos, comprender información y recordar datos o procedimientos relacionados con esa materia.</p><p class="equipment">Equipo: cuaderno de referencia, instrumento de medición propio del campo y kit básico de trabajo de la especialidad.</p></div>
-      <div class="trait"><h3>Espadachín <span class="tag">Requiere arma</span></h3><p>Te has entrenado en combate cuerpo a cuerpo con armas: mantener la guardia, parar ataques, esquivar y golpear. Tu entrenamiento se basa en el uso de un arma adecuada; sin ella no puedes utilizar este Rasgo.</p><p class="equipment">Equipo: espada, escudo y vaina. Para utilizar el Rasgo necesitas un arma apropiada; el escudo y la vaina son equipo complementario.</p></div>
-      <div class="trait"><h3>Furtivo</h3><p>Sabes ocultarte, evitar la detección, aprovechar las sombras y abrir aquello que permanece cerrado.</p><p class="equipment">Equipo: capa con capucha, ropa oscura y herramientas de apertura sencillas.</p></div>
-      <div class="trait"><h3>Intimidante</h3><p>Tu presencia impone respeto o temor; puedes conseguir que otros duden, retrocedan o cedan.</p><p class="equipment">Equipo: vestimenta intimidante, insignia o símbolo de autoridad y accesorio amenazante.</p></div>
-      <div class="trait"><h3>Investigador</h3><p>Sigues pistas, interrogas testigos, comparas declaraciones, descubres mentiras y conectas indicios.</p><p class="equipment">Equipo: libreta de campo, bolsitas para guardar evidencias y tablero portátil de pistas.</p></div>
-      <div class="trait"><h3>Liderazgo</h3><p>Coordinas grupos, distribuyes tareas, mantienes la moral y das órdenes en momentos de confusión.</p><p class="equipment">Equipo: distintivo o prenda que identifique al grupo, silbato o cuerno de señales y mapa o plano con anotaciones.</p></div>
-      <div class="trait"><h3>Maestro Chasquilla <span class="tag">Requiere herramientas</span></h3><p>Sabes reparar, construir, modificar y desarmar objetos y mecanismos. Detectas fallas y reconoces cómo abordar un trabajo. Tu capacidad depende de utilizar herramientas adecuadas para la tarea; sin ellas no puedes utilizar este Rasgo.</p><p class="equipment">Equipo: juego de herramientas manuales, alicates y cinta métrica. Debes tener a mano las herramientas apropiadas para el trabajo que intentas realizar.</p></div>
-      <div class="trait"><h3>Observador</h3><p>Percibes detalles fuera de lugar y detectas movimientos, sonidos o señales que otros pasan por alto. Observas lo que ocurre, pero no interpretas indicios ni reconstruyes hechos: eso corresponde a Investigador.</p><p class="equipment">Equipo: lupa, linterna y espejo de inspección.</p></div>
-      <div class="trait"><h3>Peleador</h3><p>Sabes combatir sin armas: golpear, esquivar, sujetar y resistir ataques con tu propio cuerpo.</p><p class="equipment">Equipo: guantes de combate, vendas para las manos y protector corporal ligero.</p></div>
-      <div class="trait"><h3>Persuasivo</h3><p>Sabes negociar, convencer, tranquilizar y conseguir la cooperación de otras personas mediante el diálogo.</p><p class="equipment">Equipo: vestimenta apropiada para negociar, documento o credencial de presentación y objeto de intercambio o cortesía.</p></div>
-      <div class="trait"><h3>Sanador</h3><p>Sabes atender heridas, estabilizar a personas, reconocer síntomas y aplicar cuidados. Puedes prestar primeros auxilios y tratar lesiones dentro de tus conocimientos; los procedimientos complejos requieren instrumental y suministros adecuados.</p><p class="equipment">Equipo: botiquín, vendas y apósitos, instrumental médico básico.</p></div>
-      <div class="trait"><h3>Superviviente</h3><p>Sabes mantenerte con vida en condiciones adversas: encontrar refugio, conseguir agua y alimento, orientarte y soportar entornos hostiles. Puedes aprovechar los recursos disponibles y reconocer los peligros del entorno.</p><p class="equipment">Equipo: mochila, cantimplora y kit básico de campamento.</p></div>
-      <div class="trait"><h3>Tirador <span class="tag">Requiere arma y munición</span></h3><p>Tienes buen ojo y pulso firme. Sabes apuntar, calcular distancias y acertar utilizando armas de proyectiles. Tu técnica requiere un arma de proyectiles adecuada y su munición; si te falta cualquiera de los dos, no puedes utilizar este Rasgo.</p><p class="equipment">Equipo: arco, carcaj y flechas. Debes disponer del arma y de munición compatible para utilizar el Rasgo.</p></div>
+      <p class="rules-intro">Reglas para crear personajes, resolver acciones y dirigir la partida. El Narrador aplica las reglas a partir de lo que sucede en la ficción.</p>
+
+      <section class="intro" id="reglas">
+        <div class="kicker">MIMPROV · Manual</div><h2>Reglas del juego</h2>
+        <p>MIMPROV es un juego de rol narrativo y genérico. El grupo decide el mundo, el género y el tipo de historia. Los jugadores describen lo que hacen sus personajes; el Narrador presenta las situaciones, interpreta a los demás personajes y establece las consecuencias. Se tira cuando una acción es incierta y su resultado puede cambiar significativamente la situación.</p>
       </section>
-      
-      <section class="section" id="equipo"><div class="kicker">06 · Herramientas y recursos</div><h2>Equipo</h2>
-      <p>El equipo comprende los objetos que lleva consigo el personaje y que le permiten ejercer sus especialidades durante la aventura. Como cada personaje comienza con tres Rasgos, dispone inicialmente de tres conjuntos de equipo, correspondientes a los objetos sugeridos por cada uno.</p>
-      <p>Los objetos pueden utilizarse siempre que la situación lo permita. El Narrador determina si un objeto es adecuado, está a mano o si las circunstancias impiden utilizarlo. Un objeto puede perderse, romperse, agotarse o quedar fuera del alcance del personaje.</p>
-      <div class="callout gold">Cuando un objeto resulta directamente pertinente para una acción y está disponible, aporta 1d6 adicional a la reserva. Solo se puede utilizar un objeto por tirada. No se pueden combinar varios objetos para obtener dados adicionales.</div></section>
-      
-      <section class="section" id="tiradas"><div class="kicker">07 · Resolver acciones</div><h2>Tiradas</h2>
-      <p>Realizas una tirada cuando intentas una acción cuyo resultado es incierto y puede tener consecuencias relevantes para la historia. El jugador describe lo que quiere conseguir y cómo lo hará; luego acuerda con el Narrador el Enfoque y el Rasgo que correspondan.</p>
-      <h3>Construir la reserva</h3>
-      <div class="grid2">
-      <article class="card"><h3>Enfoque</h3><p>Un dado por cada punto del Enfoque utilizado.</p></article>
-      <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo está directamente relacionado con la acción. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva una sola vez.</p></article>
-      </div>
-      <div class="formula">1d6 por punto de Enfoque + modificadores aplicables</div>
-      <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Nunca se lanzan cero dados: si el pool queda en cero o menos, lanza 1d6. La condición Abrumado es la excepción: obliga a tirar 2d6 y conservar el menor.</p>
-      <h3>Interpretar el resultado</h3>
-      <div class="grid2">
-      <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
-      <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
-      <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
-      <article class="card"><h3>Dos o más 6 · Crítico narrativo</h3><p>La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.</p></article>
-      </div>
-      <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
-      
-      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva una sola vez. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>El relanzamiento conserva el Riesgo de la tirada original, con un mínimo de 1. El Riesgo no aumenta por volver a lanzar. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también al relanzar. La Voluntad perdida en tiradas anteriores no se recupera.</p></div></section>
-      
-      <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Al relanzar, se conserva el Riesgo de la tirada original, con un mínimo de 1; no aumenta por relanzar.</p><p>En cada partida, prepara al menos una situación de Riesgo 1, una de Riesgo 2 y una de Riesgo 3. Procura que sean oportunidades para todo el grupo: los personajes pueden afrontar juntos esos peligros o contribuir desde distintas acciones. No significa que cada jugador deba superar individualmente tres tiradas.</p>
-       <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos</td></tr></tbody></table></div>
-       </section>
-       
-<section class="section" id="conflictos"><div class="kicker">10 · Oposición sostenida</div><h2>Conflictos</h2>
-      <p>Un Conflicto es una situación de oposición sostenida y peligrosa en la que los personajes intentan superar a un adversario, una amenaza o una circunstancia peligrosa. Puede representar una pelea, una persecución, una infiltración, una discusión decisiva o cualquier desafío que necesite resolverse mediante varias acciones relacionadas.</p>
-      <p>Un Conflicto dura un máximo de tres rondas. Durante cada ronda, cada participante dispone de una acción para contribuir a superar el conflicto. Cada acción tiene su propio Riesgo, determinado por el Narrador según las circunstancias.</p>
-      <p>Un personaje puede ayudar a otro durante su acción. Para hacerlo, debe tener el mismo Rasgo que está utilizando el personaje al que ayuda y poder colaborar con él dentro de la ficción. La Ayuda aporta 1d6 adicional a la tirada del personaje asistido, pero consume la acción de quien ayuda durante esa ronda. Solo una persona puede ayudar en cada tirada.</p>
-      <ul>
-      <li>Cada dado que muestre un 6 acerca a los personajes al final del conflicto sin consecuencias.</li>
-      <li>Un resultado de 4 o 5 consigue la acción con una consecuencia narrativa o un Estado.</li>
-      <li>Un resultado de 1 a 3 es un fracaso: el personaje pierde Voluntad según el Riesgo establecido. Como en cualquier otra tirada, el Narrador puede asignarle un Estado si la situación lo justifica.</li>
-      </ul>
-      <p>Al finalizar el Conflicto, los personajes obtienen la victoria si al menos uno de ellos conserva 1 o más puntos de Voluntad. Si ninguno conserva Voluntad, los personajes pierden el Conflicto y se revisan sus consecuencias.</p>
-      <p>Ante una derrota, cada jugador cuyo personaje haya caído puede decidir si su personaje muere o sobrevive con una secuela permanente. Si elige sobrevivir, pierde permanentemente 1 dado de uno de sus Enfoques en el que todavía tenga al menos 1 dado. La secuela debe guardar relación con lo ocurrido durante el Conflicto y con la ficción de la partida.</p>
-      <p>Después de resolver las consecuencias, el Narrador describe el desenlace y la partida continúa desde la nueva situación.</p></section>
-      
-      <section class="section" id="voluntad"><div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
-      <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 4 puntos de Voluntad y nunca puede superar ese máximo.</p>
-      <p>Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
-      <h3>Voluntad en 0: Abrumado</h3>
-      <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
-      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. </p>
-      <p>La condición desaparece automáticamente cuando el personaje recupera al menos 1 punto de Voluntad.</p></section>
-      
-      <section class="section" id="estados"><div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
-      <p>Los Estados representan condiciones físicas o mentales temporales que afectan al desempeño de un personaje. Cada Estado penaliza un único Enfoque: cuando el personaje realiza una acción utilizando ese Enfoque, resta 1d6 de su reserva.</p>
-      <div class="grid2">
-      <article class="card"><h3>Mermado</h3><p>Una lesión física o una condición que entorpece los movimientos y las reacciones.</p><p><b>Penaliza:</b> Instinto.</p></article>
-      <article class="card"><h3>Debilitado</h3><p>Una enfermedad, intoxicación, envenenamiento u otra condición que debilita el organismo.</p><p><b>Penaliza:</b> Tenacidad.</p></article>
-      <article class="card"><h3>Ansioso</h3><p>Miedo, terror o intimidación que impiden mantener la calma y actuar con serenidad.</p><p><b>Penaliza:</b> Disciplina.</p></article>
-      <article class="card"><h3>Confundido</h3><p>Una alteración de la percepción o del razonamiento, provocada por desorientación, un golpe, desconcierto o incluso enamoramiento.</p><p><b>Penaliza:</b> Ingenio.</p></article>
-      </div>
-      <p>Los Estados no se acumulan: un personaje no puede recibir dos veces el mismo Estado ni acumular penalizaciones por repetirlo. Sin embargo, puede tener varios Estados diferentes al mismo tiempo, cada uno penalizando su propio Enfoque.</p>
-      <p>El Narrador puede asignar un Estado cuando un personaje fracasa en una tirada o cuando obtiene un éxito con consecuencia, tanto dentro como fuera de un Conflicto. Su asignación no es automática y debe estar justificada por lo que ocurre en la ficción.</p>
-      <p>Un Estado desaparece cuando se atiende su causa, al descansar o al superar el peligro que lo originó. Abrumado no forma parte de esta lista: es una condición automática que aparece cuando la Voluntad llega a 0 y desaparece al recuperar al menos 1 punto.</p></section>
-      
+
+      <section class="section" id="como-jugar">
+        <div class="kicker">01 · La experiencia de juego</div><h2>Cómo se juega</h2>
+        <p>Primero describe qué intenta hacer tu personaje y cómo lo hace. El Narrador determina si la acción es posible, qué está en juego y qué podría ocurrir si falla. Si el resultado es incierto y relevante, acuerden el Enfoque y los modificadores, establezcan el Riesgo cuando corresponda y realiza la tirada.</p>
+        <p>Las reglas no sustituyen la ficción: una tirada no permite hacer algo que el personaje no podría intentar en esa situación. Tampoco es necesario tirar cuando el resultado es evidente o cuando fallar no tendría consecuencias interesantes.</p>
+      </section>
+
+      <section class="section" id="empezar">
+        <div class="kicker">02 · Primeros pasos</div><h2>Creación de personajes</h2>
+        <p>Un personaje se define por su Arquetipo, Concepto, Enfoques, Rasgos, equipo y Voluntad.</p>
+        <ol class="steps">
+          <li><div><b>Elige un Arquetipo.</b><br>En MIMPROV, el Arquetipo determina tu Enfoque principal, entrega dos Rasgos fijos y concede una capacidad especial.</div></li>
+          {#if gameMode === 'gpo'}
+            <li><div><b>Elige una Clase.</b><br>Escoge una de las dos Clases asociadas a tu Arquetipo. Obtienes +1d6 cuando realizas una acción característica de esa Clase.</div></li>
+          {:else}
+            <li><div><b>Define tu Concepto.</b><br>Resume en una frase quién es tu personaje, qué lo caracteriza y qué lo mueve. El Concepto completa la identidad que propone el Arquetipo.</div></li>
+          {/if}
+          <li><div><b>Distribuye tus Enfoques.</b><br>Tu Arquetipo aporta 2 puntos a un Enfoque. Distribuye otros 2 puntos entre los tres Enfoques restantes, con un máximo de 1 punto adicional en cada uno. La distribución final es 2, 1, 1 y 0.</div></li>
+          {#if gameMode !== 'gpo'}
+            <li><div><b>Completa tus Rasgos.</b><br>Conserva los dos Rasgos fijos del Arquetipo y elige un tercer Rasgo.</div></li>
+            <li><div><b>Recibe tu equipo.</b><br>Cada uno de tus tres Rasgos entrega un objeto principal. Además, el Concepto ofrece cinco objetos sugeridos: elige tres. No puedes escoger como objeto del Concepto uno que ya recibiste como objeto principal de un Rasgo.</div></li>
+          {/if}
+          <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad. Tu máximo es 4.</div></li>
+        </ol>
+        <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción y acuerda con el Narrador cómo resolverla.</div>
+      </section>
+
+      <section class="section" id="personaje">
+        <div class="kicker">03 · Tu protagonista</div><h2>Arquetipos</h2>
+        <p>El Arquetipo representa una orientación general del personaje. No es una profesión ni limita lo que puedes intentar.</p>
+        {#if gameMode === 'gpo'}
+          <div class="grid2">
+            <article class="card"><h3>Valiente</h3><p>Disfruta afrontar desafíos directos, asumir riesgos y actuar cuando la situación exige decisión.</p><p><b>Clases:</b> Guardián · Duelista</p><p><b>Enfoque:</b> Tenacidad 2.</p></article>
+            <article class="card"><h3>Místico</h3><p>Se orienta a la percepción, la intuición y lo que escapa a una explicación ordinaria.</p><p><b>Clases:</b> Asesino · Señor de las Bestias</p><p><b>Enfoque:</b> Instinto 2.</p></article>
+            <article class="card"><h3>Académico</h3><p>Disfruta estudiar el mundo, comprender sus sistemas y conectar información.</p><p><b>Clases:</b> Alquimista · Conjurador</p><p><b>Enfoque:</b> Ingenio 2.</p></article>
+            <article class="card"><h3>Líder</h3><p>Prefiere la cooperación, la coordinación y mantener unido al grupo.</p><p><b>Clases:</b> Clérigo · Bardo</p><p><b>Enfoque:</b> Disciplina 2.</p></article>
+          </div>
+          <p>La Clase añade +1d6 cuando realizas una acción característica de ella. No limita las acciones que puedes intentar.</p>
+        {:else}
+          <div class="grid2">
+            <article class="card"><h3>Valiente</h3><p>Se enfrenta a los peligros sin retroceder. Actúa con decisión, soporta la presión y se arriesga para proteger aquello que considera importante.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p><p><b>Enfoque principal:</b> Tenacidad 2.</p><p><b>Capacidad · Inspirar:</b> Una vez por sesión, inspira a alguien con tus palabras o acciones y elimina un Estado tuyo o de un compañero.</p></article>
+            <article class="card"><h3>Místico</h3><p>Tiene una intuición especialmente aguda. Percibe señales de peligro, amenazas que otros pasan por alto y fenómenos sobrenaturales.</p><p><b>Rasgos fijos:</b> Magia, Observador.</p><p><b>Enfoque principal:</b> Instinto 2.</p><p><b>Capacidad · Sexto sentido:</b> Una vez por sesión, percibe una señal de peligro cercano, una amenaza oculta o una presencia o fenómeno sobrenatural. El Narrador entrega una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo.</p></article>
+            <article class="card"><h3>Académico</h3><p>Busca comprender el mundo mediante el estudio, la observación y el análisis. Reúne información, examina pruebas y conecta indicios.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p><p><b>Enfoque principal:</b> Ingenio 2.</p><p><b>Capacidad · Una pista:</b> Una vez por sesión, recibe del Narrador una pista relevante que su personaje habría podido descubrir, sin necesidad de investigar.</p></article>
+            <article class="card"><h3>Líder</h3><p>Organiza, coordina y mantiene unido al grupo. Su presencia permite que los demás sigan adelante bajo presión.</p><p><b>Rasgos fijos:</b> Persuasivo, Liderazgo.</p><p><b>Enfoque principal:</b> Disciplina 2.</p><p><b>Capacidad · Liderazgo:</b> Ignora Abrumado mientras haya en la escena otro personaje distinto de ti que conserve al menos 1 punto de Voluntad.</p></article>
+          </div>
+        {/if}
+      </section>
+
+      <section class="section" id="enfoques">
+        <div class="kicker">04 · Cómo afrontas los desafíos</div><h2>Enfoques</h2>
+        <p>Los Enfoques describen cómo aborda el personaje una situación, no qué conocimientos posee. Elige el que mejor represente la manera en que intentas resolver la acción; el jugador y el Narrador acuerdan cuál corresponde.</p>
+        <div class="grid2">
+          <article class="card"><h3>Tenacidad</h3><p>Resistir, soportar presión y mantener la determinación ante el dolor, el cansancio o la adversidad.</p></article>
+          <article class="card"><h3>Disciplina</h3><p>Controlar emociones e impulsos, mantener la concentración y actuar con precisión y autocontrol.</p></article>
+          <article class="card"><h3>Instinto</h3><p>Reaccionar de inmediato, guiarse por los reflejos y aprovechar oportunidades antes de que desaparezcan.</p></article>
+          <article class="card"><h3>Ingenio</h3><p>Razonar, investigar, relacionar indicios, improvisar estrategias y encontrar soluciones.</p></article>
+        </div>
+        <div class="callout gold">Cada punto del Enfoque utilizado aporta 1d6. Puedes utilizar cualquier Enfoque, incluso si tienes 0 puntos en él.</div>
+      </section>
+
+      <section class="section" id="rasgos">
+        <div class="kicker">05 · Lo que sabes hacer</div><h2>Rasgos</h2>
+        <p>Los Rasgos representan experiencia, entrenamiento o conocimientos especiales. Si uno resulta directamente relevante para la acción, aporta +1d6. Solo puedes aplicar un Rasgo por tirada.</p>
+        <p>Los Rasgos no garantizan el éxito ni permiten ignorar las limitaciones de la ficción. Algunos requieren herramientas, armas, conocimientos específicos o condiciones apropiadas para poder utilizarse.</p>
+        <div class="grid2">
+          <article class="card"><h3>Atlético</h3><p>Aprovechar tu condición física, fuerza, coordinación y resistencia para correr, saltar, trepar, nadar o superar obstáculos corporales.</p></article>
+          <article class="card"><h3>Conocedor de…</h3><p>Aplicar conocimientos y experiencia en un campo específico que defines al escoger el Rasgo.</p></article>
+          <article class="card"><h3>Espadachín</h3><p>Manejar espadas con técnica y experiencia. Requiere disponer de un arma apropiada.</p></article>
+          <article class="card"><h3>Investigador</h3><p>Seguir pistas, interrogar testigos, comparar declaraciones, relacionar indicios y reconstruir hechos.</p></article>
+          <article class="card"><h3>Furtivo</h3><p>Ocultarte, desplazarte en silencio, infiltrarte y evitar llamar la atención.</p></article>
+          <article class="card"><h3>Intimidante</h3><p>Imponer temor o presión mediante tu presencia, reputación, actitud o palabras.</p></article>
+          <article class="card"><h3>Liderazgo</h3><p>Dirigir, coordinar, distribuir tareas y mantener unido a un grupo.</p></article>
+          <article class="card"><h3>Maestro Chasquilla</h3><p>Reparar, adaptar, construir e improvisar soluciones prácticas. Requiere herramientas apropiadas para el trabajo.</p></article>
+          <article class="card"><h3>Magia</h3><p>Comprender y manipular fuerzas sobrenaturales cuando la ficción lo permite. El alcance de cada efecto se acuerda con el Narrador.</p></article>
+          <article class="card"><h3>Observador</h3><p>Detectar detalles, movimientos, sonidos y señales que otros pasan por alto. Interpretar pistas corresponde a Investigador.</p></article>
+          <article class="card"><h3>Peleador</h3><p>Enfrentarte a otros cuerpo a cuerpo, golpear, forcejear, derribar y defenderte sin depender de armas.</p></article>
+          <article class="card"><h3>Persuasivo</h3><p>Convencer, negociar, generar confianza y conseguir la cooperación de otras personas.</p></article>
+          <article class="card"><h3>Sanador</h3><p>Reconocer síntomas, atender heridas, estabilizar personas y aplicar cuidados dentro de tus conocimientos.</p></article>
+          <article class="card"><h3>Superviviente</h3><p>Encontrar refugio, conseguir agua y alimento, orientarte y reconocer peligros en entornos hostiles.</p></article>
+          <article class="card"><h3>Tirador</h3><p>Apuntar y acertar con armas de proyectiles. Requiere un arma adecuada y munición compatible.</p></article>
+          <article class="card"><h3>Personalizado</h3><p>Define junto al Narrador una especialidad concreta y las situaciones en que puede aportar su dado.</p></article>
+        </div>
+      </section>
+
+      <section class="section" id="equipo">
+        <div class="kicker">06 · Herramientas y recursos</div><h2>Equipo</h2>
+        <p>El equipo representa los objetos que el personaje lleva consigo. Cada uno de tus tres Rasgos entrega un objeto principal. Además, el Concepto presenta cinco objetos sugeridos, de los que eliges tres. Evita repetir entre estos tres objetos los objetos principales que ya entregan tus Rasgos.</p>
+        <p>Un objeto puede aportar +1d6 cuando es directamente pertinente, está disponible y la situación permite utilizarlo. Solo puedes aplicar un objeto por tirada. No se suman varios objetos para obtener más dados.</p>
+        <p>El Narrador determina si un objeto está a mano, si es apropiado para la tarea o si se ha perdido, roto, agotado o quedado fuera de alcance. Tener un objeto no sustituye los conocimientos o capacidades que exige una acción.</p>
+      </section>
+
+      <section class="section" id="tiradas">
+        <div class="kicker">07 · Resolver acciones</div><h2>Tiradas</h2>
+        <p>Realiza una tirada cuando el resultado de una acción sea incierto y pueda tener consecuencias relevantes. Describe lo que intentas, acuerda un Enfoque y determina qué Rasgo, objeto, ayuda o Estado se aplica.</p>
+        <h3>Construir la reserva</h3>
+        <div class="grid2">
+          <article class="card"><h3>Enfoque</h3><p>1d6 por cada punto del Enfoque utilizado.</p></article>
+          <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo es directamente pertinente. Solo uno por tirada.</p></article>
+          <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
+          <article class="card"><h3>Ayuda y Estados</h3><p>La ayuda pertinente puede aportar +1d6. Cada Estado aplicable resta 1d6 cuando utilizas el Enfoque que penaliza.</p></article>
+        </div>
+        <div class="formula">Dados de Enfoque + modificadores aplicables</div>
+        <p>Lanza la reserva y conserva el resultado más alto. Si los modificadores reducen la reserva a cero o menos, lanza 1d6. Si estás Abrumado, en lugar de eso lanzas 2d6 y conservas el menor.</p>
+        <h3>Interpretar el resultado</h3>
+        <div class="grid2">
+          <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la tirada tenía Riesgo, pierdes Voluntad según ese nivel. El Narrador describe cómo empeora o cambia la situación.</p></article>
+          <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación, un costo o un Estado cuando la ficción lo justifique.</p></article>
+          <article class="card"><h3>6 · Éxito</h3><p>Consigues lo que intentabas sin una consecuencia adicional obligatoria.</p></article>
+        </div>
+        <p>El resultado que cuenta para la acción es el dado más alto. Los resultados de varios dados no se suman. Un 4 o 5 sigue siendo un éxito: la consecuencia no anula lo conseguido. Un Estado tampoco se aplica automáticamente; debe tener sentido en la ficción.</p>
+      </section>
+
+      <section class="section" id="relanzamientos">
+        <div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2>
+        <p>Después de una tirada puedes relanzar la reserva una vez. El relanzamiento no consume un recurso. Debes aceptar el nuevo resultado, aunque sea peor que el anterior.</p>
+        <div class="trait"><h3>El Riesgo del relanzamiento</h3><p>Relanzar ya implica asumir un riesgo. Si la tirada original tenía Riesgo 0 o no tenía un Riesgo establecido, el relanzamiento pasa a tener Riesgo 1. Si el Riesgo original era superior a 1, conserva ese valor. El Riesgo nunca aumenta progresivamente por relanzar.</p><p>Si el nuevo resultado es un fracaso, pierdes Voluntad según el Riesgo aplicable. No se acumula una penalización adicional por haber fallado la tirada anterior.</p></div>
+      </section>
+
+      <section class="section" id="riesgos">
+        <div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
+        <p>El Riesgo mide cuánta Voluntad se pierde al fracasar; no representa la dificultad de la acción. El Narrador lo establece antes de la tirada, de acuerdo con la gravedad de las consecuencias posibles. Una acción puede ser difícil sin poner en juego Voluntad, o sencilla y aun así tener un Riesgo importante.</p>
+        <div class="tablewrap"><table><thead><tr><th>Nivel</th><th>Pérdida al fracasar</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto de Voluntad</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos de Voluntad</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos de Voluntad</td></tr></tbody></table></div>
+        <p>Procura que cada partida ofrezca al grupo al menos una situación de Riesgo 1, una de Riesgo 2 y una de Riesgo 3. Son oportunidades para el grupo, no una obligación de que cada personaje supere individualmente tres tiradas.</p>
+      </section>
+
+      <section class="section" id="conflictos">
+        <div class="kicker">10 · Oposición sostenida</div><h2>Conflictos</h2>
+        <p>Un Conflicto representa una oposición peligrosa o sostenida que necesita varias acciones relacionadas para resolverse: una pelea, persecución, infiltración, discusión decisiva u otro desafío similar.</p>
+        <p>Un Conflicto dura como máximo <b>dos rondas</b>. Cada participante dispone de una acción por ronda. En su acción, describe cómo contribuye a superar la oposición y realiza la tirada correspondiente. El Narrador establece el Riesgo de acuerdo con la situación.</p>
+        <h3>Ayudar</h3>
+        <p>Un personaje puede ayudar a otro cuando tiene sentido dentro de la ficción y puede colaborar con la acción. La ayuda aporta +1d6 a la tirada del personaje asistido y consume la acción de quien ayuda durante esa ronda. Solo una persona puede ayudar en cada tirada.</p>
+        <h3>Resultados durante el Conflicto</h3>
+        <ul>
+          <li><b>1–3 · Fracaso:</b> la acción no consigue su objetivo y el personaje pierde Voluntad según el Riesgo establecido.</li>
+          <li><b>4–5 · Éxito con consecuencia:</b> la acción consigue su objetivo, pero introduce una consecuencia narrativa o un Estado cuando corresponda. No pierde Voluntad por este resultado.</li>
+          <li><b>6 · Éxito:</b> la acción consigue su objetivo y reduce en 1 la Resistencia del oponente o desafío.</li>
+          <li><b>Dos o más resultados de 6:</b> se considera un crítico y el personaje recupera 1 punto de Voluntad, sin superar su máximo de 4.</li>
+        </ul>
+        <p>En acciones mágicas, cada 6 reduce la Resistencia en 1; los éxitos adicionales pueden ampliar el alcance o efecto del conjuro, según lo acordado con el Narrador.</p>
+        <p>Al terminar la segunda ronda, el Narrador determina el desenlace a partir de la Resistencia restante, las acciones realizadas y la situación de los participantes. Las consecuencias de una derrota deben establecerse de acuerdo con la ficción y los acuerdos de la mesa; este resumen no presupone que perder implique necesariamente morir o perder permanentemente un dado de Enfoque.</p>
+      </section>
+
+      <section class="section" id="voluntad">
+        <div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
+        <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Comienzas con 4 puntos. Tu máximo es siempre 4 y tu mínimo es 0.</p>
+        <p>La Voluntad se pierde cuando una regla lo indica, principalmente al fracasar en una tirada con Riesgo. También puede recuperarse cuando una capacidad, un efecto o una regla lo permita. No se modifica automáticamente por realizar tiradas.</p>
+        <h3>Voluntad en 0: Abrumado</h3>
+        <p>Al llegar a 0 de Voluntad quedas Abrumado. No es un Estado que se asigne manualmente ni significa que pierdas la capacidad de actuar.</p>
+        <p>Mientras estés Abrumado, tiras 2d6 y conservas el resultado menor, independientemente de los dados que aportarían tu Enfoque y modificadores. La condición desaparece cuando recuperas al menos 1 punto de Voluntad.</p>
+        <p>La capacidad del Arquetipo Líder permite ignorar Abrumado mientras haya en la escena otro personaje distinto de él que conserve Voluntad.</p>
+      </section>
+
+      <section class="section" id="estados">
+        <div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
+        <p>Los Estados representan condiciones físicas o mentales que dificultan una parte de las acciones del personaje. Cada Estado penaliza un único Enfoque: cuando utilizas ese Enfoque, resta 1d6 de tu reserva.</p>
+        <div class="grid2">
+          <article class="card"><h3>Mermado</h3><p>Una lesión o limitación física entorpece tus movimientos y reacciones.</p><p><b>Penaliza:</b> Instinto.</p></article>
+          <article class="card"><h3>Debilitado</h3><p>Una enfermedad, intoxicación o debilidad física reduce tu capacidad de esfuerzo.</p><p><b>Penaliza:</b> Tenacidad.</p></article>
+          <article class="card"><h3>Ansioso</h3><p>El miedo, el terror o la intimidación dificultan mantener la calma y el control.</p><p><b>Penaliza:</b> Disciplina.</p></article>
+          <article class="card"><h3>Confundido</h3><p>La percepción o el pensamiento están alterados por desorientación, desconcierto u otra causa.</p><p><b>Penaliza:</b> Ingenio.</p></article>
+        </div>
+        <p>Los Estados no se acumulan: no puedes recibir dos veces el mismo Estado. Sí puedes tener varios Estados diferentes, cada uno penalizando su propio Enfoque.</p>
+        <p>El Narrador puede asignar un Estado cuando la ficción lo justifique, por ejemplo, como consecuencia de una acción o de una situación peligrosa. No se aplica automáticamente por obtener un resultado determinado.</p>
+        <p>Un Estado desaparece cuando se atiende su causa o se supera la situación que lo provocó. Abrumado no forma parte de esta lista: es una condición automática vinculada a tener 0 Voluntad y desaparece al recuperar al menos 1 punto.</p>
+      </section>
     </main>
   {/if}
 </div>
