@@ -902,9 +902,7 @@
   function applyConflictFailure(active: boolean, danger: string) {
     if (!active) return 0;
     const requestedLoss = riskValue(danger) || 1;
-    const actualLoss = Math.min(Number(character.will) || 0, requestedLoss);
-    if (actualLoss > 0) adjustWill(-actualLoss);
-    return actualLoss;
+    return 0;
   }
 
   function showRollNotification(result: string, rollId = '') {
@@ -938,7 +936,7 @@
       const appliedRisk = riskValue(roll.riskLevel);
       const requestedRiskLoss = 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
-      const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
+      const nextWill = currentWill;
       gmFailedRollForEffort = null;
       gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: true };
       tracker.will = nextWill;
@@ -1221,7 +1219,7 @@
               if (!sender || sender.role !== 'GM') return;
               if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins = { ...sharedEffortCoins, [data.playerId]: Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins)))) };
               if (data.playerId !== $currentPlayerId) return;
-              const will = Math.max(0, Math.floor(Number(data.will) || 0));
+              const will = Number.isFinite(Number(data.will)) ? Number(data.will) : Number(character.will) || 0;
               character = { ...character, will };
               if (Number.isFinite(Number(data.effortCoins))) {
                 visibleEffortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
