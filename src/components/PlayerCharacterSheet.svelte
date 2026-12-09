@@ -84,7 +84,7 @@
   };
   const archetypeAbilities: Record<string, { name: string; description: string }> = {
     'Valiente': { name: 'Inspirar', description: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Místico': { name: 'Sexto sentido', description: "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen." },
+    'Místico': { name: 'Sexto sentido', description: "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo." },
     'Académico': { name: 'Una pista', description: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
     'Líder': { name: 'Liderazgo', description: "Puedes ignorar la condición Abrumado mientras al menos otro personaje distinto de ti que esté en la escena conserve Voluntad." }
   };
@@ -153,7 +153,7 @@
         <h2>Rasgos</h2>
         {#if character.traits?.length}
           <div class="trait-list">
-            {#each character.traits as trait}
+            {#each character.traits.filter((trait) => trait && trait.trim()) as trait}
               <button type="button" class="trait" class:selected={selectedTrait === trait} class:muted-trait={!!selectedTrait && selectedTrait !== trait} aria-pressed={selectedTrait === trait} on:click={() => onSelectTrait(trait)}>
                 <strong>{traitLabel(trait)}</strong><p>{traitDescription(trait)}</p><small class="trait-die">{selectedTrait === trait ? '+1d6 seleccionado' : 'Seleccionar +1d6'}</small>
               </button>
@@ -162,50 +162,15 @@
         {:else}<p class="empty-copy">No hay Rasgos registrados.</p>{/if}
       </section>
 
-      <div class="resource-pair">
-        <section class="sheet-panel resource-panel">
-          <h2>Voluntad</h2>
-          <div class="resource-row">
-            <div class="resource-dots" aria-label="Voluntad actual">
-              {#each Array.from({ length: character.maxWill || 6 }) as _, index}
-                <span class:filled={index < (Number(character.will) || 0)} class="resource-dot">♥</span>
-              {/each}
-            </div>
-            <strong class="resource-value">{character.will} / {character.maxWill}</strong>
-          </div>
-          <div class="will-adjust-controls" aria-label="Ajustar Voluntad">
-            <button type="button" on:click={() => onAdjustWill(-1)} disabled={Number(character.will) <= 0} aria-label="Perder 1 punto de Voluntad">−</button>
-            <span>Ajustar Voluntad</span>
-            <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= Number(character.maxWill || 6)} aria-label="Recuperar 1 punto de Voluntad">+</button>
-          </div>
-          {#if forcedLowRoll}
-            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor. </p>
-          {:else}<p class="hint">La Voluntad representa la capacidad del personaje para sostenerse frente a la presión.</p>{/if}
+      {#if lastRoll}
+        <section class="sheet-panel resource-panel last-roll-panel">
+          <h2>Última tirada</h2>
+          <strong>{lastRoll.result}</strong>
+          {#if lastRoll.dice?.length}<div class="dice-results">{#each lastRoll.dice as die}<span class="die">{die}</span>{/each}</div>{/if}
+          <p class="hint">Puedes relanzar cualquier resultado. Cada relanzamiento tiene Riesgo 1 como mínimo; si la escena tiene un riesgo superior, se aplica el mayor.</p>
+          {#if lastRoll.canReroll}<button type="button" class="effort-reroll" disabled={pendingRoll} on:click={onReroll}>Relanzar dados · Riesgo {Math.max(1, Number(lastRoll.riskLevel) || 0)}</button>{/if}
         </section>
-
-        {#if lastRoll}
-          <section class="sheet-panel resource-panel">
-            <h2>Última tirada</h2>
-            <strong>{lastRoll.result}</strong>
-            {#if lastRoll.dice?.length}<div class="dice-results">{#each lastRoll.dice as die}<span class="die">{die}</span>{/each}</div>{/if}
-            <p class="hint">Puedes relanzar cualquier resultado. Cada relanzamiento tiene Riesgo 1 como mínimo; si la escena tiene un riesgo superior, se aplica el mayor.</p>
-            {#if lastRoll.canReroll}<button type="button" class="effort-reroll" disabled={pendingRoll} on:click={onReroll}>Relanzar dados · Riesgo {Math.max(1, Number(lastRoll.riskLevel) || 0)}</button>{/if}
-          </section>
-        {/if}
-      </div>
-
-      <section class="sheet-panel">
-        <h2>Estados</h2>
-        <div class="state-list">
-          {#each Object.keys(stateDetails) as state}
-            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
-              <strong>{state}</strong><small>{stateDetails[state]}</small>
-              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
-            </button>
-          {/each}
-        </div>
-      </section>
-
+      {/if}
 
       <section class="sheet-panel full">
         <h2>Equipo</h2>
@@ -221,6 +186,37 @@
           </div>
           <p class="hint">Selecciona un único objeto útil y disponible para esta acción. Añade +1d6 y se desmarcará automáticamente después de la tirada.</p>
         {:else}<p class="empty-copy">No hay equipo registrado.</p>{/if}
+      </section>
+
+      <section class="sheet-panel">
+        <h2>Estados</h2>
+        <div class="state-list">
+          {#each Object.keys(stateDetails) as state}
+            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
+              <strong>{state}</strong><small>{stateDetails[state]}</small>
+              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
+            </button>
+          {/each}
+        </div>
+      </section>
+      <section class="sheet-panel resource-panel will-panel">
+        <h2>Voluntad</h2>
+        <div class="resource-row">
+          <div class="resource-dots" aria-label="Voluntad actual">
+            {#each Array.from({ length: Math.max(Number(character.maxWill) || 4, Number(character.will) || 0, 1) }) as _, index}
+              <span class:filled={index < (Number(character.will) || 0)} class="resource-dot">♥</span>
+            {/each}
+          </div>
+          <strong class="resource-value">{character.will} / {character.maxWill}</strong>
+        </div>
+        <div class="will-adjust-controls" aria-label="Ajustar Voluntad">
+          <button type="button" on:click={() => onAdjustWill(-1)} aria-label="Bajar 1 punto de Voluntad">−</button>
+          <span>Ajustar Voluntad libremente</span>
+          <button type="button" on:click={() => onAdjustWill(1)} aria-label="Subir 1 punto de Voluntad">+</button>
+        </div>
+        {#if forcedLowRoll}
+          <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor.</p>
+        {:else}<p class="hint">Ajusta la Voluntad manualmente según lo que decida el jugador.</p>{/if}
       </section>
     </div>
     <p class="sheet-footnote">Hoja de personaje · MIMPROV</p>
@@ -348,6 +344,7 @@
   .identity-details strong { color:var(--sheet-text); font-weight:650; }
   .resource-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
   .resource-panel { min-width:0; }
+  .last-roll-panel, .will-panel { grid-column:1/-1; }
   .resource-panel h2 { min-height:2.2em; }
   .sheet-panel { min-width:0; padding:1.15rem; border:1px solid var(--sheet-line); border-radius:10px; background:#202225; }
   .sheet-panel.full { grid-column:1/-1; }
@@ -362,7 +359,7 @@
   .approach>span { grid-column:1/-1; margin:0; color:var(--sheet-gold); }
   .approach.selected, .trait.selected { opacity:1 !important; filter:none !important; border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
   .approach.muted-approach { opacity:.42; filter:grayscale(1); }
-  .trait.muted-trait { opacity:.35 !important; filter:grayscale(1) !important; }
+  .trait.muted-trait { opacity:.72 !important; filter:none !important; }
   .effort-controls { margin-top:.8rem; padding:.8rem; border:1px solid var(--sheet-line); border-radius:8px; background:var(--sheet-panel-inner); }
   .effort-controls h3 { margin:0 0 .6rem; color:var(--sheet-gold); font:700 .78rem Manrope,sans-serif; }
   .effort-coins { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
@@ -384,13 +381,17 @@
   .approach strong { color:var(--sheet-text); font-size:.86rem; }
   .approach b { color:var(--sheet-accent); font:800 1.4rem Manrope,sans-serif; }
   .approach small { grid-column:1/-1; color:var(--sheet-muted); font-size:.72rem; line-height:1.4; }
-  .trait-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  button.state-toggle { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
+  .trait-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+  button.state-toggle { width:100%; min-height:4.2rem; padding:.7rem .8rem; border:1px solid #806638; border-radius:8px; background:#303236; color:var(--sheet-text); text-align:left; cursor:pointer; font:inherit; appearance:none; }
   button.state-toggle.state-active { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
-  button.state-toggle:not(.state-active) { opacity:.55; filter:grayscale(.65); }
+  button.state-toggle:not(.state-active) { opacity:.78; filter:none; }
+  .state-list { display:grid; gap:.55rem; }
   .state-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
-  button.trait { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
+  button.trait { width:100%; min-width:0; min-height:7rem; display:block; padding:.8rem; border:1px solid #806638; border-radius:8px; background:#303236; color:var(--sheet-text); text-align:left; cursor:pointer; font:inherit; appearance:none; }
   button.trait:not(.muted-trait) { opacity:1; filter:none; border-color:#806638; background:#303236; box-shadow:inset 0 0 0 1px rgba(213,166,75,.12); }
+  button.trait.selected { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
+  .trait strong { display:block; margin-bottom:.5rem; color:var(--sheet-text); font-size:.9rem; }
+  .trait p { margin:.25rem 0; color:var(--sheet-muted); font-size:.8rem; line-height:1.45; }
   .trait-die { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.72rem; }
   .class-bonus { width:100%; text-align:left; }
   .class-bonus.selected { border-color:var(--sheet-gold); box-shadow:inset 0 0 0 1px rgba(213,166,75,.2); }
@@ -441,10 +442,10 @@
   .hint, .empty-copy, .condition-note { margin:.8rem 0 0; color:var(--sheet-muted); font-size:.8rem; line-height:1.5; }
   .condition-note { color:#f2c879; }
   .equipment-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; }
-  .equipment-item { min-width:0; padding:.7rem; border:1px solid var(--sheet-line); border-radius:7px; background:var(--sheet-panel-inner); }
+  .equipment-item { min-width:0; min-height:6rem; padding:.8rem; border:1px solid #806638; border-radius:8px; background:#303236; }
   button.equipment-item { width:100%; text-align:left; color:inherit; cursor:pointer; font:inherit; }
   button.equipment-item.equipment-selected { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
-  button.equipment-item:not(.equipment-selected) { opacity:.58; filter:grayscale(.55); }
+  button.equipment-item:not(.equipment-selected) { opacity:.82; filter:none; }
   .equipment-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
   .equipment-item strong { display:block; color:var(--sheet-text); font-size:.82rem; overflow-wrap:anywhere; }
   .notes { min-height:3rem; margin:0; color:#c7c7c7; white-space:pre-wrap; overflow-wrap:anywhere; }

@@ -41,10 +41,20 @@
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
   let ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string; abilityName: string }> = {
     'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 2, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], abilityName: 'Inspirar', ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Místico': { description: 'Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen." },
+    'Místico': { description: 'Tiene una intuición especialmente aguda. Percibe señales de peligro, amenazas que otros pasan por alto y fenómenos sobrenaturales que escapan a los sentidos ordinarios.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo." },
     'Académico': { description: 'Busca comprender el mundo mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 2 }, traits: ['Investigador', 'Conocedor de...'], abilityName: 'Una pista', ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
     'Líder': { description: 'Organiza, coordina y mantiene unido al grupo. Su presencia permite que los demás sigan adelante incluso cuando la presión amenaza con quebrarlos.', approaches: { Tenacidad: 0, Disciplina: 2, Instinto: 0, Ingenio: 0 }, traits: ['Persuasivo', 'Liderazgo'], abilityName: 'Liderazgo', ability: "Puedes ignorar la condición Abrumado mientras al menos otro personaje distinto de ti que esté en la escena conserve Voluntad." }
   };
+
+  const LEGACY_MYSTIC_DESCRIPTION = "Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.";
+  const LEGACY_MYSTIC_ABILITY = "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen.";
+  function migrateMysticArchetype(archetypes: any) {
+    const migrated = clone(archetypes || {});
+    if (migrated['Místico']?.description === LEGACY_MYSTIC_DESCRIPTION) migrated['Místico'].description = "Tiene una intuición especialmente aguda. Percibe señales de peligro, amenazas que otros pasan por alto y fenómenos sobrenaturales que escapan a los sentidos ordinarios.";
+    if (migrated['Místico']?.ability === LEGACY_MYSTIC_ABILITY) migrated['Místico'].ability = "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo.";
+    return migrated;
+  }
+
   let TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
 'Intimidante', 'Liderazgo', 'Maestro Chasquilla', 'Magia', 'Observador',
@@ -360,7 +370,7 @@
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
-  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: Math.min(4, current) }; })() : undefined;
+  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: current }; })() : undefined;
   $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
   $: gmSheetEffortCoins = Math.max(0, Math.min(3, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 3)));
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
@@ -570,7 +580,7 @@
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
       const saved = stripLegacyArcaneTrait(JSON.parse(raw));
-      const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(saved.approaches, saved.archetype) };
+      const oldWill = Number(saved.will ?? 4); return { ...blankCharacter(), ...saved, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(saved.approaches, saved.archetype) };
     } catch { return blankCharacter(); }
   }
   function saveLocalCharacter() {
@@ -602,7 +612,7 @@
     activeSavedCharacterId = saved.id;
     classBonusActive = false;
     const cleanSavedCharacter = stripLegacyArcaneTrait(clone(saved.character));
-    const oldMax = Number(cleanSavedCharacter.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(cleanSavedCharacter.will ?? oldMax))); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
+    const oldWill = Number(cleanSavedCharacter.will ?? 4); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
     updateCharacter();
@@ -709,7 +719,7 @@
         approaches: normalizeApproaches(incoming.approaches, incoming.archetype),
         traits: incoming.traits.map((trait: any) => String(trait)).filter((trait: string) => trait !== 'Iniciado en lo arcano'),
         inventory: normalizedInventory,
-        will: Math.max(0, Math.min(4, Number(incoming.will ?? 4))),
+        will: Number.isFinite(Number(incoming.will)) ? Number(incoming.will) : 4,
         maxWill: 4,
         created: true
       };
@@ -820,7 +830,7 @@
   function updateGmSheetResources(will: number, effortCoins: number) {
     if (!$isGM || !selectedPlayerId) return;
     const tracker = playerTracker(selectedPlayerId);
-    tracker.will = Math.max(0, Math.min(4, Math.floor(Number(will) || 0)));
+    tracker.will = Math.floor(Number(will) || 0);
     tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(effortCoins) || 0)));
     saveGmTracker();
     OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: selectedPlayerId, will: tracker.will, effortCoins: tracker.effortCoins }, { destination: 'ALL' })
@@ -858,7 +868,7 @@
 
   async function rerollGmSheetDice() {
     const previous = gmSheetLastRoll;
-    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId || Number(previous.rerollCount) >= 2) return;
+    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId) return;
     gmSheetError = '';
     await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, previous.targetPlayerId, previous.targetPlayerName || 'Personaje', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
   }
@@ -883,7 +893,7 @@
 
   async function rerollLastRoll() {
     const previous = lastRoll;
-    if (pendingDiceRoll || !previous?.notation || Number(previous.rerollCount) >= 2) return false;
+    if (pendingDiceRoll || !previous?.notation) return false;
     dicePlusError = '';
     await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, '', '', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
     return true;
@@ -892,9 +902,7 @@
   function applyConflictFailure(active: boolean, danger: string) {
     if (!active) return 0;
     const requestedLoss = riskValue(danger) || 1;
-    const actualLoss = Math.min(Number(character.will) || 0, requestedLoss);
-    if (actualLoss > 0) adjustWill(-actualLoss);
-    return actualLoss;
+    return 0;
   }
 
   function showRollNotification(result: string, rollId = '') {
@@ -926,11 +934,11 @@
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
       const appliedRisk = riskValue(roll.riskLevel);
-      const requestedRiskLoss = failed ? Math.min(currentWill, appliedRisk) : 0;
+      const requestedRiskLoss = 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
-      const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
+      const nextWill = currentWill;
       gmFailedRollForEffort = null;
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: roll.rerollCount < 2 };
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: true };
       tracker.will = nextWill;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
@@ -947,12 +955,12 @@
       result: finalResult,
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel, rerollCount: roll.rerollCount,
-      canReroll: roll.rerollCount < 2
+      canReroll: true
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El riesgo reduce Voluntad cuando la tirada fracasa.
     const appliedRisk = riskValue(roll.riskLevel);
-    const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), appliedRisk) : 0;
+    const requestedRiskLoss = 0;
     if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
     dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
     failedRollForEffort = null;
@@ -981,7 +989,7 @@
   onMount(() => {
     try {
       const savedConfig = JSON.parse(localStorage.getItem('mimprov-archetype-config-v1') || 'null');
-      if (savedConfig?.archetypes) ARCHETYPES = { ...ARCHETYPES, ...savedConfig.archetypes };
+      if (savedConfig?.archetypes) ARCHETYPES = { ...ARCHETYPES, ...migrateMysticArchetype(savedConfig.archetypes) };
       if (Array.isArray(savedConfig?.traits)) TRAITS = [...new Set(savedConfig.traits.map((item: any) => String(item).trim()).filter(Boolean))];
       if (savedConfig?.traitDescriptions) TRAIT_DESCRIPTIONS = { ...TRAIT_DESCRIPTIONS, ...savedConfig.traitDescriptions };
     } catch (error) { console.error('No se pudo cargar la configuración local de arquetipos', error); }
@@ -1009,7 +1017,7 @@
           const syncArchetypeConfig = (metadata: any) => {
             const config = metadata?.[ARCHETYPE_CONFIG_KEY];
             if (!config || typeof config !== 'object') return;
-            if (config.archetypes && typeof config.archetypes === 'object') ARCHETYPES = { ...ARCHETYPES, ...clone(config.archetypes) };
+            if (config.archetypes && typeof config.archetypes === 'object') ARCHETYPES = { ...ARCHETYPES, ...migrateMysticArchetype(config.archetypes) };
             if (Array.isArray(config.traits)) TRAITS = [...new Set(config.traits.map((item: any) => String(item).trim()).filter(Boolean))];
             if (config.traitDescriptions && typeof config.traitDescriptions === 'object') TRAIT_DESCRIPTIONS = { ...TRAIT_DESCRIPTIONS, ...clone(config.traitDescriptions) };
             if (!ARCHETYPES[archetypeEditorName]) archetypeEditorName = Object.keys(ARCHETYPES)[0] || 'Valiente';
@@ -1059,7 +1067,7 @@
             }
             if (metadata[DATA_KEY]) {
               const incoming = stripLegacyArcaneTrait(metadata[DATA_KEY] as Character);
-              const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
+              const oldWill = Number(incoming.will ?? 4); character = { ...blankCharacter(), ...incoming, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
               saveLocalCharacter();
             } else if (character.created) {
               await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
@@ -1095,7 +1103,7 @@
               const willUpdate = willUpdates[$currentPlayerId];
               if (willUpdate && Number.isFinite(Number(willUpdate.value)) && willUpdate.requestId !== lastWillSyncRequestId) {
                 lastWillSyncRequestId = willUpdate.requestId;
-                character = { ...character, will: Math.max(0, Math.min(Number(character.maxWill) || 4, Number(willUpdate.value))) };
+                character = { ...character, will: Number(willUpdate.value) };
                 updateCharacter();
               }
             };
@@ -1156,7 +1164,7 @@
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
               const maximum = Math.max(1, Number(character.maxWill) || 6);
-              character = { ...character, will: Math.max(0, Math.min(maximum, Number.isFinite(Number(data.targetWill)) ? Number(data.targetWill) : (Number(character.will) || 0) + data.delta)) };
+              character = { ...character, will: Number.isFinite(Number(data.targetWill)) ? Number(data.targetWill) : (Number(character.will) || 0) + Number(data.delta || 0) };
               updateCharacter();
             } catch (error) {
               console.error('No se pudo ajustar la Voluntad', error);
@@ -1172,7 +1180,7 @@
               if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               const tracker = playerTracker(sender.id);
               tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
-              if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(4, Math.floor(Number(data.will))));
+              if (Number.isFinite(Number(data.will))) tracker.will = Math.floor(Number(data.will));
               saveGmTracker();
               OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: sender.id, will: Number(tracker.will ?? data.will ?? 4), effortCoins: tracker.effortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo compartir el saldo de esfuerzo con la sala', error));
             } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
@@ -1211,7 +1219,7 @@
               if (!sender || sender.role !== 'GM') return;
               if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins = { ...sharedEffortCoins, [data.playerId]: Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins)))) };
               if (data.playerId !== $currentPlayerId) return;
-              const will = Math.max(0, Math.floor(Number(data.will) || 0));
+              const will = Number.isFinite(Number(data.will)) ? Number(data.will) : Number(character.will) || 0;
               character = { ...character, will };
               if (Number.isFinite(Number(data.effortCoins))) {
                 visibleEffortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
@@ -1668,7 +1676,7 @@
     }
     updateCharacter(); editingCharacter = false;
   }
-  function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad', error)); }
+  function adjustWill(delta: number) { character.will = Number(character.will || 0) + delta; updateCharacter(); if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad', error)); }
   function adjustEffortCoins(delta: number) {
     if (![-1, 1].includes(delta)) return;
     visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + delta));
@@ -2533,7 +2541,7 @@
       <article class="card"><h3>Enfoque</h3><p>Un dado por cada punto del Enfoque utilizado.</p></article>
       <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo está directamente relacionado con la acción. Solo uno por tirada.</p></article>
       <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva hasta dos veces.</p></article>
+      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva una sola vez.</p></article>
       </div>
       <div class="formula">1d6 por punto de Enfoque + modificadores aplicables</div>
       <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Nunca se lanzan cero dados: si el pool queda en cero o menos, lanza 1d6. La condición Abrumado es la excepción: obliga a tirar 2d6 y conservar el menor.</p>
@@ -2546,10 +2554,10 @@
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
-      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva hasta dos veces. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>El relanzamiento conserva el Riesgo de la tirada original, con un mínimo de 1. El Riesgo no aumenta por volver a lanzar. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también al relanzar. La Voluntad perdida en tiradas anteriores no se recupera.</p></div></section>
+      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva una sola vez. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>El relanzamiento conserva el Riesgo de la tirada original, con un mínimo de 1. El Riesgo no aumenta por volver a lanzar. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también al relanzar. La Voluntad perdida en tiradas anteriores no se recupera.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Al relanzar, se conserva el Riesgo de la tirada original, con un mínimo de 1; no aumenta por cada relanzamiento.</p>
+       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Al relanzar, se conserva el Riesgo de la tirada original, con un mínimo de 1; no aumenta por relanzar.</p><p>En cada partida, prepara al menos una situación de Riesgo 1, una de Riesgo 2 y una de Riesgo 3. Procura que sean oportunidades para todo el grupo: los personajes pueden afrontar juntos esos peligros o contribuir desde distintas acciones. No significa que cada jugador deba superar individualmente tres tiradas.</p>
        <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos</td></tr></tbody></table></div>
        </section>
        
