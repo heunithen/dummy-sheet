@@ -2139,15 +2139,8 @@
         </section>
       </section>
       <section class="gm-conflict-section">
-        <h2>2. Activar el conflicto y la tirada con riesgo</h2>
+        <h2>2. Tirada con riesgo</h2>
         <section class="card gm-conflict-card">
-          <div class="gm-control-block">
-            <div class="gm-control-copy">
-              <h3>Conflicto</h3>
-              <p>Inicia el conflicto cuando la configuración esté lista. Al activarlo, se registra a los jugadores conectados como participantes. No hay rondas ni una duración fija: el Narrador decide cómo evoluciona la situación, cuándo pedir una tirada con riesgo y cuándo termina el conflicto.</p>
-            </div>
-            <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.active} on:click={() => setConflictActive(!gmTracker.conflict.active)}>{gmTracker.conflict.active ? 'Terminar conflicto' : 'Iniciar conflicto'}</button>
-          </div>
           <div class="gm-control-block">
             <div class="gm-control-copy">
               <h3>Tirada con riesgo</h3>
@@ -2155,7 +2148,7 @@
             </div>
             <button class="conflict-toggle-button" class:conflict-running={gmTracker.conflict.singleRollRisk?.active === true} on:click={() => setSingleRollRisk(!gmTracker.conflict.singleRollRisk?.active)}>{gmTracker.conflict.singleRollRisk?.active === true ? 'Cancelar tirada con riesgo' : 'Tirada con riesgo'}</button>
           </div>
-          <p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? 'Tirada con riesgo pendiente: la asumirá quien realice la próxima tirada.' : (gmTracker.conflict.active ? 'Conflicto activo. Sin rondas: el narrador decide cuándo pedir tiradas con riesgo y cuándo termina.' : 'No hay un conflicto activo ni una tirada con riesgo pendiente.')}</p>
+          <p class="muted gm-conflict-status">{gmTracker.conflict.singleRollRisk?.active === true ? 'Tirada con riesgo pendiente: la asumirá quien realice la próxima tirada.' : 'No hay una tirada con riesgo pendiente.'}</p>
         </section>
       </section>
 
