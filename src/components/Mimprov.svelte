@@ -193,7 +193,7 @@
     will: number; maxWill: number; created: boolean;
   };
   const blankCharacter = (): Character => ({
-    name: '', archetype: '', concept: '', characterClass: '', age: '', appearance: '', experience: '', notes: '', portrait: '',
+    name: '', archetype: '', concept: '', conceptEquipment: [], characterClass: '', age: '', appearance: '', experience: '', notes: '', portrait: '',
     approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 },
     traits: [], inventory: [], customTraits: {}, will: 4, maxWill: 4, created: false
   });
@@ -232,7 +232,7 @@
   }
   let conceptGenre = 'fantasy';
   $: conceptOptions = getConceptOptions(conceptGenre, character.archetype);
-  $: conceptEquipmentOptions = getConceptEquipment(conceptGenre, character.archetype, character.concept);
+  $: conceptEquipmentOptions = getConceptEquipment(conceptGenre, character.archetype, character.concept).filter((name) => !character.inventory.some((item) => item.trait !== 'Concepto' && item.name.trim().toLowerCase() === name.trim().toLowerCase()));
   let appearanceAge: AppearanceAge = 'young';
   let appearanceGender: AppearanceGender = 'male';
   function syncAppearanceAge() {
@@ -243,7 +243,7 @@
     updateCharacter();
   }
   function selectConcept(name: string) { if (!conceptOptions.some((option) => option.name === name)) return; character.concept = name; character.conceptEquipment = []; character.inventory = character.inventory.filter((item) => item.trait !== 'Concepto'); updateCharacter(); }
-  function toggleConceptEquipment(name: string) { const selected = [...(character.conceptEquipment || [])]; character.conceptEquipment = selected.includes(name) ? selected.filter((item) => item !== name) : selected.length < 3 ? [...selected, name] : selected; character.inventory = character.inventory.filter((item) => item.trait !== 'Concepto'); character.conceptEquipment.forEach((item,index) => character.inventory.push({id:Date.now()+index,name:item,trait:'Concepto'})); updateCharacter(); }
+  function toggleConceptEquipment(name: string) { const selected = [...(character.conceptEquipment || [])]; character.conceptEquipment = selected.includes(name) ? selected.filter((item) => item !== name) : selected.length < 3 ? [...selected, name] : selected; character.inventory = character.inventory.filter((item) => item.trait !== 'Concepto'); (character.conceptEquipment || []).forEach((item,index) => character.inventory.push({id:Date.now()+index,name:item,trait:'Concepto'})); updateCharacter(); }
   let approachDraft: Record<string, number> = { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 };
   let traitDraft = '';
   let customTraitField = '';
@@ -1598,6 +1598,7 @@
     approachDraft = { ...archetype.approaches };
     character.traits = [...archetype.traits];
     character.inventory = [];
+    character.conceptEquipment = [];
     character.traits.forEach((trait) => {
       const equipment = equipmentForTrait(trait);
       equipment.forEach((item, i) => character.inventory.push({ id: Date.now() + i + character.inventory.length, name: item, trait }));
