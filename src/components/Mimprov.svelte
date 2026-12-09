@@ -303,7 +303,7 @@
   let sessionLogCopyStatus = '';
   let pendingRerollWillRecovery = 0;
   let dicePlusError = '';
-  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; effortRerollLevel: number; conflictActive: boolean; danger: string; riskLevel: string; singleRiskId?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
+  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; effortRerollLevel: number; rerollCount: number; conflictActive: boolean; danger: string; riskLevel: string; singleRiskId?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
 
   function savePlayerNotes(event: Event) {
     playerNotes = (event.currentTarget as HTMLTextAreaElement).value;
@@ -315,7 +315,7 @@
     }
   }
 
-  function riskValue(level: string | undefined) { const text = String(level || ''); const numeric = Number(text); if (Number.isFinite(numeric) && text.trim() !== '') return Math.max(0, numeric); return ({ Bajo: 1, Medio: 2, Alto: 3 } as Record<string, number>)[text] || 0; }
+  function riskValue(level: string | undefined) { const text = String(level || ''); const numeric = Number(text); if (Number.isFinite(numeric) && text.trim() !== '') return Math.min(3, Math.max(0, numeric)); return ({ Bajo: 1, Medio: 2, Alto: 3 } as Record<string, number>)[text] || 0; }
   function combinedRisk(first: string | undefined, second: string | undefined) { return String(Math.max(riskValue(first), riskValue(second))); }
   function resetSheetRollSelection() {
     selectedApproach = '';
@@ -727,15 +727,15 @@
     });
   }
 
-  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, targetPlayerId = '', targetPlayerName = '', effortRerollLevel = 0) {
+  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, targetPlayerId = '', targetPlayerName = '', effortRerollLevel = 0, rerollCount = 0) {
     if (!OBR.isAvailable || !loaded || pendingDiceRoll) return;
     dicePlusError = '';
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const sceneRisk = Math.max(riskValue(singleRollRisk?.danger), riskValue(gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), riskValue(gmTracker.conflict?.active ? gmTracker.conflict.danger : 'Ninguno'));
-      const appliedRiskLevel = effortReroll ? Math.max(1, sceneRisk, Number(effortRerollLevel) || 0) : sceneRisk;
+      const appliedRiskLevel = effortReroll ? Math.min(3, Math.max(1, Math.max(sceneRisk, Number(effortRerollLevel) || 0) + 1)) : Math.min(3, sceneRisk);
       pendingDiceRoll = {
-        rollId, pool, notation, approach, effortReroll, effortRerollLevel, retryNotation, retryPool,
+        rollId, pool, notation, approach, effortReroll, effortRerollLevel, rerollCount, retryNotation, retryPool,
         conflictActive: conflictActive || !!singleRollRisk || sceneRisk > 0,
         riskLevel: String(appliedRiskLevel), danger: String(appliedRiskLevel),
         singleRiskId: singleRollRisk?.id || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.id : undefined), targetPlayerId, targetPlayerName
@@ -809,9 +809,9 @@
 
   async function rerollGmSheetDice() {
     const previous = gmSheetLastRoll;
-    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId) return;
+    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId || Number(previous.rerollCount) >= 2) return;
     gmSheetError = '';
-    await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, previous.targetPlayerId, previous.targetPlayerName || 'Personaje', riskValue(previous.riskLevel));
+    await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, previous.targetPlayerId, previous.targetPlayerName || 'Personaje', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
   }
 
   async function rollDice() {
@@ -834,9 +834,9 @@
 
   async function rerollLastRoll() {
     const previous = lastRoll;
-    if (pendingDiceRoll || !previous?.notation) return false;
+    if (pendingDiceRoll || !previous?.notation || Number(previous.rerollCount) >= 2) return false;
     dicePlusError = '';
-    await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, '', '', riskValue(previous.riskLevel));
+    await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, '', '', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
     return true;
   }
 
@@ -881,7 +881,7 @@
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
       gmFailedRollForEffort = null;
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: true };
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: roll.rerollCount < 2 };
       tracker.will = nextWill;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
@@ -897,8 +897,8 @@
       dice, kept, pool: roll.pool,
       result: finalResult,
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
-      retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel,
-      canReroll: true
+      retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel, rerollCount: roll.rerollCount,
+      canReroll: roll.rerollCount < 2
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El riesgo reduce Voluntad cuando la tirada fracasa.
@@ -2428,7 +2428,7 @@
       <article class="card"><h3>Enfoque</h3><p>Un dado por cada punto del Enfoque utilizado.</p></article>
       <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo está directamente relacionado con la acción. Solo uno por tirada.</p></article>
       <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva de dados tantas veces como quieras; cada relanzamiento tiene Riesgo 1 como mínimo.</p></article>
+      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva hasta dos veces.</p></article>
       </div>
       <div class="formula">1d6 por punto de Enfoque + modificadores aplicables</div>
       <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Nunca se lanzan cero dados: si el pool queda en cero o menos, lanza 1d6. La condición Abrumado es la excepción: obliga a tirar 2d6 y conservar el menor.</p>
@@ -2441,10 +2441,10 @@
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
-      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar los dados. No se gastan recursos y no hay límite de relanzamientos.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>Cada relanzamiento tiene Riesgo 1 como mínimo. Si la escena ya tiene un riesgo establecido superior, se aplica ese riesgo en su lugar. Los riesgos no se suman: siempre prevalece el valor más alto. El riesgo se aplica normalmente si el nuevo resultado es un fracaso.</p></div></section>
+      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva hasta dos veces. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>Cada relanzamiento aumenta el Riesgo en 1 respecto al riesgo anterior. El Riesgo nunca puede superar 3. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también cuando se trata de un relanzamiento. La Voluntad perdida en tiradas anteriores no se recupera por volver a lanzar.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. En cada relanzamiento se aplica Riesgo 1 como mínimo; si la escena ya tiene un riesgo superior, prevalece ese valor. Los riesgos no se suman.</p>
+       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Cada relanzamiento aumenta el Riesgo en 1, hasta un máximo de 3.</p>
        <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos</td></tr></tbody></table></div>
        </section>
        
