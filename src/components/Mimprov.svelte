@@ -50,7 +50,15 @@
     'Peleador', 'Persuasivo', 'Sanador', 'Superviviente', 'Tirador', 'Personalizado'
   ];
   const GENRE_KEY = 'com.heunithen.dummysheet-mimprov/genre';
+  const GAME_MODE_KEY = 'com.heunithen.dummysheet-mimprov/game-mode';
   const SESSION_KEY = 'com.heunithen.dummysheet-mimprov/session';
+  const GPO_CLASSES: Record<string, string[]> = { 'Valiente': ['Guardián', 'Duelista'], 'Investigador': ['Alquimista', 'Conjurador'], 'Atlético': ['Asesino', 'Señor de las Bestias'], 'Sociable': ['Clérigo', 'Bardo'] };
+  const GPO_ARCHETYPE_DESCRIPTIONS: Record<string, string> = {
+    'Valiente': 'Disfruta afrontar desafíos directos, asumir riesgos y actuar cuando la situación exige decisión. Le atraen las pruebas de valor y los momentos en que puede marcar la diferencia.',
+    'Investigador': 'Disfruta descubrir secretos, estudiar el mundo, comprender sus sistemas y conectar pistas. Le motiva encontrar respuestas y entender cómo funcionan las cosas.',
+    'Atlético': 'Prefiere un estilo de juego activo y dinámico. Disfruta explorar, superar pruebas de habilidad y resolver situaciones mediante rapidez y destreza.',
+    'Sociable': 'Disfruta la interacción con otros jugadores, la cooperación, las alianzas y la vida en comunidad. Le motiva construir relaciones y alcanzar objetivos en grupo.'
+  };
   const GENRES = [{id:'fantasy',label:'Fantasía'},{id:'scifi',label:'Ciencia ficción'},{id:'horror',label:'Terror'},{id:'modern',label:'Contemporánea'},{id:'postapoc',label:'Postapocalíptica'}];
   const GENRE_TRAIT_LABELS: Record<string, Record<string,string>> = {
     fantasy:{'Maestro Chasquilla':'Herrero','Tirador':'Arquero'},
@@ -174,12 +182,12 @@
 
   type Item = { id: number; name: string; trait: string };
   type Character = {
-    name: string; archetype: string; concept: string; age: string; appearance: string; experience: string; notes: string; portrait?: string;
+    name: string; archetype: string; concept: string; characterClass?: string; age: string; appearance: string; experience: string; notes: string; portrait?: string;
     approaches: Record<string, number>; traits: string[]; inventory: Item[]; customTraits?: Record<string, string>;
     will: number; maxWill: number; created: boolean;
   };
   const blankCharacter = (): Character => ({
-    name: '', archetype: '', concept: '', age: '', appearance: '', experience: '', notes: '', portrait: '',
+    name: '', archetype: '', concept: '', characterClass: '', age: '', appearance: '', experience: '', notes: '', portrait: '',
     approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 0 },
     traits: [], inventory: [], customTraits: {}, will: 4, maxWill: 4, created: false
   });
@@ -270,6 +278,8 @@
   let gmNpcNotes: GmSavedNote[] = [];
   let sharedGmNpcs: Array<{ id: string; npc: GmNpc; hidden?: boolean }> = [];
   let selectedGenre = 'fantasy';
+  let gameMode: 'mimprov' | 'gpo' = 'mimprov';
+  let classBonusActive = false;
   let sessionStarted = false;
   let playerNotes = '';
   let playerNotesStorageKey = '';
@@ -392,7 +402,18 @@
     }
     return item.name;
   }
+  async function changeGameMode(mode: string) {
+    if (!$isGM || !['mimprov', 'gpo'].includes(mode)) return;
+    gameMode = mode as 'mimprov' | 'gpo';
+    classBonusActive = false;
+    if (gameMode === 'gpo') selectedGenre = 'fantasy';
+    try {
+      if (OBR.isAvailable) await OBR.room.setMetadata({ [GAME_MODE_KEY]: gameMode, ...(gameMode === 'gpo' ? { [GENRE_KEY]: 'fantasy' } : {}) });
+    } catch (error) { console.error('No se pudo guardar el modo de juego', error); }
+  }
+
   async function changeGenre(genre: string) {
+    if (gameMode === 'gpo') genre = 'fantasy';
     if (!GENRES.some(item => item.id === genre)) return;
     selectedGenre = genre;
     try { if (OBR.isAvailable) await OBR.room.setMetadata({ [GENRE_KEY]: genre }); }
@@ -684,6 +705,7 @@
   }
   $: selectedApproachScore = Number(character.approaches?.[selectedApproach] || 0);
   $: selectedTraitBonus = selectedTrait && character.traits.includes(selectedTrait) ? 1 : 0;
+  $: selectedClassBonus = gameMode === 'gpo' && classBonusActive && !!character.characterClass ? 1 : 0;
   $: validSelectedEquipmentIds = selectedEquipmentIds.filter((id) => character.inventory?.some((item: Item) => Number(item.id) === id));
   $: selectedEquipmentBonus = validSelectedEquipmentIds.length;
   $: selectedState = activeStates.find((stateName) => {
@@ -703,7 +725,7 @@
     return items.length === 3 && items.every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   }) && character.inventory.filter(item => item.trait === 'Personal').every(item => typeof item.name === 'string' && item.name.trim().length > 0);
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
-  $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
+  $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedClassBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: forcedLowRoll = activeStates.includes('Abrumado') || Number(character.will) <= 0;
   $: dicePool = forcedLowRoll ? 2 : baseDicePool + effortDiceBonus;
   $: diceNotation = forcedLowRoll ? '2d6kl1' : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
@@ -816,10 +838,11 @@
     }
     if (pendingDiceRoll) return;
     // La reserva alternativa conserva los dados base y los recursos ya aplicados.
-    const retryPool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus + effortDiceBonus;
+    const retryPool = selectedApproachScore + selectedTraitBonus + selectedClassBonus + selectedEquipmentBonus + helpDiceBonus + effortDiceBonus;
     const retryNotation = forcedLowRoll ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool);
     effortDiceBonus = 0;
+    classBonusActive = false;
   }
 
   async function spendEffort(mode: 'extra-die') {
@@ -942,7 +965,13 @@
           const syncSharedNpcs = (metadata: any) => syncSharedGmNpcs(metadata);
           syncSharedNpcs(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSharedNpcs);
-          const syncGenre = (metadata: any) => { const genre = metadata?.[GENRE_KEY]; selectedGenre = GENRES.some(item => item.id === genre) ? genre : 'fantasy'; };
+          const syncGameMode = (metadata: any) => {
+            gameMode = metadata?.[GAME_MODE_KEY] === 'gpo' ? 'gpo' : 'mimprov';
+            if (gameMode === 'gpo') { selectedGenre = 'fantasy'; classBonusActive = false; }
+          };
+          syncGameMode(await OBR.room.getMetadata());
+          OBR.room.onMetadataChange(syncGameMode);
+          const syncGenre = (metadata: any) => { const genre = metadata?.[GENRE_KEY]; selectedGenre = gameMode === 'gpo' ? 'fantasy' : (GENRES.some(item => item.id === genre) ? genre : 'fantasy'); };
           syncGenre(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGenre);
           const syncSession = (metadata: any) => { sessionStarted = metadata?.[SESSION_KEY]?.active === true; };
@@ -1463,6 +1492,7 @@
     }
   }
   function isFixedArchetypeTrait(trait: string): boolean {
+    if (gameMode === 'gpo') return false;
     return (ARCHETYPES[character.archetype]?.traits || []).some((fixed) => fixed === trait || (fixed === 'Conocedor de...' && trait.startsWith('Conocedor de ')));
   }
   function updateArchetypeKnowledge(value: string) {
@@ -1478,10 +1508,12 @@
     const archetype = ARCHETYPES[name];
     if (!archetype) return;
     character.archetype = name;
+    character.characterClass = '';
+    classBonusActive = false;
     customTraitField = '';
     character.approaches = { ...archetype.approaches };
     approachDraft = { ...archetype.approaches };
-    character.traits = [...archetype.traits];
+    character.traits = gameMode === 'gpo' ? [] : [...archetype.traits];
     character.inventory = [];
     character.traits.forEach((trait) => {
       const equipment = equipmentForTrait(trait);
@@ -1489,9 +1521,15 @@
     });
     updateCharacter();
   }
+  function selectCharacterClass(name: string) {
+    if (!(GPO_CLASSES[character.archetype] || []).includes(name)) return;
+    character.characterClass = name;
+    classBonusActive = false;
+    updateCharacter();
+  }
   function nextStep() {
     if (step === 1 && !character.archetype) return;
-    if (step === 2 && !character.concept.trim()) return;
+    if (step === 2 && (gameMode === 'gpo' ? !character.characterClass : !character.concept.trim())) return;
     if (step === 5 && !approachValid) return;
     if (step === 6 && character.traits.length !== 3) return;
     if (step === 7 && !inventoryValid) return;
@@ -1728,20 +1766,27 @@
             </div>
           {:else if step === 1}
             <h1>¿Cuál es su arquetipo?</h1>
-            <p>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo, y 2 Rasgos fijos. Junto con el concepto, también define cuándo puedes gastar monedas de esfuerzo. También otorga una capacidad especial que puedes usar una vez por sesión.</p>
+            {#if gameMode === 'gpo'}<p>El Arquetipo representa tu perfil de jugador y determina tus Enfoques iniciales. No es una profesión ni una especialización del personaje. En GPO eliges tres Rasgos libremente.</p>{:else}<p>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo, y 2 Rasgos fijos. Junto con el concepto, también define cuándo puedes gastar monedas de esfuerzo. También otorga una capacidad especial que puedes usar una vez por sesión.</p>{/if}
             <div class="trait-picker"><select value={character.archetype} on:change={(event) => selectArchetype(event.currentTarget.value)}><option value="">Seleccionar arquetipo...</option>{#each Object.keys(ARCHETYPES) as archetype}<option value={archetype}>{archetype}</option>{/each}</select></div>
-            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{ARCHETYPES[character.archetype].description}</p><p>Enfoques del Arquetipo: {APPROACHES.filter(name => ARCHETYPES[character.archetype].approaches[name] > 0).map(name => name + ' ' + ARCHETYPES[character.archetype].approaches[name]).join(' · ')}.</p><p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p><p><strong>Capacidad — {character.archetype === 'Valiente' ? 'Inspirar' : character.archetype === 'Investigador' ? 'Una pista' : character.archetype === 'Atlético' ? 'Superación física' : 'Contacto'}:</strong> {ARCHETYPES[character.archetype].ability}</p></div>{/if}
+            {#if character.archetype}<div class="selected-list"><strong>{character.archetype}</strong><p>{gameMode === 'gpo' ? GPO_ARCHETYPE_DESCRIPTIONS[character.archetype] : ARCHETYPES[character.archetype].description}</p><p>Enfoques del Arquetipo: {APPROACHES.filter(name => ARCHETYPES[character.archetype].approaches[name] > 0).map(name => name + ' ' + ARCHETYPES[character.archetype].approaches[name]).join(' · ')}.</p>{#if gameMode === 'gpo'}<p>Elige tres Rasgos libremente y una Clase en el siguiente paso.</p>{:else}<p>Rasgos fijos: {ARCHETYPES[character.archetype].traits.map(traitLabel).join(' · ')}</p><p><strong>Capacidad — {character.archetype === 'Valiente' ? 'Inspirar' : character.archetype === 'Investigador' ? 'Una pista' : character.archetype === 'Atlético' ? 'Superación física' : 'Contacto'}:</strong> {ARCHETYPES[character.archetype].ability}</p>{/if}</div>{/if}
           {:else if step === 2}
-            <h1>¿Cuál es su concepto?</h1>
-            <p>Escribe una frase que describa quién es, qué lo caracteriza y qué guía sus acciones. El arquetipo y el concepto están unidos: la acción debe guardar relación con al menos uno de ellos para gastar una moneda de esfuerzo.</p>
-            <label>Concepto<textarea bind:value={character.concept} rows="3" placeholder="Una exploradora que busca rutas seguras entre ciudades aisladas..."></textarea></label>
-            <div class="name-generator concept-generator">
-              <label>Género narrativo<select bind:value={conceptGenre}>
-                <option value="fantasy">Fantasía</option><option value="scifi">Ciencia ficción</option><option value="horror">Terror</option><option value="modern">Contemporáneo / urbano</option><option value="postapocalyptic">Postapocalíptico</option>
-              </select></label>
-              <button type="button" class="name-dice" on:click={generateRandomConcept} aria-label="Generar concepto aleatorio">🎲 Generar concepto</button>
-            </div>
-            <small class="muted">Elige un género y genera una frase aleatoria. Puedes editarla libremente. </small>
+            {#if gameMode === 'gpo'}
+              <h1>¿Cuál es su clase?</h1>
+              <p>La Clase representa la especialización de tu personaje. Cuando realiza una acción característica de su Clase, añade +1d6 a la reserva. Elige una de las dos Clases disponibles para tu Arquetipo.</p>
+              <div class="trait-picker"><select value={character.characterClass || ''} on:change={(event) => selectCharacterClass(event.currentTarget.value)} disabled={!character.archetype}><option value="">Seleccionar clase...</option>{#each (GPO_CLASSES[character.archetype] || []) as className}<option value={className}>{className}</option>{/each}</select></div>
+              {#if character.characterClass}<div class="selected-list"><strong>{character.characterClass}</strong><p>+1d6 cuando realizas una acción característica de esta Clase. No limita las demás acciones que puede intentar tu personaje.</p></div>{/if}
+            {:else}
+              <h1>¿Cuál es su concepto?</h1>
+              <p>Escribe una frase que describa quién es, qué lo caracteriza y qué guía sus acciones. El arquetipo y el concepto están unidos: la acción debe guardar relación con al menos uno de ellos para gastar una moneda de esfuerzo.</p>
+              <label>Concepto<textarea bind:value={character.concept} rows="3" placeholder="Una exploradora que busca rutas seguras entre ciudades aisladas..."></textarea></label>
+              <div class="name-generator concept-generator">
+                <label>Género narrativo<select bind:value={conceptGenre}>
+                  <option value="fantasy">Fantasía</option><option value="scifi">Ciencia ficción</option><option value="horror">Terror</option><option value="modern">Contemporáneo / urbano</option><option value="postapocalyptic">Postapocalíptico</option>
+                </select></label>
+                <button type="button" class="name-dice" on:click={generateRandomConcept} aria-label="Generar concepto aleatorio">🎲 Generar concepto</button>
+              </div>
+              <small class="muted">Elige un género y genera una frase aleatoria. Puedes editarla libremente.</small>
+            {/if}
           {:else if step === 3}
             <h1>¿Qué edad tiene?</h1>
             <label>Edad<input bind:value={character.age} placeholder="Edad o rango aproximado"></label>
@@ -1793,21 +1838,21 @@
             <div class="total-points" class:valid={inventoryValid}>Cada Rasgo debe tener tres objetos con nombre. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
           {:else}
             <h1>Revisa el personaje</h1>
-            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 4 / 4</p></div>
+            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {gameMode === 'gpo' ? character.characterClass : character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 4 / 4</p></div>
           {/if}
           <div class="wizard-actions">
             {#if step > 0}<button class="secondary" on:click={previousStep}>Anterior</button>{/if}
-            <button on:click={nextStep} disabled={(step === 1 && !character.archetype) || (step === 2 && !character.concept.trim()) || (step === 5 && !approachValid) || (step === 6 && character.traits.length !== 3) || (step === 7 && !inventoryValid)}>{step === 8 ? 'Crear personaje' : 'Continuar'}</button>
+            <button on:click={nextStep} disabled={(step === 1 && !character.archetype) || (step === 2 && (gameMode === 'gpo' ? !character.characterClass : !character.concept.trim())) || (step === 5 && !approachValid) || (step === 6 && character.traits.length !== 3) || (step === 7 && !inventoryValid)}>{step === 8 ? 'Crear personaje' : 'Continuar'}</button>
           </div>
         </section>
       {:else}
         <section class="character-sheet">
-          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
+          <header class="sheet-header"><div class="sheet-title-group"><div class="character-portrait-wrap">{#if character.portrait}<img class="character-portrait" src={character.portrait} alt="Retrato de {character.name || 'personaje'}">{:else}<div class="character-portrait character-portrait-empty" aria-label="Sin retrato">?</div>{/if}</div><div class="sheet-title"><div class="eyebrow">PERSONAJE MIMPROV</div><h1>{character.name || 'Sin nombre'}</h1><p>{character.archetype} · {gameMode === 'gpo' ? character.characterClass : character.concept}</p><div class="portrait-actions"><label class="import-button portrait-upload">Subir imagen<input type="file" accept="image/*" on:change={uploadCharacterPortrait}></label>{#if character.portrait}<button class="secondary" on:click={removeCharacterPortrait}>Quitar imagen</button>{/if}<small>Imagen cuadrada de 512 × 512 px.</small></div></div></div><div class="sheet-header-actions"><button class="secondary" on:click={() => editingCharacter = !editingCharacter}>{editingCharacter ? 'Cerrar edición' : 'Editar ficha'}</button><button class="danger-button" on:click={requestOwnCharacterDeletion}>Eliminar personaje</button></div></header>
           <section class="card extra-info"><h2>Datos del personaje</h2><p><strong>Edad:</strong> {character.age || '—'}</p><p><strong>Apariencia:</strong> {character.appearance || '—'}</p><p><strong>Experiencia:</strong> {character.experience || '—'}</p></section>
           {#if editingCharacter}
             <div class="card edit-card">
               <label>Nombre<input bind:value={character.name} on:input={updateCharacter}></label>
-              <label>Concepto<textarea bind:value={character.concept} on:input={updateCharacter}></textarea></label>
+              {#if gameMode === 'gpo'}<label>Clase<select bind:value={character.characterClass} on:change={updateCharacter}>{#each (GPO_CLASSES[character.archetype] || []) as className}<option value={className}>{className}</option>{/each}</select></label>{:else}<label>Concepto<textarea bind:value={character.concept} on:input={updateCharacter}></textarea></label>{/if}
               <label>Edad<input bind:value={character.age} on:input={updateCharacter}></label>
               <label>Apariencia<textarea bind:value={character.appearance} on:input={updateCharacter}></textarea></label>
               <label>Experiencia<input bind:value={character.experience} on:input={updateCharacter}></label>
@@ -1868,6 +1913,9 @@
       {:else}
       <PlayerCharacterSheet
         character={character}
+        {gameMode}
+        classBonusActive={classBonusActive}
+        onToggleClassBonus={() => { classBonusActive = !classBonusActive; }}
         states={displayedStates}
         {activeStates}
         onToggleState={async (stateName) => {
@@ -1999,6 +2047,16 @@
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
       <h1>Controles</h1>
       <p class="muted">Configura las reglas de la partida y los controles del conflicto.</p>
+      <section class="gm-conflict-section">
+        <h2>0. Sistema de juego</h2>
+        <section class="card gm-conflict-card">
+          <div class="gm-control-block">
+            <div class="gm-control-copy"><h3>Modo de reglas</h3><p>Elige entre MIMPROV original y la adaptación de Gaia’s Prison Online. El modo elegido se aplica a todos los jugadores de esta sala.</p></div>
+            <select aria-label="Modo de juego" value={gameMode} on:change={(event) => changeGameMode(event.currentTarget.value)}><option value="mimprov">MIMPROV original</option><option value="gpo">GPO · Gaia’s Prison Online</option></select>
+          </div>
+          {#if gameMode === 'gpo'}<p class="muted">GPO utiliza nombres y ambientación de fantasía. La Clase sustituye al Concepto y añade +1d6 cuando realizas una acción característica de ella.</p>{/if}
+        </section>
+      </section>
       <section class="gm-conflict-section">
         <h2>1. Configurar el conflicto</h2>
         <section class="card gm-conflict-card">
