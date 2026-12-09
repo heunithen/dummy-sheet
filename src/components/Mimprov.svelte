@@ -369,7 +369,7 @@
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
-  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: current }; })() : undefined;
+  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: Math.max(0, Math.min(4, current)) }; })() : undefined;
   $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
   $: gmSheetEffortCoins = Math.max(0, Math.min(3, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 3)));
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
@@ -829,7 +829,7 @@
   function updateGmSheetResources(will: number, effortCoins: number) {
     if (!$isGM || !selectedPlayerId) return;
     const tracker = playerTracker(selectedPlayerId);
-    tracker.will = Math.floor(Number(will) || 0);
+    tracker.will = Math.max(0, Math.min(4, Math.floor(Number(will) || 0)));
     tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(effortCoins) || 0)));
     saveGmTracker();
     OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: selectedPlayerId, will: tracker.will, effortCoins: tracker.effortCoins }, { destination: 'ALL' })
@@ -1162,8 +1162,8 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              const maximum = Math.max(1, Number(character.maxWill) || 6);
-              character = { ...character, will: Number.isFinite(Number(data.targetWill)) ? Number(data.targetWill) : (Number(character.will) || 0) + Number(data.delta || 0) };
+              const requestedWill = Number.isFinite(Number(data.targetWill)) ? Number(data.targetWill) : (Number(character.will) || 0) + Number(data.delta || 0);
+              character = { ...character, maxWill: 4, will: Math.max(0, Math.min(4, Math.floor(requestedWill))) };
               updateCharacter();
             } catch (error) {
               console.error('No se pudo ajustar la Voluntad', error);
@@ -1179,9 +1179,9 @@
               if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               const tracker = playerTracker(sender.id);
               tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
-              if (Number.isFinite(Number(data.will))) tracker.will = Math.floor(Number(data.will));
+              // La Voluntad se administra directamente en la ficha del jugador.
+              // No se replica al registro del Narrador ni se retransmite a la sala.
               saveGmTracker();
-              OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: sender.id, will: Number(tracker.will ?? data.will ?? 4), effortCoins: tracker.effortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo compartir el saldo de esfuerzo con la sala', error));
             } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
           });
           OBR.broadcast.onMessage(EFFORT_GIFT_REQUEST_CHANNEL, async (event) => {
@@ -1674,7 +1674,12 @@
     }
     updateCharacter(); editingCharacter = false;
   }
-  function adjustWill(delta: number) { character.will = Number(character.will || 0) + delta; updateCharacter(); if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad', error)); }
+  function adjustWill(delta: number) {
+    if (![-1, 1].includes(delta)) return;
+    character.will = Math.max(0, Math.min(4, Number(character.will || 0) + delta));
+    character.maxWill = 4;
+    updateCharacter();
+  }
   function adjustEffortCoins(delta: number) {
     if (![-1, 1].includes(delta)) return;
     visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + delta));
