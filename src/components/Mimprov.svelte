@@ -782,7 +782,7 @@
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const sceneRisk = Math.max(riskValue(singleRollRisk?.danger), riskValue(gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), riskValue(gmTracker.conflict?.active ? gmTracker.conflict.danger : 'Ninguno'));
-      const appliedRiskLevel = effortReroll ? Math.min(3, Math.max(1, Math.max(sceneRisk, Number(effortRerollLevel) || 0) + 1)) : Math.min(3, sceneRisk);
+      const appliedRiskLevel = effortReroll ? Math.min(3, Math.max(1, sceneRisk, Number(effortRerollLevel) || 0)) : Math.min(3, sceneRisk);
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, effortRerollLevel, rerollCount, retryNotation, retryPool,
         conflictActive: conflictActive || !!singleRollRisk || sceneRisk > 0,
@@ -2546,10 +2546,10 @@
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
-      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva hasta dos veces. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>Cada relanzamiento aumenta el Riesgo en 1 respecto al riesgo anterior. El Riesgo nunca puede superar 3. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también cuando se trata de un relanzamiento. La Voluntad perdida en tiradas anteriores no se recupera por volver a lanzar.</p></div></section>
+      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva hasta dos veces. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>El relanzamiento conserva el Riesgo de la tirada original, con un mínimo de 1. El Riesgo no aumenta por volver a lanzar. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también al relanzar. La Voluntad perdida en tiradas anteriores no se recupera.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Cada relanzamiento aumenta el Riesgo en 1, hasta un máximo de 3.</p>
+       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Al relanzar, se conserva el Riesgo de la tirada original, con un mínimo de 1; no aumenta por cada relanzamiento.</p>
        <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos</td></tr></tbody></table></div>
        </section>
        
