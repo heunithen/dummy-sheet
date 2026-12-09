@@ -1236,7 +1236,7 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              character = { ...character, will: 4, maxWill: 4 }; const startingEffort = 3; visibleEffortCoins = startingEffort; localStorage.setItem(effortCoinsStorageKey, String(startingEffort)); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 4, effortCoins: startingEffort }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
+              character = { ...character, will: 4, maxWill: 4 }; const startingEffort = 3; visibleEffortCoins = startingEffort; localStorage.setItem(effortCoinsStorageKey, String(startingEffort)); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, effortCoins: startingEffort }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo de la sesión', error));
               visibleStates = [];
               resetSheetRollSelection();
               pendingRerollWillRecovery = 0;
@@ -1684,7 +1684,7 @@
     if (![-1, 1].includes(delta)) return;
     visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + delta));
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
-    if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
+    if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
   }
   function giftEffortCoin() {
     return;
