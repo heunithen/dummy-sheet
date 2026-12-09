@@ -273,7 +273,7 @@
   let gmNpcNotes: GmSavedNote[] = [];
   let sharedGmNpcs: Array<{ id: string; npc: GmNpc; hidden?: boolean }> = [];
   let selectedGenre = 'fantasy';
-  let gameMode: 'mimprov' | 'gpo' = 'mimprov'; // MIMPROV es el único modo disponible.
+  let gameMode: 'mimprov' | 'gpo' = 'mimprov'; // Fijado en MIMPROV; no existe selector de modos.
   let classBonusActive = false;
   let sessionStarted = false;
   let playerNotes = '';
@@ -913,7 +913,7 @@
       tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: false && critical, canGiftEffort: false && critical && currentEffortCoins > 0, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
@@ -924,7 +924,7 @@
     lastRoll = {
       dice, kept, pool: roll.pool,
       result: finalResult,
-      critical, canGiftEffort: false && critical && visibleEffortCoins > 0, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
+      critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel,
       canEffortReroll: failed && visibleEffortCoins > 0 && (roll.effortRerollLevel || 0) < 3
     };
@@ -1481,7 +1481,7 @@
       gmTracker = raw ? JSON.parse(raw) : { players: {}, conflict: { danger: 'Bajo' } };
       if (!gmTracker || typeof gmTracker !== 'object') gmTracker = { players: {}, conflict: { danger: 'Bajo', resistance: null } };
       if (!gmTracker.players || typeof gmTracker.players !== 'object') gmTracker.players = {};
-      const resourceMigrationKey = `mimprov-resource-rules-v2-gm-${room}`;
+      const resourceMigrationKey = `mimprov-resource-rules-v3-gm-${room}`;
       if (!localStorage.getItem(resourceMigrationKey)) {
         Object.values(gmTracker.players || {}).forEach((tracker: any) => {
           tracker.effortCoins = 3;
@@ -2412,12 +2412,12 @@
       <p>El objetivo no es superar una dificultad numérica, sino descubrir cómo cambia la situación a partir de las decisiones de los personajes y los resultados obtenidos.</p></section>
       
       <section class="section" id="empezar"><div class="kicker">02 · Primeros pasos</div><h2>Creación de personajes</h2>
-      <p>Para jugar necesitas personajes, una persona que actúe como Narrador y dados de seis caras (d6). Cada personaje se construye a partir de un Arquetipo, {gameMode === 'gpo' ? 'una Clase' : 'un Concepto'}, sus Enfoques, sus Rasgos, su equipo y su Voluntad.</p>
+      <p>Para jugar necesitas personajes, una persona que actúe como Narrador y dados de seis caras (d6). Cada personaje se construye a partir de un Arquetipo, 'un Concepto', sus Enfoques, sus Rasgos, su equipo y su Voluntad.</p>
       <ol class="steps">
       <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo.{#if gameMode !== 'gpo'} También aporta 2 Rasgos fijos.{:else} En GPO representa tu perfil de jugador.{/if}</div></li>
       {#if gameMode === 'gpo'}<li><div><b>Elige una Clase.</b><br>Selecciona una de las dos Clases de tu Arquetipo. La Clase representa tu especialización y añade +1d6 cuando realizas una acción característica de ella.</div></li>{:else}<li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos su identidad y determinan cuándo puedes gastar monedas de esfuerzo.</div></li>{/if}
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos que aporta el Arquetipo. Comienzas con 4 puntos de Enfoque.</div></li>
-      <li><div><b>Completa tus Rasgos.</b><br>{gameMode === 'gpo' ? 'Elige 3 Rasgos de la lista disponible.' : 'Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible.'} </div></li>
+      <li><div><b>Completa tus Rasgos.</b><br>'Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible.' </div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
       <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y 3 monedas de esfuerzo al inicio de cada sesión (máximo 3).</div></li>
       </ol>
@@ -2485,7 +2485,7 @@
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
       <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
       <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
-      <article class="card"><h3>Dos o más 6 · {'Crítico narrativo'}</h3><p>{gameMode === 'gpo' ? 'La acción adquiere un giro extraordinario. Recuperas tu moneda si no tienes ninguna; si ya la tienes, puedes regalársela a un compañero que no tenga.' : 'La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.'}</p></article>
+      <article class="card"><h3>Dos o más 6 · {'Crítico narrativo'}</h3><p>'La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.'</p></article>
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
