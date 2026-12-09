@@ -883,7 +883,7 @@
 
   async function rerollLastRoll() {
     const previous = lastRoll;
-    if (pendingDiceRoll || !previous?.notation || Number(previous.rerollCount) >= 2) return false;
+    if (pendingDiceRoll || !previous?.notation || Number(previous.rerollCount) >= 1) return false;
     dicePlusError = '';
     await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, '', '', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
     return true;
@@ -947,7 +947,7 @@
       result: finalResult,
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel, rerollCount: roll.rerollCount,
-      canReroll: roll.rerollCount < 2
+      canReroll: roll.rerollCount < 1
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El riesgo reduce Voluntad cuando la tirada fracasa.
@@ -2533,7 +2533,7 @@
       <article class="card"><h3>Enfoque</h3><p>Un dado por cada punto del Enfoque utilizado.</p></article>
       <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo está directamente relacionado con la acción. Solo uno por tirada.</p></article>
       <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva hasta dos veces.</p></article>
+      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva una sola vez.</p></article>
       </div>
       <div class="formula">1d6 por punto de Enfoque + modificadores aplicables</div>
       <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Nunca se lanzan cero dados: si el pool queda en cero o menos, lanza 1d6. La condición Abrumado es la excepción: obliga a tirar 2d6 y conservar el menor.</p>
