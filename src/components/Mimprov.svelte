@@ -41,7 +41,7 @@
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
   let ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string; abilityName: string }> = {
     'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 2, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], abilityName: 'Inspirar', ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Místico': { description: 'Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen." },
+    'Místico': { description: 'Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo." },
     'Académico': { description: 'Busca comprender el mundo mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 2 }, traits: ['Investigador', 'Conocedor de...'], abilityName: 'Una pista', ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
     'Líder': { description: 'Organiza, coordina y mantiene unido al grupo. Su presencia permite que los demás sigan adelante incluso cuando la presión amenaza con quebrarlos.', approaches: { Tenacidad: 0, Disciplina: 2, Instinto: 0, Ingenio: 0 }, traits: ['Persuasivo', 'Liderazgo'], abilityName: 'Liderazgo', ability: "Puedes ignorar la condición Abrumado mientras al menos otro personaje distinto de ti que esté en la escena conserve Voluntad." }
   };
@@ -858,7 +858,7 @@
 
   async function rerollGmSheetDice() {
     const previous = gmSheetLastRoll;
-    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId || Number(previous.rerollCount) >= 2) return;
+    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId || Number(previous.rerollCount) >= 1) return;
     gmSheetError = '';
     await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, previous.targetPlayerId, previous.targetPlayerName || 'Personaje', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
   }
@@ -930,7 +930,7 @@
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
       gmFailedRollForEffort = null;
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: roll.rerollCount < 2 };
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: roll.rerollCount < 1 };
       tracker.will = nextWill;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
@@ -2546,10 +2546,10 @@
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
-      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva hasta dos veces. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>El relanzamiento conserva el Riesgo de la tirada original, con un mínimo de 1. El Riesgo no aumenta por volver a lanzar. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también al relanzar. La Voluntad perdida en tiradas anteriores no se recupera.</p></div></section>
+      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar la misma reserva una sola vez. No se gasta ningún recurso para solicitar el relanzamiento.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>El relanzamiento conserva el Riesgo de la tirada original, con un mínimo de 1. El Riesgo no aumenta por volver a lanzar. Si el nuevo resultado es un fracaso, pierdes la Voluntad correspondiente a ese Riesgo, también al relanzar. La Voluntad perdida en tiradas anteriores no se recupera.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Al relanzar, se conserva el Riesgo de la tirada original, con un mínimo de 1; no aumenta por cada relanzamiento.</p>
+       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. Al relanzar, se conserva el Riesgo de la tirada original, con un mínimo de 1; no aumenta por relanzar.</p><p>En cada partida, prepara al menos una situación de Riesgo 1, una de Riesgo 2 y una de Riesgo 3. Procura que sean oportunidades para todo el grupo: los personajes pueden afrontar juntos esos peligros o contribuir desde distintas acciones. No significa que cada jugador deba superar individualmente tres tiradas.</p>
        <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos</td></tr></tbody></table></div>
        </section>
        
