@@ -456,9 +456,11 @@
   .effort-dots .resource-dot.filled { border-color:var(--sheet-gold); background:var(--sheet-gold); }
   .resource-value { color:var(--sheet-gold); font:800 1.65rem Manrope,sans-serif; white-space:nowrap; }
   .will-panel { padding:1.6rem; border-width:2px; }
-  .will-panel h2 { font-size:1.3rem; margin-bottom:1.25rem; }
-  .will-panel .resource-row { justify-content:center; gap:1.2rem; }
-  .will-panel .resource-dots { justify-content:center; }
+  .will-panel h2 { margin:0 0 1rem; text-align:center; font-size:1.55rem; }
+  .will-panel .resource-row { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.45rem; }
+  .will-panel .resource-dots { justify-content:center; gap:.5rem; }
+  .will-panel .resource-dot { width:54px; height:54px; font-size:1.75rem; }
+  .will-panel .resource-value { font-size:1.8rem; line-height:1.1; text-align:center; }
   .will-adjust-controls { display:flex; align-items:center; justify-content:center; gap:1rem; margin-top:1.1rem; font-size:1rem; }
   .will-adjust-controls button { width:2.6rem; height:2.6rem; padding:0; border:1px solid var(--sheet-gold); border-radius:6px; background:#373a3e; color:var(--sheet-accent); font-size:1.2rem; font-weight:800; cursor:pointer; }
   .will-adjust-controls button:disabled { opacity:.3; cursor:not-allowed; }
