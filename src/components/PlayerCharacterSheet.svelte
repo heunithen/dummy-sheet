@@ -188,7 +188,7 @@
             <h2>Última tirada</h2>
             <strong>{lastRoll.result}</strong>
             {#if lastRoll.dice?.length}<div class="dice-results">{#each lastRoll.dice as die}<span class="die">{die}</span>{/each}</div>{/if}
-            <p class="hint">Puedes relanzar cualquier resultado. Cada relanzamiento tiene Riesgo 1 como mínimo; si la escena tiene un riesgo superior, se aplica el mayor.</p>
+            <p class="hint">Puedes relanzar hasta dos veces. Cada relanzamiento aumenta el Riesgo en 1, hasta un máximo de 3. Si fracasas, pierdes la Voluntad correspondiente, también al relanzar.</p>
             {#if lastRoll.canReroll}<button type="button" class="effort-reroll" disabled={pendingRoll || !lastRoll.notation} on:click={onReroll}>Relanzar con riesgo</button>{/if}
           </section>
         {/if}
