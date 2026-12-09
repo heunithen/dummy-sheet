@@ -306,7 +306,7 @@
   let selectedTrait = '';
   let selectedState = '';
   let lastWillSyncRequestId = '';
-  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; canEffortReroll?: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number; effortRerollLevel?: number } | null = null;
+  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; canEffortReroll?: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number; riskLevel?: string; effortRerollLevel?: number } | null = null;
   let failedRollForEffort: { notation: string; pool: number; approach: string; level: number } | null = null;
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
   let rollToastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -412,7 +412,7 @@
 
   async function startNewSession() {
     if (!$isGM || !OBR.isAvailable) return;
-    if (!confirm(`¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán ${'3 monedas de esfuerzo'}.`)) return;
+    if (!confirm(`¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán 3 monedas de esfuerzo.`)) return;
     try {
       const players = await OBR.party.getPlayers();
       players.filter((player: any) => player.role !== 'GM').forEach((player: any) => {
