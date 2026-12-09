@@ -370,7 +370,7 @@
   $: if ($isGM && partyMembers.length && !partyMembers.some(p => p.id === selectedPlayerId)) selectedPlayerId = partyMembers[0].id;
   $: selectedPlayer = partyMembers.find(p => p.id === selectedPlayerId);
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
-  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: Math.min(4, current) }; })() : undefined;
+  $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: current }; })() : undefined;
   $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
   $: gmSheetEffortCoins = Math.max(0, Math.min(3, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 3)));
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
@@ -580,7 +580,7 @@
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
       const saved = stripLegacyArcaneTrait(JSON.parse(raw));
-      const oldMax = Number(saved.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(saved.will ?? oldMax))); return { ...blankCharacter(), ...saved, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(saved.approaches, saved.archetype) };
+      const oldWill = Number(saved.will ?? 4); return { ...blankCharacter(), ...saved, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(saved.approaches, saved.archetype) };
     } catch { return blankCharacter(); }
   }
   function saveLocalCharacter() {
@@ -612,7 +612,7 @@
     activeSavedCharacterId = saved.id;
     classBonusActive = false;
     const cleanSavedCharacter = stripLegacyArcaneTrait(clone(saved.character));
-    const oldMax = Number(cleanSavedCharacter.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(cleanSavedCharacter.will ?? oldMax))); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
+    const oldWill = Number(cleanSavedCharacter.will ?? 4); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
     updateCharacter();
@@ -719,7 +719,7 @@
         approaches: normalizeApproaches(incoming.approaches, incoming.archetype),
         traits: incoming.traits.map((trait: any) => String(trait)).filter((trait: string) => trait !== 'Iniciado en lo arcano'),
         inventory: normalizedInventory,
-        will: Math.max(0, Math.min(4, Number(incoming.will ?? 4))),
+        will: Number.isFinite(Number(incoming.will)) ? Number(incoming.will) : 4,
         maxWill: 4,
         created: true
       };
@@ -830,7 +830,7 @@
   function updateGmSheetResources(will: number, effortCoins: number) {
     if (!$isGM || !selectedPlayerId) return;
     const tracker = playerTracker(selectedPlayerId);
-    tracker.will = Math.max(0, Math.min(4, Math.floor(Number(will) || 0)));
+    tracker.will = Math.floor(Number(will) || 0);
     tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(effortCoins) || 0)));
     saveGmTracker();
     OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: selectedPlayerId, will: tracker.will, effortCoins: tracker.effortCoins }, { destination: 'ALL' })
@@ -868,7 +868,7 @@
 
   async function rerollGmSheetDice() {
     const previous = gmSheetLastRoll;
-    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId || Number(previous.rerollCount) >= 1) return;
+    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId) return;
     gmSheetError = '';
     await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, previous.targetPlayerId, previous.targetPlayerName || 'Personaje', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
   }
@@ -893,7 +893,7 @@
 
   async function rerollLastRoll() {
     const previous = lastRoll;
-    if (pendingDiceRoll || !previous?.notation || Number(previous.rerollCount) >= 1) return false;
+    if (pendingDiceRoll || !previous?.notation) return false;
     dicePlusError = '';
     await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, '', '', riskValue(previous.riskLevel), Number(previous.rerollCount || 0) + 1);
     return true;
@@ -936,11 +936,11 @@
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
       const appliedRisk = riskValue(roll.riskLevel);
-      const requestedRiskLoss = failed ? Math.min(currentWill, appliedRisk) : 0;
+      const requestedRiskLoss = 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
       gmFailedRollForEffort = null;
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: roll.rerollCount < 1 };
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: true };
       tracker.will = nextWill;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
@@ -957,12 +957,12 @@
       result: finalResult,
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel, rerollCount: roll.rerollCount,
-      canReroll: roll.rerollCount < 1
+      canReroll: true
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     // El riesgo reduce Voluntad cuando la tirada fracasa.
     const appliedRisk = riskValue(roll.riskLevel);
-    const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), appliedRisk) : 0;
+    const requestedRiskLoss = 0;
     if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
     dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
     failedRollForEffort = null;
@@ -1069,7 +1069,7 @@
             }
             if (metadata[DATA_KEY]) {
               const incoming = stripLegacyArcaneTrait(metadata[DATA_KEY] as Character);
-              const oldMax = Number(incoming.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(incoming.will ?? oldMax))); character = { ...blankCharacter(), ...incoming, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
+              const oldWill = Number(incoming.will ?? 4); character = { ...blankCharacter(), ...incoming, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(incoming.approaches, incoming.archetype) };
               saveLocalCharacter();
             } else if (character.created) {
               await OBR.player.setMetadata({ [DATA_KEY]: clone(character) });
@@ -1105,7 +1105,7 @@
               const willUpdate = willUpdates[$currentPlayerId];
               if (willUpdate && Number.isFinite(Number(willUpdate.value)) && willUpdate.requestId !== lastWillSyncRequestId) {
                 lastWillSyncRequestId = willUpdate.requestId;
-                character = { ...character, will: Math.max(0, Math.min(Number(character.maxWill) || 4, Number(willUpdate.value))) };
+                character = { ...character, will: Number(willUpdate.value) };
                 updateCharacter();
               }
             };
@@ -1166,7 +1166,7 @@
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
               const maximum = Math.max(1, Number(character.maxWill) || 6);
-              character = { ...character, will: Math.max(0, Math.min(maximum, Number.isFinite(Number(data.targetWill)) ? Number(data.targetWill) : (Number(character.will) || 0) + data.delta)) };
+              character = { ...character, will: Number.isFinite(Number(data.targetWill)) ? Number(data.targetWill) : (Number(character.will) || 0) + Number(data.delta || 0) };
               updateCharacter();
             } catch (error) {
               console.error('No se pudo ajustar la Voluntad', error);
@@ -1182,7 +1182,7 @@
               if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               const tracker = playerTracker(sender.id);
               tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
-              if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(4, Math.floor(Number(data.will))));
+              if (Number.isFinite(Number(data.will))) tracker.will = Math.floor(Number(data.will));
               saveGmTracker();
               OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: sender.id, will: Number(tracker.will ?? data.will ?? 4), effortCoins: tracker.effortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo compartir el saldo de esfuerzo con la sala', error));
             } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
@@ -1678,7 +1678,7 @@
     }
     updateCharacter(); editingCharacter = false;
   }
-  function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad', error)); }
+  function adjustWill(delta: number) { character.will = Number(character.will || 0) + delta; updateCharacter(); if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad', error)); }
   function adjustEffortCoins(delta: number) {
     if (![-1, 1].includes(delta)) return;
     visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + delta));
