@@ -748,7 +748,7 @@
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, effortRerollLevel, retryNotation, retryPool,
         conflictActive: conflictActive || !!singleRollRisk,
-        riskLevel: effortRerollLevel > 0 ? String(effortRerollLevel) : combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'), danger: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'),
+        riskLevel: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'), danger: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'),
         singleRiskId: singleRollRisk?.id || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.id : undefined), targetPlayerId, targetPlayerName
       };
       if (singleRollRisk) visibleConflictActive = true;
@@ -820,12 +820,10 @@
 
   async function spendGmSheetEffort(mode: 'extra-die') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter || gmSheetEffortCoins <= 0 || !gmFailedRollForEffort || gmSheetLastRoll?.result !== 'Fracaso') return;
-    const nextLevel = gmFailedRollForEffort.level + 1;
-    if (nextLevel > 3) return;
-    const retry = { ...gmFailedRollForEffort, level: nextLevel };
+    const retry = { ...gmFailedRollForEffort };
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
     gmSheetError = '';
-    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool, retry.playerId, retry.playerName, nextLevel);
+    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool, retry.playerId, retry.playerName);
   }
 
   async function rollDice() {
@@ -848,15 +846,13 @@
 
   async function spendEffort(mode: 'extra-die') {
     if (pendingDiceRoll || visibleEffortCoins <= 0 || !failedRollForEffort || lastRoll?.result !== 'Fracaso') return false;
-    const nextLevel = failedRollForEffort.level + 1;
-    if (nextLevel > 3) return false;
-    const retry = { ...failedRollForEffort, level: nextLevel };
+    const retry = { ...failedRollForEffort };
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
-    appendSessionLog({ type: 'effort-spent', title: `Moneda de esfuerzo gastada · Relanzamiento ${nextLevel}`, detail: `Gastaste 1 moneda para repetir la tirada. Si fallas, sufres Riesgo ${nextLevel}.`, timestamp: Date.now() });
+    appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: 'Gastaste 1 moneda para repetir la misma tirada.', timestamp: Date.now() });
     dicePlusError = '';
-    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool, '', '', nextLevel);
+    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool);
     return true;
   }
 
@@ -896,27 +892,29 @@
       const tracker = playerTracker(roll.targetPlayerId);
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
-      const appliedRisk = roll.effortRerollLevel > 0 ? roll.effortRerollLevel : riskValue(roll.riskLevel);
+      const appliedRisk = riskValue(roll.riskLevel);
       const requestedRiskLoss = failed ? Math.min(currentWill, appliedRisk) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
       const currentEffortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? 3)));
       const nextCoins = currentEffortCoins;
       if (failed) {
-        const level = roll.effortRerollLevel || 0;
-        gmFailedRollForEffort = level < 3 ? { notation: roll.notation, pool: roll.pool, approach: roll.approach, level, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || target?.name || 'Personaje' } : null;
+        gmFailedRollForEffort = { notation: roll.notation, pool: roll.pool, approach: roll.approach, level: 0, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || target?.name || 'Personaje' };
       } else {
         gmFailedRollForEffort = null;
       }
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel, canEffortReroll: failed && !!gmFailedRollForEffort && currentEffortCoins > 0 };
+      const earnedEffortCoin = critical && currentEffortCoins < 3 ? 1 : 0;
+      const updatedEffortCoins = Math.min(3, currentEffortCoins + earnedEffortCoin);
+      if (earnedEffortCoin) appendSessionLog({ type: 'effort-earned', title: 'Moneda recuperada por crítico', detail: 'Obtuviste dos o más seises y recuperaste 1 moneda de esfuerzo.', timestamp: Date.now() });
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, canEffortReroll: failed && !!gmFailedRollForEffort && updatedEffortCoins > 0 };
       tracker.will = nextWill;
-      tracker.effortCoins = nextCoins;
+      tracker.effortCoins = updatedEffortCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: updatedEffortCoins, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
-      gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
+      gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
       showRollNotification(finalResult, roll.rollId);
       OBR.broadcast.sendMessage(ROLL_NOTICE_CHANNEL, { rollId: roll.rollId, result: finalResult }, { destination: 'ALL' }).catch((error) => console.error('No se pudo anunciar el resultado de la tirada', error));
       return;
@@ -926,23 +924,22 @@
       result: finalResult,
       critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel,
-      canEffortReroll: failed && visibleEffortCoins > 0 && (roll.effortRerollLevel || 0) < 3
+      canEffortReroll: failed && visibleEffortCoins > 0
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
-    if (false && critical && visibleEffortCoins < 1) {
-      visibleEffortCoins = 3;
-      localStorage.setItem(effortCoinsStorageKey, '3');
-      OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: 3 }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la moneda recuperada por el crítico', error));
+    if (critical && visibleEffortCoins < 3) {
+      visibleEffortCoins = Math.min(3, visibleEffortCoins + 1);
+      localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
+      OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la moneda recuperada por el crítico', error));
       appendSessionLog({ type: 'effort-earned', title: 'Moneda recuperada por crítico', detail: 'Obtuviste dos o más seises y recuperaste 1 moneda de esfuerzo.', timestamp: Date.now() });
     }
     // El riesgo reduce Voluntad cuando la tirada fracasa.
-    const appliedRisk = roll.effortRerollLevel > 0 ? roll.effortRerollLevel : riskValue(roll.riskLevel);
+    const appliedRisk = riskValue(roll.riskLevel);
     const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), appliedRisk) : 0;
     if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
     dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
     if (failed) {
-      const level = roll.effortRerollLevel || 0;
-      failedRollForEffort = level < 3 ? { notation: roll.notation, pool: roll.pool, approach: roll.approach, level } : null;
+      failedRollForEffort = { notation: roll.notation, pool: roll.pool, approach: roll.approach, level: 0 };
     } else {
       failedRollForEffort = null;
     }
@@ -1923,7 +1920,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan la condición de Abrumado.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite relanzar una tirada fallida. Si el relanzamiento falla, sufres Riesgo 1, 2 o 3 según la moneda gastada. Máximo 3 monedas por personaje.</p>{#if forcedLowRoll}<p class="muted">Abrumado: tiras 2d6 y conservas el menor. Las monedas no eliminan esta condición.</p>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite relanzar una tirada fallida. Al obtener un crítico (dos o más 6), recuperas 1 moneda, sin superar el máximo de 3.</p>{#if forcedLowRoll}<p class="muted">Abrumado: tiras 2d6 y conservas el menor. Las monedas no eliminan esta condición.</p>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan esta condición. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2068,7 +2065,7 @@
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
             {#if lastRoll.critical}<p class="critical-reward">Crítico narrativo: la acción tiene un giro extraordinario en la ficción.</p>{/if}
-            {#if lastRoll.canEffortReroll}<button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda y relanzar · Riesgo {(lastRoll.effortRerollLevel || 0) + 1} si vuelves a fallar</button>{/if}
+            {#if lastRoll.canEffortReroll}<button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda y relanzar</button>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
         <section class="card roll-history">
@@ -2492,7 +2489,7 @@
       
       <section class="section" id="esfuerzo"><div class="kicker">08 · Superar los límites</div><h2>Monedas de esfuerzo</h2>
        <p>Cada personaje recibe 3 monedas de esfuerzo al inicio de cada sesión y nunca puede tener más de 3. Las monedas no añaden dados: permiten relanzar una tirada fallida.</p>
-       <div class="trait"><h3>Relanzar una tirada</h3><p>Después de un fracaso, puedes gastar 1 moneda para repetir exactamente la misma tirada, con la misma reserva y modificadores. Si vuelve a fallar, sufres los efectos de Riesgo 1. Después de aplicar esos efectos, puedes gastar una segunda moneda para volver a relanzar; si falla, sufres Riesgo 2. Puedes gastar una tercera moneda y, si ese relanzamiento falla, sufres Riesgo 3. Los efectos de cada nivel se aplican antes de decidir si continúas. El máximo es de 3 monedas por personaje.</p></div>
+       <div class="trait"><h3>Relanzar una tirada</h3><p>Después de un fracaso, puedes gastar 1 moneda para repetir exactamente la misma tirada, con la misma reserva y modificadores. Puedes seguir relanzando mientras tengas monedas disponibles. Cada moneda gastada se consume aunque el resultado vuelva a ser un fracaso. Al obtener un crítico (dos o más 6), recuperas 1 moneda de esfuerzo, sin superar el máximo de 3.</p></div>
        </section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
@@ -2515,7 +2512,7 @@
       
       <section class="section" id="voluntad"><div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
       <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 4 puntos de Voluntad y nunca puede superar ese máximo.</p>
-      <p>{'El crítico es exclusivamente narrativo y no concede monedas de esfuerzo.'} Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
+      <p>Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
       <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Las monedas de esfuerzo no eliminan esta condición.</p>
