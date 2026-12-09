@@ -310,7 +310,7 @@
   let selectedTrait = '';
   let selectedState = '';
   let lastWillSyncRequestId = '';
-  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number } | null = null;
+  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; canGiftEffort?: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number } | null = null;
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
   let rollToastTimer: ReturnType<typeof setTimeout> | null = null;
   let lastDisplayedRollNoticeId = '';
@@ -915,12 +915,13 @@
       const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
-      const nextCoins = Math.min(gameMode === 'gpo' ? 1 : 4, Math.max(0, Number(tracker.effortCoins ?? (gameMode === 'gpo' ? 1 : 4)) + (gameMode === 'gpo' && critical && Number(tracker.effortCoins ?? 1) < 1 ? 1 : 0)));
+      const currentEffortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Number(tracker.effortCoins ?? (gameMode === 'gpo' ? 1 : 4))));
+      const nextCoins = Math.min(gameMode === 'gpo' ? 1 : 4, currentEffortCoins + (gameMode === 'gpo' && critical && currentEffortCoins < 1 ? 1 : 0));
       tracker.will = nextWill;
       tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: gameMode === 'gpo' && critical, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: gameMode === 'gpo' && critical, canGiftEffort: gameMode === 'gpo' && critical && currentEffortCoins > 0, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
@@ -931,7 +932,7 @@
     lastRoll = {
       dice, kept, pool: roll.pool,
       result: finalResult,
-      critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
+      critical, canGiftEffort: gameMode === 'gpo' && critical && visibleEffortCoins > 0, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
       retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
@@ -1205,7 +1206,7 @@
                 localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
               }
               updateCharacter();
-              if (data.criticalRoll === true) lastRoll = { dice: Array.isArray(data.dice) ? data.dice : [6, 6], kept: Number(data.kept) || 6, pool: 0, result: data.result || 'Éxito limpio', critical: true, notation: data.notation, approach: data.approach };
+              if (data.criticalRoll === true) lastRoll = { dice: Array.isArray(data.dice) ? data.dice : [6, 6], kept: Number(data.kept) || 6, pool: 0, result: data.result || 'Éxito limpio', critical: true, canGiftEffort: data.canGiftEffort === true, notation: data.notation, approach: data.approach };
             } catch (error) {
               console.error('No se pudieron actualizar los recursos desde el narrador', error);
             }
@@ -2087,7 +2088,7 @@
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
-            {#if lastRoll.critical}<p class="critical-reward">{gameMode === 'gpo' ? 'Tirada crítica: la acción tiene un giro extraordinario. Si no tienes moneda de esfuerzo, recuperas 1. Si ya tienes una, puedes regalársela a un compañero que no tenga.' : 'Crítico narrativo: la acción tiene un giro extraordinario en la ficción.'}</p>{#if gameMode === 'gpo' && visibleEffortCoins > 0}{#if partyMembers.some((player) => player.id !== $currentPlayerId)}<div class="effort-gift-controls"><label for="effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each partyMembers.filter((player) => player.id !== $currentPlayerId) as player}<option value={player.id}>{getPlayerCharacter(player)?.name || player.name}</option>{/each}</select><button class="secondary" disabled={!giftTargetId} on:click={giftEffortCoin}>Regalar moneda</button></div>{:else}<p class="muted">No hay otros compañeros conectados a la sala.</p>{/if}{/if}{/if}
+            {#if lastRoll.critical}<p class="critical-reward">{gameMode === 'gpo' ? 'Tirada crítica: la acción tiene un giro extraordinario. Si no tienes moneda de esfuerzo, recuperas 1. Si ya tienes una, puedes regalársela a un compañero que no tenga.' : 'Crítico narrativo: la acción tiene un giro extraordinario en la ficción.'}</p>{#if gameMode === 'gpo' && lastRoll.canGiftEffort && visibleEffortCoins > 0}{#if partyMembers.some((player) => player.id !== $currentPlayerId)}<div class="effort-gift-controls"><label for="effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each partyMembers.filter((player) => player.id !== $currentPlayerId) as player}<option value={player.id}>{getPlayerCharacter(player)?.name || player.name}</option>{/each}</select><button class="secondary" disabled={!giftTargetId} on:click={giftEffortCoin}>Regalar moneda</button></div>{:else}<p class="muted">No hay otros compañeros conectados a la sala.</p>{/if}{/if}{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
         <section class="card roll-history">
