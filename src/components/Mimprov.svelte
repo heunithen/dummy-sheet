@@ -2516,13 +2516,13 @@
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
       <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
       <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
-      <article class="card"><h3>Dos o más 6 · Tirada crítica</h3><p>La acción adquiere un giro extraordinario. En GPO recuperas 1 moneda de esfuerzo si no tienes ninguna; si ya la tienes, puedes regalársela a un compañero que no tenga.</p></article>
+      <article class="card"><h3>Dos o más 6 · {gameMode === 'gpo' ? 'Tirada crítica' : 'Crítico narrativo'}</h3><p>{gameMode === 'gpo' ? 'La acción adquiere un giro extraordinario. Recuperas tu moneda si no tienes ninguna; si ya la tienes, puedes regalársela a un compañero que no tenga.' : 'La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.'}</p></article>
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
       <section class="section" id="esfuerzo"><div class="kicker">08 · Superar los límites</div><h2>Monedas de esfuerzo</h2>
        {#if gameMode === 'gpo'}
-       <p>Cada personaje comienza con 1 moneda de esfuerzo y nunca puede tener más de 1. No se renueva automáticamente al iniciar una sesión. Puedes recuperarla cuando el Narrador recompensa una buena interpretación o cuando obtienes una tirada crítica con dos o más seises, siempre que no tengas ya tu moneda.</p>
+       <p>Cada personaje recibe 1 moneda de esfuerzo al inicio de cada sesión y nunca puede tener más de 1. Puedes recuperarla durante el juego cuando el Narrador recompensa una buena interpretación o cuando obtienes una tirada crítica con dos o más seises, siempre que no tengas ya tu moneda.</p>
        <p>El Narrador puede premiar una interpretación especialmente buena, decisiones coherentes con el personaje o una contribución destacada a la historia. La recompensa depende de su criterio.</p>
        <div class="trait"><h3>Gastar la moneda</h3><p>Antes de una tirada, gasta tu moneda para añadir +1d6 a la reserva.</p></div>
        <div class="trait"><h3>Compartir la moneda</h3><p>Si obtienes dos o más seises y conservas tu moneda, puedes entregársela a un compañero que no tenga ninguna. Quien la entrega se queda sin ella; quien la recibe pasa a tener 1.</p></div>
