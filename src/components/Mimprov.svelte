@@ -2066,7 +2066,7 @@
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
-            {#if lastRoll.critical}<p class="critical-reward">{gameMode === 'gpo' ? 'Tirada crítica: la acción tiene un giro extraordinario. Si no tienes moneda de esfuerzo, recuperas 1. Si ya tenías tu moneda antes de la tirada, puedes regalársela a un compañero que no tenga.' : 'Crítico narrativo: la acción tiene un giro extraordinario en la ficción.'}</p>{#if gameMode === 'gpo' && lastRoll.canGiftEffort && visibleEffortCoins > 0}{#if partyMembers.some((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0)}<div class="effort-gift-controls"><label for="effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each partyMembers.filter((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0) as player}<option value={player.id}>{getPlayerCharacter(player)?.name || player.name}</option>{/each}</select><button class="secondary" disabled={!giftTargetId} on:click={giftEffortCoin}>Regalar moneda</button></div>{:else}<p class="muted">No hay otros compañeros conectados a la sala.</p>{/if}{/if}{/if}
+            {#if lastRoll.critical}<p class="critical-reward">Crítico narrativo: la acción tiene un giro extraordinario en la ficción.</p>{/if}
             {#if lastRoll.canEffortReroll}<button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda y relanzar · Riesgo {(lastRoll.effortRerollLevel || 0) + 1} si vuelves a fallar</button>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
@@ -2412,19 +2412,19 @@
       <p>El objetivo no es superar una dificultad numérica, sino descubrir cómo cambia la situación a partir de las decisiones de los personajes y los resultados obtenidos.</p></section>
       
       <section class="section" id="empezar"><div class="kicker">02 · Primeros pasos</div><h2>Creación de personajes</h2>
-      <p>Para jugar necesitas personajes, una persona que actúe como Narrador y dados de seis caras (d6). Cada personaje se construye a partir de un Arquetipo, 'un Concepto', sus Enfoques, sus Rasgos, su equipo y su Voluntad.</p>
+      <p>Para jugar necesitas personajes, una persona que actúe como Narrador y dados de seis caras (d6). Cada personaje se construye a partir de un Arquetipo, un Concepto, sus Enfoques, sus Rasgos, su equipo y su Voluntad.</p>
       <ol class="steps">
       <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo.{#if gameMode !== 'gpo'} También aporta 2 Rasgos fijos.{:else} En GPO representa tu perfil de jugador.{/if}</div></li>
       {#if gameMode === 'gpo'}<li><div><b>Elige una Clase.</b><br>Selecciona una de las dos Clases de tu Arquetipo. La Clase representa tu especialización y añade +1d6 cuando realizas una acción característica de ella.</div></li>{:else}<li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos su identidad y determinan cuándo puedes gastar monedas de esfuerzo.</div></li>{/if}
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos que aporta el Arquetipo. Comienzas con 4 puntos de Enfoque.</div></li>
-      <li><div><b>Completa tus Rasgos.</b><br>'Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible.' </div></li>
+      <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible. </div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
       <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y 3 monedas de esfuerzo al inicio de cada sesión (máximo 3).</div></li>
       </ol>
       <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
       
       <section class="section" id="personaje"><div class="kicker">03 · Tu protagonista</div><h2>Arquetipos</h2>
-      <p>{'El Arquetipo describe el tipo general de protagonista que quieres interpretar. No es una profesión ni limita la historia del personaje. Junto con el Concepto, ayuda a definir su identidad y permite determinar si una acción está suficientemente relacionada con él como para gastar monedas de esfuerzo. La relación debe tener sentido en la ficción y se acuerda con el Narrador.'}</p>
+      <p>El Arquetipo describe el tipo general de protagonista que quieres interpretar. No es una profesión ni limita la historia del personaje. Junto con el Concepto, ayuda a definir su identidad y permite determinar si una acción está suficientemente relacionada con él como para gastar monedas de esfuerzo. La relación debe tener sentido en la ficción y se acuerda con el Narrador.</p>
       <div class="grid2">
       <article class="card"><h3>Valiente</h3>{#if gameMode === 'gpo'}<p>Disfruta afrontar desafíos directos, asumir riesgos y actuar cuando la situación exige decisión.</p>{:else}<p>Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Tenacidad 2.</p></article>
       <article class="card"><h3>Investigador</h3>{#if gameMode === 'gpo'}<p>Disfruta descubrir secretos, estudiar el mundo, comprender sus sistemas y conectar pistas.</p>{:else}<p>Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p>{/if}<p><b>Enfoques del Arquetipo:</b> Ingenio 2.</p></article>
@@ -2485,7 +2485,7 @@
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
       <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
       <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
-      <article class="card"><h3>Dos o más 6 · {'Crítico narrativo'}</h3><p>'La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.'</p></article>
+      <article class="card"><h3>Dos o más 6 · Crítico narrativo</h3><p>La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.</p></article>
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
