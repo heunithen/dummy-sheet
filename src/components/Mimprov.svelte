@@ -41,10 +41,20 @@
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
   let ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string; abilityName: string }> = {
     'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 2, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], abilityName: 'Inspirar', ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
-    'Místico': { description: 'Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo." },
+    'Místico': { description: 'Tiene una intuición especialmente aguda. Percibe señales de peligro, amenazas que otros pasan por alto y fenómenos sobrenaturales que escapan a los sentidos ordinarios.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo." },
     'Académico': { description: 'Busca comprender el mundo mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 2 }, traits: ['Investigador', 'Conocedor de...'], abilityName: 'Una pista', ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
     'Líder': { description: 'Organiza, coordina y mantiene unido al grupo. Su presencia permite que los demás sigan adelante incluso cuando la presión amenaza con quebrarlos.', approaches: { Tenacidad: 0, Disciplina: 2, Instinto: 0, Ingenio: 0 }, traits: ['Persuasivo', 'Liderazgo'], abilityName: 'Liderazgo', ability: "Puedes ignorar la condición Abrumado mientras al menos otro personaje distinto de ti que esté en la escena conserve Voluntad." }
   };
+
+  const LEGACY_MYSTIC_DESCRIPTION = "Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.";
+  const LEGACY_MYSTIC_ABILITY = "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen.";
+  function migrateMysticArchetype(archetypes: any) {
+    const migrated = clone(archetypes || {});
+    if (migrated['Místico']?.description === LEGACY_MYSTIC_DESCRIPTION) migrated['Místico'].description = "Tiene una intuición especialmente aguda. Percibe señales de peligro, amenazas que otros pasan por alto y fenómenos sobrenaturales que escapan a los sentidos ordinarios.";
+    if (migrated['Místico']?.ability === LEGACY_MYSTIC_ABILITY) migrated['Místico'].ability = "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo.";
+    return migrated;
+  }
+
   let TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
 'Intimidante', 'Liderazgo', 'Maestro Chasquilla', 'Magia', 'Observador',
@@ -981,7 +991,7 @@
   onMount(() => {
     try {
       const savedConfig = JSON.parse(localStorage.getItem('mimprov-archetype-config-v1') || 'null');
-      if (savedConfig?.archetypes) ARCHETYPES = { ...ARCHETYPES, ...savedConfig.archetypes };
+      if (savedConfig?.archetypes) ARCHETYPES = { ...ARCHETYPES, ...migrateMysticArchetype(savedConfig.archetypes) };
       if (Array.isArray(savedConfig?.traits)) TRAITS = [...new Set(savedConfig.traits.map((item: any) => String(item).trim()).filter(Boolean))];
       if (savedConfig?.traitDescriptions) TRAIT_DESCRIPTIONS = { ...TRAIT_DESCRIPTIONS, ...savedConfig.traitDescriptions };
     } catch (error) { console.error('No se pudo cargar la configuración local de arquetipos', error); }
@@ -1009,7 +1019,7 @@
           const syncArchetypeConfig = (metadata: any) => {
             const config = metadata?.[ARCHETYPE_CONFIG_KEY];
             if (!config || typeof config !== 'object') return;
-            if (config.archetypes && typeof config.archetypes === 'object') ARCHETYPES = { ...ARCHETYPES, ...clone(config.archetypes) };
+            if (config.archetypes && typeof config.archetypes === 'object') ARCHETYPES = { ...ARCHETYPES, ...migrateMysticArchetype(config.archetypes) };
             if (Array.isArray(config.traits)) TRAITS = [...new Set(config.traits.map((item: any) => String(item).trim()).filter(Boolean))];
             if (config.traitDescriptions && typeof config.traitDescriptions === 'object') TRAIT_DESCRIPTIONS = { ...TRAIT_DESCRIPTIONS, ...clone(config.traitDescriptions) };
             if (!ARCHETYPES[archetypeEditorName]) archetypeEditorName = Object.keys(ARCHETYPES)[0] || 'Valiente';
