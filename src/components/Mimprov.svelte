@@ -36,7 +36,7 @@
     { name: 'Debilitado', enfoque: 'Tenacidad', detail: 'Enfermedad, intoxicación o debilidad física.' },
     { name: 'Ansioso', enfoque: 'Disciplina', detail: 'Miedo, terror o intimidación.' },
     { name: 'Confundido', enfoque: 'Ingenio', detail: 'Percepción o pensamiento alterados.' },
-    { name: 'Abrumado', enfoque: 'Todos', detail: 'Siempre tira 2d6 y conserva el menor. Las monedas de esfuerzo no eliminan esta condición.' },
+    { name: 'Abrumado', enfoque: 'Todos', detail: 'Siempre tira 2d6 y conserva el menor. ' },
   ];
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
   const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string; abilityName: string }> = {
@@ -316,7 +316,7 @@
   }
 
   function riskValue(level: string | undefined) { const text = String(level || ''); const numeric = Number(text); if (Number.isFinite(numeric) && text.trim() !== '') return Math.max(0, numeric); return ({ Bajo: 1, Medio: 2, Alto: 3 } as Record<string, number>)[text] || 0; }
-  function combinedRisk(first: string | undefined, second: string | undefined) { return String(riskValue(first) + riskValue(second)); }
+  function combinedRisk(first: string | undefined, second: string | undefined) { return String(Math.max(riskValue(first), riskValue(second))); }
   function resetSheetRollSelection() {
     selectedApproach = '';
     sheetApproachSelected = false;
@@ -732,10 +732,12 @@
     dicePlusError = '';
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+      const sceneRisk = Math.max(riskValue(singleRollRisk?.danger), riskValue(gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'));
+      const appliedRiskLevel = effortReroll ? Math.max(1, sceneRisk, Number(effortRerollLevel) || 0) : sceneRisk;
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, effortRerollLevel, retryNotation, retryPool,
-        conflictActive: conflictActive || !!singleRollRisk,
-        riskLevel: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'), danger: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'),
+        conflictActive: conflictActive || !!singleRollRisk || sceneRisk > 0,
+        riskLevel: String(appliedRiskLevel), danger: String(appliedRiskLevel),
         singleRiskId: singleRollRisk?.id || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.id : undefined), targetPlayerId, targetPlayerName
       };
       if (singleRollRisk) visibleConflictActive = true;
@@ -805,12 +807,11 @@
     gmSheetClassBonusActive = false;
   }
 
-  async function spendGmSheetEffort(mode: 'extra-die') {
-    if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter || gmSheetEffortCoins <= 0 || !gmFailedRollForEffort || gmSheetLastRoll?.result !== 'Fracaso') return;
-    const retry = { ...gmFailedRollForEffort };
-    updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
+  async function rerollGmSheetDice() {
+    const previous = gmSheetLastRoll;
+    if (!$isGM || pendingDiceRoll || !previous?.notation || !previous?.targetPlayerId) return;
     gmSheetError = '';
-    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool, retry.playerId, retry.playerName);
+    await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, previous.targetPlayerId, previous.targetPlayerName || 'Personaje', riskValue(previous.riskLevel));
   }
 
   async function rollDice() {
@@ -831,15 +832,11 @@
     classBonusActive = false;
   }
 
-  async function spendEffort(mode: 'extra-die') {
-    if (pendingDiceRoll || visibleEffortCoins <= 0 || !failedRollForEffort || lastRoll?.result !== 'Fracaso') return false;
-    const retry = { ...failedRollForEffort };
-    visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
-    localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
-    if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
-    appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: 'Gastaste 1 moneda para repetir la misma tirada.', timestamp: Date.now() });
+  async function rerollLastRoll() {
+    const previous = lastRoll;
+    if (pendingDiceRoll || !previous?.notation) return false;
     dicePlusError = '';
-    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool);
+    await sendDiceRoll(previous.notation, previous.pool, previous.approach, true, previous.notation, previous.pool, '', '', riskValue(previous.riskLevel));
     return true;
   }
 
@@ -897,7 +894,7 @@
       tracker.effortCoins = updatedEffortCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: updatedEffortCoins, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
@@ -1871,7 +1868,7 @@
             <div class="total-points" class:valid={inventoryValid}>Cada Rasgo debe tener tres objetos con nombre. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
           {:else}
             <h1>Revisa el personaje</h1>
-            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 3 / 3</p></div>
+            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Relanzamientos ilimitados</p></div>
           {/if}
           <div class="wizard-actions">
             {#if step > 0}<button class="secondary" on:click={previousStep}>Anterior</button>{/if}
@@ -1905,10 +1902,10 @@
           <div class="sheet-grid">
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
-            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan la condición de Abrumado.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite relanzar una tirada fallida. Al obtener un crítico (dos o más 6), recuperas 1 moneda, sin superar el máximo de 3.</p>{#if forcedLowRoll}<p class="muted">Abrumado: tiras 2d6 y conservas el menor. Las monedas no eliminan esta condición.</p>{/if}</section>
+            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan la condición de Abrumado.</p></section>
+            
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
-            {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan esta condición. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
+            {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores.  Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
           </div>
           <p class="sync-note">{OBR.isAvailable ? 'La ficha se sincroniza con Owlbear Rodeo.' : 'Modo de vista previa: la ficha se guarda en este navegador.'}</p>
@@ -1975,7 +1972,6 @@
           }
         }}
         conflictActive={visibleConflictActive}
-        effortCoins={visibleEffortCoins}
         {traitLabel}
         {equipmentDisplayName}
         traitDescription={(trait) => trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : character.customTraits?.[trait] || TRAIT_DESCRIPTIONS[trait]?.long || TRAIT_DESCRIPTIONS[trait]?.short || 'Rasgo personalizado acordado con el Narrador.'}
@@ -1991,11 +1987,8 @@
         onSelectApproach={(name) => { if (sheetApproachSelected && selectedApproach === name) { selectedApproach = ''; sheetApproachSelected = false; } else { selectedApproach = name; sheetApproachSelected = true; } }}
         onSelectTrait={(name) => { selectedTrait = selectedTrait === name ? '' : name; if (!selectedTrait) rollHelp = false; }}
         onRoll={rollDice}
-        onSpendEffort={spendEffort}
+        onReroll={rerollLastRoll}
                 onAdjustWill={(delta) => adjustWill(delta)}
-        onAdjustEffort={(delta) => adjustEffortCoins(delta)}
-        giftTargets={partyMembers.filter((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0).map((player) => ({ id: player.id, name: getPlayerCharacter(player)?.name || player.name || 'Compañero' }))}
-        onGiftEffortCoin={(targetId) => { giftTargetId = targetId; giftEffortCoin(); }}
         onUploadPortrait={uploadCharacterPortrait}
         onRemovePortrait={removeCharacterPortrait}
         onEdit={() => { activeTab = 'personaje'; editingCharacter = true; }}
@@ -2194,7 +2187,6 @@
             selectedEquipmentIds={gmSheetSelectedEquipment}
             onToggleEquipment={(itemId) => { gmSheetEquipmentIds = gmSheetEquipmentIds.includes(itemId) ? [] : [itemId]; }}
             conflictActive={!!gmTracker.conflict?.active && (!Array.isArray(gmTracker.conflict?.participantIds) || gmTracker.conflict.participantIds.includes(selectedPlayerId))}
-            effortCoins={gmSheetEffortCoins}
             {traitLabel}
             {equipmentDisplayName}
             traitDescription={(trait) => trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : gmSheetCharacter.customTraits?.[trait] || TRAIT_DESCRIPTIONS[trait]?.long || TRAIT_DESCRIPTIONS[trait]?.short || 'Rasgo personalizado acordado con el Narrador.'}
@@ -2210,9 +2202,8 @@
                         onSelectApproach={(name) => { gmSheetApproach = gmSheetApproach === name ? '' : name; }}
             onSelectTrait={(name) => { gmSheetTrait = gmSheetTrait === name ? '' : name; }}
             onRoll={rollGmSheetDice}
-            onSpendEffort={spendGmSheetEffort}
+            onReroll={rerollGmSheetDice}
             onAdjustWill={adjustGmSheetWill}
-            onAdjustEffort={adjustGmSheetEffort}
             onEdit={() => {}}
             onSaveCharacter={() => {}}
             onDeleteSavedCharacter={() => {}}
@@ -2403,7 +2394,7 @@
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos que aporta el Arquetipo. Comienzas con 4 puntos de Enfoque.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible. </div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
-      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y 3 monedas de esfuerzo al inicio de cada sesión (máximo 3).</div></li>
+      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y 4 puntos de Voluntad.</div></li>
       </ol>
       <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
       
@@ -2460,7 +2451,7 @@
       <article class="card"><h3>Enfoque</h3><p>Un dado por cada punto del Enfoque utilizado.</p></article>
       <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo está directamente relacionado con la acción. Solo uno por tirada.</p></article>
       <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Las monedas de esfuerzo permiten relanzar una tirada fallida.</p></article>
+      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Después de cualquier resultado puedes relanzar la misma reserva de dados tantas veces como quieras; cada relanzamiento tiene Riesgo 1 como mínimo.</p></article>
       </div>
       <div class="formula">1d6 por punto de Enfoque + modificadores aplicables</div>
       <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Nunca se lanzan cero dados: si el pool queda en cero o menos, lanza 1d6. La condición Abrumado es la excepción: obliga a tirar 2d6 y conservar el menor.</p>
@@ -2473,10 +2464,7 @@
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
-      <section class="section" id="esfuerzo"><div class="kicker">08 · Superar los límites</div><h2>Monedas de esfuerzo</h2>
-       <p>Cada personaje recibe 3 monedas de esfuerzo al inicio de cada sesión y nunca puede tener más de 3. Las monedas no añaden dados: permiten relanzar una tirada fallida.</p>
-       <div class="trait"><h3>Relanzar una tirada</h3><p>Después de un fracaso, puedes gastar 1 moneda para repetir exactamente la misma tirada, con la misma reserva y modificadores. Puedes seguir relanzando mientras tengas monedas disponibles. Cada moneda gastada se consume aunque el resultado vuelva a ser un fracaso. Al obtener un crítico (dos o más 6), recuperas 1 moneda de esfuerzo, sin superar el máximo de 3.</p></div>
-       </section>
+      <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar los dados. No se gastan recursos y no hay límite de relanzamientos.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>Cada relanzamiento tiene Riesgo 1 como mínimo. Si la escena ya tiene un riesgo establecido superior, se aplica ese riesgo en su lugar. Los riesgos no se suman: siempre prevalece el valor más alto. El riesgo se aplica normalmente si el nuevo resultado es un fracaso.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
        <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel antes de tirar, de acuerdo con la gravedad de las consecuencias posibles.</p>
@@ -2501,7 +2489,7 @@
       <p>Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
-      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Las monedas de esfuerzo no eliminan esta condición.</p>
+      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. </p>
       <p>La condición desaparece automáticamente cuando el personaje recupera al menos 1 punto de Voluntad.</p></section>
       
       <section class="section" id="estados"><div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
