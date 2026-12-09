@@ -660,7 +660,7 @@
       if (!incoming || typeof incoming !== 'object' || !incoming.approaches || !Array.isArray(incoming.traits) || !Array.isArray(incoming.inventory)) {
         throw new Error('El archivo no contiene una ficha MIMPROV válida.');
       }
-      if (gameMode === 'gpo' && !(GPO_CLASSES[incoming.archetype] || []).includes(incoming.characterClass)) {
+      if (false && !(GPO_CLASSES[incoming.archetype] || []).includes(incoming.characterClass)) {
         throw new Error('En modo GPO, la ficha importada debe incluir una Clase válida para su Arquetipo. Crea el personaje en modo GPO o exporta una ficha GPO.');
       }
       const normalizedInventory = incoming.inventory.map((item: any, index: number) => ({
@@ -807,10 +807,10 @@
     if (!$isGM || !selectedPlayer || !gmSheetCharacter || !gmSheetApproach || pendingDiceRoll) return;
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
-    const classBonus = gameMode === 'gpo' && gmSheetClassBonusActive && !!gmSheetCharacter.characterClass ? 1 : 0;
+    const classBonus = 0;
     const pool = gmSheetForcedLow ? 2 : Math.max(1, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
     const notation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, pool)}d6kh1`;
-    const retryPool = approachScore + traitBonus + classBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus;
+    const retryPool = Math.max(1, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
     const retryNotation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, retryPool)}d6kh1`;
     gmSheetError = '';
     await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
@@ -1540,7 +1540,7 @@
     }
   }
   function isFixedArchetypeTrait(trait: string): boolean {
-    if (gameMode === 'gpo') return false;
+
     return (ARCHETYPES[character.archetype]?.traits || []).some((fixed) => fixed === trait || (fixed === 'Conocedor de...' && trait.startsWith('Conocedor de ')));
   }
   function updateArchetypeKnowledge(value: string) {
@@ -1561,7 +1561,7 @@
     customTraitField = '';
     character.approaches = { ...archetype.approaches };
     approachDraft = { ...archetype.approaches };
-    character.traits = gameMode === 'gpo' ? [] : [...archetype.traits];
+    character.traits = [...archetype.traits];
     character.inventory = [];
     character.traits.forEach((trait) => {
       const equipment = equipmentForTrait(trait);
@@ -1577,7 +1577,7 @@
   }
   function nextStep() {
     if (step === 1 && !character.archetype) return;
-    if (step === 2 && (gameMode === 'gpo' ? !character.characterClass : !character.concept.trim())) return;
+    if (step === 2 && !character.concept.trim()) return;
     if (step === 5 && !approachValid) return;
     if (step === 6 && character.traits.length !== 3) return;
     if (step === 7 && !inventoryValid) return;
@@ -2049,7 +2049,7 @@
             <ul>
               <li>{selectedApproach}: +{selectedApproachScore}d6</li>
               <li>{selectedTrait ? selectedTrait + ': +1d6' : 'Sin Rasgo: +0d6'}</li>
-              <li>{forcedLowRoll ? (effortDiceBonus > 0 ? `Abrumado: ${effortDiceBonus}d6 de esfuerzo; ignora la condición` : 'Abrumado: tira 2d6 y conserva el menor') : 'Tirada normal: conserva el mayor'}</li>
+              <li>{forcedLowRoll ? 'Abrumado: tira 2d6 y conserva el menor' : 'Tirada normal: conserva el mayor'}</li>
             </ul>
           </div>
           {#if dicePlusError}<p class="error-message">{dicePlusError}</p>{/if}
@@ -2419,7 +2419,7 @@
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos que aporta el Arquetipo. Comienzas con 4 puntos de Enfoque.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>{gameMode === 'gpo' ? 'Elige 3 Rasgos de la lista disponible.' : 'Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible.'} </div></li>
       <li><div><b>Recibe tu equipo.</b><br>Obtienes los tres objetos asociados a cada uno de tus tres Rasgos elegidos.</div></li>
-      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y {gameMode === 'gpo' ? '1 moneda de esfuerzo (máximo 1)' : '4 monedas de esfuerzo al inicio de cada sesión'}.</div></li>
+      <li><div><b>Anota tus recursos.</b><br>Comienzas con 4 puntos de Voluntad y 3 monedas de esfuerzo al inicio de cada sesión (máximo 3).</div></li>
       </ol>
       <div class="callout">Cuando intentes algo incierto y con consecuencias relevantes, describe tu acción, acuerda un Enfoque con el Narrador y construye tu reserva de dados.</div></section>
       
@@ -2476,10 +2476,10 @@
       <article class="card"><h3>Enfoque</h3><p>Un dado por cada punto del Enfoque utilizado.</p></article>
       <article class="card"><h3>Rasgo</h3><p>+1d6 si un Rasgo está directamente relacionado con la acción. Solo uno por tirada.</p></article>
       <article class="card"><h3>Objeto</h3><p>+1d6 por un objeto pertinente y disponible. Solo uno por tirada.</p></article>
-      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda y las monedas de esfuerzo pueden añadir dados; los Estados pueden restarlos.</p></article>
+      <article class="card"><h3>Ayuda y circunstancias</h3><p>La Ayuda puede añadir dados y los Estados pueden restarlos. Las monedas de esfuerzo permiten relanzar una tirada fallida.</p></article>
       </div>
       <div class="formula">1d6 por punto de Enfoque + modificadores aplicables</div>
-      <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Si la reserva queda en cero o menos, lanza 2d6 y conserva el resultado menor.</p>
+      <p>Lanza todos los dados de la reserva y conserva el resultado más alto. Nunca se lanzan cero dados: si el pool queda en cero o menos, lanza 1d6. La condición Abrumado es la excepción: obliga a tirar 2d6 y conservar el menor.</p>
       <h3>Interpretar el resultado</h3>
       <div class="grid2">
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
@@ -2490,22 +2490,9 @@
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
       <section class="section" id="esfuerzo"><div class="kicker">08 · Superar los límites</div><h2>Monedas de esfuerzo</h2>
-       {#if gameMode === 'gpo'}
-       <p>Cada personaje recibe 1 moneda de esfuerzo al inicio de cada sesión y nunca puede tener más de 1. Puedes recuperarla durante el juego cuando el Narrador recompensa una buena interpretación o cuando obtienes una tirada crítica con dos o más seises, siempre que no tengas ya tu moneda.</p>
-       <p>El Narrador puede premiar una interpretación especialmente buena, decisiones coherentes con el personaje o una contribución destacada a la historia. La recompensa depende de su criterio.</p>
-       <div class="trait"><h3>Gastar la moneda</h3><p>Antes de una tirada, gasta tu moneda para añadir +1d6 a la reserva.</p></div>
-       <div class="trait"><h3>Compartir la moneda</h3><p>Si obtienes dos o más seises y conservas tu moneda, puedes entregársela a un compañero que no tenga ninguna. Quien la entrega se queda sin ella; quien la recibe pasa a tener 1.</p></div>
-       {:else}
-       <p>Las monedas de esfuerzo permiten superar los límites habituales en acciones relacionadas con el Arquetipo o el Concepto. Cada personaje recibe 4 monedas al inicio de cada sesión. Se renuevan al comenzar una nueva sesión, independientemente de cuántas hayan quedado de la anterior.</p>
-       <p>Para utilizarlas, el jugador explica brevemente cómo la acción se relaciona con su Arquetipo o su Concepto. El Narrador determina si esa relación resulta pertinente para la ficción.</p>
-       <div class="trait"><h3>Aumentar el esfuerzo</h3><p>Antes de realizar una tirada, puedes gastar una o más monedas para añadir 1d6 por cada moneda a la reserva. Al hacerlo, ignoras temporalmente la condición de Abrumado y no adquieres ningún Estado por utilizar esta opción.</p></div>
-       {/if}</section>
-      
-      <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-      <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa, es decir, cuando obtiene un resultado entre 1 y 3. No mide la dificultad de la acción, sino la gravedad de sus posibles consecuencias.</p>
-      <p>El Narrador establece el nivel de Riesgo según lo que podría ocurrir si el personaje fracasa. El Riesgo debe conocerse antes de realizar la tirada.</p>
-      <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad al fracasar</th></tr></thead><tbody><tr><td>Riesgo bajo</td><td>1 punto</td></tr><tr><td>Riesgo medio</td><td>2 puntos</td></tr><tr><td>Riesgo alto</td><td>3 puntos</td></tr></tbody></table></div>
-      <div class="callout gold">El Riesgo debe conocerse antes de realizar la tirada. El jugador conoce así cuánto puede perder si fracasa. Las monedas de esfuerzo no reducen esa pérdida.</div></section>
+       <p>Cada personaje recibe 3 monedas de esfuerzo al inicio de cada sesión y nunca puede tener más de 3. Las monedas no añaden dados: permiten relanzar una tirada fallida.</p>
+       <div class="trait"><h3>Relanzar una tirada</h3><p>Después de un fracaso, puedes gastar 1 moneda para repetir exactamente la misma tirada, con la misma reserva y modificadores. Si vuelve a fallar, sufres los efectos de Riesgo 1. Después de aplicar esos efectos, puedes gastar una segunda moneda para volver a relanzar; si falla, sufres Riesgo 2. Puedes gastar una tercera moneda y, si ese relanzamiento falla, sufres Riesgo 3. Los efectos de cada nivel se aplican antes de decidir si continúas. El máximo es de 3 monedas por personaje.</p></div>
+       </section>
       
       <section class="section" id="conflictos"><div class="kicker">10 · Oposición sostenida</div><h2>Conflictos</h2>
       <p>Un Conflicto es una situación de oposición sostenida y peligrosa en la que los personajes intentan superar a un adversario, una amenaza o una circunstancia peligrosa. Puede representar una pelea, una persecución, una infiltración, una discusión decisiva o cualquier desafío que necesite resolverse mediante varias acciones relacionadas.</p>
