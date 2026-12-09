@@ -211,9 +211,10 @@
         <h2>Estados</h2>
         <div class="state-list">
           {#each Object.keys(stateDetails) as state}
-            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
-              <strong>{state}</strong><small>{stateDetails[state]}</small>
-              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
+            <button type="button" class="state-card state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
+              <strong class="state-title">{state}</strong>
+              <span class="state-description">{stateDetails[state]}</span>
+              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Activado · Pulsar para desactivar' : 'Desactivado · Pulsar para activar'}</span>
             </button>
           {/each}
         </div>
@@ -401,11 +402,14 @@
   .approach b { color:var(--sheet-accent); font:800 1.4rem Manrope,sans-serif; }
   .approach small { grid-column:1/-1; color:var(--sheet-muted); font-size:.72rem; line-height:1.4; }
   .trait-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
-  button.state-toggle { width:100%; min-height:4.2rem; padding:.7rem .8rem; border:1px solid #806638; border-radius:8px; background:#303236; color:var(--sheet-text); text-align:left; cursor:pointer; font:inherit; appearance:none; }
+  .state-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+  button.state-toggle { display:flex; flex-direction:column; align-items:stretch; width:100%; min-width:0; min-height:8rem; padding:.9rem; border:1px solid #806638; border-radius:9px; background:#303236; color:var(--sheet-text); text-align:left; cursor:pointer; font:inherit; appearance:none; transition:border-color .15s ease,background .15s ease,box-shadow .15s ease; }
   button.state-toggle.state-active { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
-  button.state-toggle:not(.state-active) { opacity:.78; filter:none; }
-  .state-list { display:grid; gap:.55rem; }
-  .state-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
+  button.state-toggle:not(.state-active) { opacity:1; filter:none; }
+  button.state-toggle:disabled { opacity:.45; cursor:not-allowed; }
+  .state-title { display:block; margin:0 0 .45rem; color:var(--sheet-text); font-size:1rem; font-weight:800; line-height:1.25; }
+  .state-description { display:block; flex:1; color:var(--sheet-muted); font-size:.82rem; line-height:1.5; overflow-wrap:anywhere; }
+  .state-select-label { display:block; margin-top:.8rem; padding-top:.55rem; border-top:1px solid var(--sheet-line); color:var(--sheet-gold); font-size:.72rem; font-weight:700; line-height:1.35; }
   button.trait { width:100%; min-width:0; min-height:7rem; display:block; padding:.8rem; border:1px solid #806638; border-radius:8px; background:#303236; color:var(--sheet-text); text-align:left; cursor:pointer; font:inherit; appearance:none; }
   button.trait:not(.muted-trait) { opacity:1; filter:none; border-color:#806638; background:#303236; box-shadow:inset 0 0 0 1px rgba(213,166,75,.12); }
   button.trait.selected { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
