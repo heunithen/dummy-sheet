@@ -199,17 +199,19 @@
         <section class="sheet-panel resource-panel">
           <h2>Monedas de esfuerzo</h2>
           <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
-            {#each Array.from({ length: 4 }) as _, index}
+            {#each Array.from({ length: gameMode === 'gpo' ? 1 : 4 }) as _, index}
               <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar una moneda para añadir 1d6 a la tirada" disabled={index >= effortCoins || pendingRoll} on:click={() => onSpendEffort('extra-die')}>✦</button>
             {/each}
-            <strong class="resource-value">{effortCoins} / 4</strong>
+            <strong class="resource-value">{effortCoins} / {gameMode === 'gpo' ? 1 : 4}</strong>
           </div>
-          <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de sobreesfuerzo">
-            <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de sobreesfuerzo">−</button>
-            <span>Ajustar monedas</span>
-            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 4} aria-label="Añadir 1 moneda de sobreesfuerzo">+</button>
-          </div>
-          {#if lastRoll?.critical}<p class="effort-bonus">Crítico narrativo: no concede beneficios mecánicos ni monedas adicionales.</p>{/if}
+          {#if gameMode !== 'gpo' || !showManagementActions}
+            <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de esfuerzo">
+              <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de esfuerzo">−</button>
+              <span>Ajustar monedas</span>
+              <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= (gameMode === 'gpo' ? 1 : 4)} aria-label="Añadir 1 moneda de esfuerzo">+</button>
+            </div>
+          {/if}
+          {#if lastRoll?.critical}<p class="effort-bonus">{gameMode === 'gpo' ? 'Tirada crítica: recuperas tu moneda si no tienes ninguna; si ya la tienes, puedes compartirla con un compañero que no tenga.' : 'Crítico narrativo.'}</p>{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">{effortDiceBonus} moneda(s) gastada(s): +{effortDiceBonus}d6 preparado(s) para la próxima tirada.</p>{/if}
           {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con {effortDiceBonus}d6 por las monedas de esfuerzo, ignorando temporalmente la condición.</p>{/if}
         </section>
