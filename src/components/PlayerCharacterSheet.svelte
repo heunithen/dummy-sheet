@@ -9,7 +9,7 @@
   export let selectedEquipmentIds: number[] = [];
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
-  export let effortCoins = 3;
+  export let onReroll: () => void = () => {};
   export let traitLabel: (trait: string) => string = (trait) => trait;
   export let equipmentDisplayName: (item: any) => string = (item) => item?.name || '';
   export let traitDescription: (trait: string) => string = () => '';
@@ -27,19 +27,13 @@
   export let selectedTrait = '';
   export let dicePool = 0;
   export let forcedLowRoll = false;
-  export let effortDiceBonus = 0;
   export let pendingRoll = false;
   export let rollError = '';
   export let lastRoll: any = null;
   export let onSelectApproach: (name: string) => void = () => {};
   export let onSelectTrait: (name: string) => void = () => {};
   export let onRoll: () => void = () => {};
-  export let onSpendEffort: (mode: 'extra-die') => void = () => {};
   export let onAdjustWill: (delta: number) => void = () => {};
-  export let onAdjustEffort: (delta: number) => void = () => {};
-  export let giftTargets: Array<{ id: string; name: string }> = [];
-  export let onGiftEffortCoin: (targetId: string) => void = () => {};
-  let giftTargetId = '';
   let cursorX = 0;
   let cursorY = 0;
   let cursorVisible = false;
@@ -86,7 +80,7 @@
     Debilitado: 'Enfermedad, intoxicación o debilidad física. Afecta al Enfoque Tenacidad.',
     Ansioso: 'Miedo, terror o intimidación. Afecta al Enfoque Disciplina.',
     Confundido: 'Percepción o pensamiento alterados. Afecta al Enfoque Ingenio.',
-    Abrumado: 'Siempre tira 2d6 y conserva el menor. Las monedas de esfuerzo no eliminan esta condición.'
+    Abrumado: 'Siempre tira 2d6 y conserva el menor. '
   };
   const archetypeAbilities: Record<string, { name: string; description: string }> = {
     'Valiente': { name: 'Inspirar', description: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
@@ -185,30 +179,19 @@
             <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= Number(character.maxWill || 6)} aria-label="Recuperar 1 punto de Voluntad">+</button>
           </div>
           {#if forcedLowRoll}
-            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor. Las monedas de esfuerzo no eliminan esta condición.</p>
+            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor. </p>
           {:else}<p class="hint">La Voluntad representa la capacidad del personaje para sostenerse frente a la presión.</p>{/if}
         </section>
 
-        <section class="sheet-panel resource-panel">
-          <h2>Monedas de esfuerzo</h2>
-          <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
-            {#each Array.from({ length: 3 }) as _, index}
-              <span class="effort-coin" class:spent={index >= effortCoins} aria-hidden="true">✦</span>
-            {/each}
-            <strong class="resource-value">{effortCoins} / 3</strong>
-          </div>
-          <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de esfuerzo">
-            <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de esfuerzo">−</button>
-            <span>Monedas para relanzar</span>
-            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 3} aria-label="Añadir 1 moneda de esfuerzo">+</button>
-          </div>
-          <p class="hint">Cada moneda permite relanzar una tirada fallida. Al obtener un crítico (dos o más 6), recuperas 1 moneda, sin superar el máximo de 3.</p>
-          {#if lastRoll}
-            <div class="effort-bonus"><strong>{lastRoll.result}</strong>{#if lastRoll.dice?.length}<div class="dice-results">{#each lastRoll.dice as die}<span class="die">{die}</span>{/each}</div>{/if}
-              {#if lastRoll.canEffortReroll}<button type="button" class="effort-reroll" disabled={pendingRoll || effortCoins <= 0} on:click={() => onSpendEffort('extra-die')}>Gastar 1 moneda y relanzar</button>{/if}
-            </div>
-          {/if}
-        </section>
+        {#if lastRoll}
+          <section class="sheet-panel resource-panel">
+            <h2>Última tirada</h2>
+            <strong>{lastRoll.result}</strong>
+            {#if lastRoll.dice?.length}<div class="dice-results">{#each lastRoll.dice as die}<span class="die">{die}</span>{/each}</div>{/if}
+            <p class="hint">Puedes relanzar cualquier resultado. Cada relanzamiento tiene Riesgo 1 como mínimo; si la escena tiene un riesgo superior, se aplica el mayor.</p>
+            {#if lastRoll.canReroll}<button type="button" class="effort-reroll" disabled={pendingRoll} on:click={onReroll}>Relanzar dados · Riesgo {Math.max(1, Number(lastRoll.riskLevel) || 0)}</button>{/if}
+          </section>
+        {/if}
       </div>
 
       <section class="sheet-panel">
