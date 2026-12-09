@@ -579,7 +579,7 @@
       const raw = localStorage.getItem('mimprov-character-v1');
       if (!raw) return blankCharacter();
       const saved = stripLegacyArcaneTrait(JSON.parse(raw));
-      const oldWill = Number(saved.will ?? 4); return { ...blankCharacter(), ...saved, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(saved.approaches, saved.archetype) };
+      const oldWill = Number(saved.will ?? 4); return { ...blankCharacter(), ...saved, maxWill: 4, will: Number.isFinite(oldWill) ? Math.max(0, Math.min(4, oldWill)) : 4, approaches: normalizeApproaches(saved.approaches, saved.archetype) };
     } catch { return blankCharacter(); }
   }
   function saveLocalCharacter() {
@@ -611,7 +611,7 @@
     activeSavedCharacterId = saved.id;
     classBonusActive = false;
     const cleanSavedCharacter = stripLegacyArcaneTrait(clone(saved.character));
-    const oldWill = Number(cleanSavedCharacter.will ?? 4); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Number.isFinite(oldWill) ? oldWill : 4, approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
+    const oldWill = Number(cleanSavedCharacter.will ?? 4); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Number.isFinite(oldWill) ? Math.max(0, Math.min(4, oldWill)) : 4, approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
     visibleStates = [...(saved.states || [])];
     approachDraft = { ...character.approaches };
     updateCharacter();
@@ -718,7 +718,7 @@
         approaches: normalizeApproaches(incoming.approaches, incoming.archetype),
         traits: incoming.traits.map((trait: any) => String(trait)).filter((trait: string) => trait !== 'Iniciado en lo arcano'),
         inventory: normalizedInventory,
-        will: Number.isFinite(Number(incoming.will)) ? Number(incoming.will) : 4,
+        will: Number.isFinite(Number(incoming.will)) ? Math.max(0, Math.min(4, Number(incoming.will))) : 4,
         maxWill: 4,
         created: true
       };
@@ -935,7 +935,7 @@
       const appliedRisk = riskValue(roll.riskLevel);
       const requestedRiskLoss = 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
-      const nextWill = currentWill;
+      const nextWill = Math.max(0, Math.min(4, currentWill));
       gmFailedRollForEffort = null;
       gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, rerollCount: roll.rerollCount, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: true };
       tracker.will = nextWill;
@@ -1102,7 +1102,7 @@
               const willUpdate = willUpdates[$currentPlayerId];
               if (willUpdate && Number.isFinite(Number(willUpdate.value)) && willUpdate.requestId !== lastWillSyncRequestId) {
                 lastWillSyncRequestId = willUpdate.requestId;
-                character = { ...character, will: Number(willUpdate.value) };
+                character = { ...character, maxWill: 4, will: Math.max(0, Math.min(4, Number(willUpdate.value))) };
                 updateCharacter();
               }
             };
@@ -1219,7 +1219,7 @@
               if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins = { ...sharedEffortCoins, [data.playerId]: Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins)))) };
               if (data.playerId !== $currentPlayerId) return;
               const will = Number.isFinite(Number(data.will)) ? Number(data.will) : Number(character.will) || 0;
-              character = { ...character, will };
+              character = { ...character, maxWill: 4, will: Math.max(0, Math.min(4, will)) };
               if (Number.isFinite(Number(data.effortCoins))) {
                 visibleEffortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
                 localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
