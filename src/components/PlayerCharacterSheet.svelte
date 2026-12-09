@@ -9,7 +9,7 @@
   export let selectedEquipmentIds: number[] = [];
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
-  export let effortCoins = 4;
+  export let effortCoins = 3;
   export let traitLabel: (trait: string) => string = (trait) => trait;
   export let equipmentDisplayName: (item: any) => string = (item) => item?.name || '';
   export let traitDescription: (trait: string) => string = () => '';
@@ -203,6 +203,11 @@
             <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 3} aria-label="Añadir 1 moneda de esfuerzo">+</button>
           </div>
           <p class="hint">Cada moneda permite relanzar una tirada fallida. Si el relanzamiento falla, sufres Riesgo 1, 2 o 3 según la moneda gastada. Máximo 3 monedas por personaje.</p>
+          {#if lastRoll}
+            <div class="effort-bonus"><strong>{lastRoll.result}</strong>{#if lastRoll.dice?.length}<div class="dice-results">{#each lastRoll.dice as die}<span class="die">{die}</span>{/each}</div>{/if}
+              {#if lastRoll.canEffortReroll}<button type="button" class="effort-reroll" disabled={pendingRoll || effortCoins <= 0} on:click={() => onSpendEffort('extra-die')}>Gastar 1 moneda y relanzar · Riesgo {(lastRoll.effortRerollLevel || 0) + 1} si vuelves a fallar</button>{/if}
+            </div>
+          {/if}
         </section>
       </div>
 
