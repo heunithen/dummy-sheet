@@ -37,6 +37,9 @@
   export let onSpendEffort: (mode: 'extra-die') => void = () => {};
   export let onAdjustWill: (delta: number) => void = () => {};
   export let onAdjustEffort: (delta: number) => void = () => {};
+  export let giftTargets: Array<{ id: string; name: string }> = [];
+  export let onGiftEffortCoin: (targetId: string) => void = () => {};
+  let giftTargetId = '';
   let cursorX = 0;
   let cursorY = 0;
   let cursorVisible = false;
@@ -211,7 +214,7 @@
               <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= (gameMode === 'gpo' ? 1 : 4)} aria-label="Añadir 1 moneda de esfuerzo">+</button>
             </div>
           {/if}
-          {#if lastRoll?.critical}<p class="effort-bonus">{gameMode === 'gpo' ? 'Tirada crítica: recuperas tu moneda si no tienes ninguna; si ya la tienes, puedes compartirla con un compañero que no tenga.' : 'Crítico narrativo.'}</p>{/if}
+          {#if lastRoll?.critical}<p class="effort-bonus">{gameMode === 'gpo' ? 'Tirada crítica: recuperas tu moneda si no tienes ninguna; si ya la tienes, puedes compartirla con un compañero que no tenga.' : 'Crítico narrativo.'}</p>{#if gameMode === 'gpo' && effortCoins > 0 && giftTargets.length}<div class="effort-gift-controls"><label for="sheet-effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="sheet-effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each giftTargets as target}<option value={target.id}>{target.name}</option>{/each}</select><button type="button" class="secondary" disabled={!giftTargetId} on:click={() => { onGiftEffortCoin(giftTargetId); giftTargetId = ''; }}>Regalar moneda</button></div>{/if}{/if}
           {#if effortDiceBonus > 0}<p class="effort-bonus">{effortDiceBonus} moneda(s) gastada(s): +{effortDiceBonus}d6 preparado(s) para la próxima tirada.</p>{/if}
           {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con {effortDiceBonus}d6 por las monedas de esfuerzo, ignorando temporalmente la condición.</p>{/if}
         </section>
@@ -458,6 +461,8 @@
   .will-adjust-controls button { width:2rem; height:2rem; padding:0; border:1px solid var(--sheet-gold); border-radius:6px; background:#373a3e; color:var(--sheet-accent); font-size:1.2rem; font-weight:800; cursor:pointer; }
   .will-adjust-controls button:disabled { opacity:.3; cursor:not-allowed; }
   .effort-adjust-controls { margin-top:.65rem; }
+  .effort-gift-controls { display:grid; gap:.55rem; margin-top:.8rem; padding:.85rem; border:1px solid var(--sheet-line); border-radius:8px; background:var(--sheet-panel-inner); }
+  .effort-gift-controls label { margin:0; color:var(--sheet-muted); font-size:.75rem; }
   .will-adjust-controls span { color:var(--sheet-muted); font-size:.75rem; }
   .hint, .empty-copy, .condition-note { margin:.8rem 0 0; color:var(--sheet-muted); font-size:.8rem; line-height:1.5; }
   .condition-note { color:#f2c879; }
