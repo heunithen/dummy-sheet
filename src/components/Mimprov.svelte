@@ -1989,6 +1989,10 @@
       {:else}
       <PlayerCharacterSheet
         character={character}
+        onEditEquipment={(itemId, name) => {
+          character.inventory = (character.inventory || []).map((item) => Number(item.id) === itemId ? { ...item, name } : item);
+          updateCharacter();
+        }}
         {gameMode}
         classBonusActive={classBonusActive}
         onToggleClassBonus={() => { classBonusActive = !classBonusActive; }}
