@@ -970,8 +970,13 @@
           syncSharedNpcs(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSharedNpcs);
           const syncGameMode = (metadata: any) => {
-            gameMode = metadata?.[GAME_MODE_KEY] === 'gpo' ? 'gpo' : 'mimprov';
-            if (gameMode === 'gpo') { selectedGenre = 'fantasy'; nameStyle = 'fantasy'; selectedGmNpcGenre = 'fantasy'; conceptGenre = 'fantasy'; classBonusActive = false; }
+            const nextMode = metadata?.[GAME_MODE_KEY] === 'gpo' ? 'gpo' : 'mimprov';
+            if (nextMode !== gameMode) {
+              gameMode = nextMode;
+              classBonusActive = false;
+              gmSheetClassBonusActive = false;
+            }
+            if (gameMode === 'gpo') { selectedGenre = 'fantasy'; nameStyle = 'fantasy'; selectedGmNpcGenre = 'fantasy'; conceptGenre = 'fantasy'; }
           };
           syncGameMode(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGameMode);
@@ -2223,7 +2228,7 @@
                 {#if protagonist?.portrait}<img src={protagonist.portrait} alt="Retrato de {protagonist.name || 'personaje'}" />{/if}
                 <div class="important-protagonist-copy">
                   <h3>{protagonist?.name || player.name || 'Personaje'}</h3>
-                  {#if protagonist?.concept}<p>{protagonist.concept}</p>{/if}
+                  {#if gameMode === 'gpo' ? protagonist?.characterClass : protagonist?.concept}<p>{gameMode === 'gpo' ? protagonist.characterClass : protagonist.concept}</p>{/if}
                   {#if protagonist?.appearance}<p class="important-protagonist-appearance">{protagonist.appearance}</p>{/if}
                 </div>
               </article>
@@ -2370,7 +2375,7 @@
       <section class="section" id="empezar"><div class="kicker">02 · Primeros pasos</div><h2>Creación de personajes</h2>
       <p>Para jugar necesitas personajes, una persona que actúe como Narrador y dados de seis caras (d6). Cada personaje se construye a partir de un Arquetipo, {gameMode === 'gpo' ? 'una Clase' : 'un Concepto'}, sus Enfoques, sus Rasgos, su equipo y su Voluntad.</p>
       <ol class="steps">
-      <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo, y 2 Rasgos fijos.</div></li>
+      <li><div><b>Elige un Arquetipo.</b><br>El Arquetipo aporta 2 puntos de Enfoque, distribuidos en uno o dos Enfoques según el Arquetipo.{#if gameMode !== 'gpo'} También aporta 2 Rasgos fijos.{:else} En GPO representa tu perfil de jugador.{/if}</div></li>
       {#if gameMode === 'gpo'}<li><div><b>Elige una Clase.</b><br>Selecciona una de las dos Clases de tu Arquetipo. La Clase representa tu especialización y añade +1d6 cuando realizas una acción característica de ella.</div></li>{:else}<li><div><b>Define el Concepto.</b><br>Escribe una frase que explique quién es tu personaje, qué lo caracteriza y qué guía sus acciones. El Arquetipo y el Concepto forman juntos su identidad y determinan cuándo puedes gastar monedas de esfuerzo.</div></li>{/if}
       <li><div><b>Completa tus Enfoques.</b><br>Distribuye 2 puntos libres entre los cuatro Enfoques. Ningún Enfoque puede superar 2 puntos en total, incluidos los puntos que aporta el Arquetipo. Comienzas con 4 puntos de Enfoque.</div></li>
       <li><div><b>Completa tus Rasgos.</b><br>{gameMode === 'gpo' ? 'Elige 3 Rasgos de la lista disponible.' : 'Conserva los 2 Rasgos fijos del Arquetipo y elige 1 Rasgo adicional de la lista disponible.'} </div></li>
@@ -2382,11 +2387,12 @@
       <section class="section" id="personaje"><div class="kicker">03 · Tu protagonista</div><h2>Arquetipos</h2>
       <p>{gameMode === 'gpo' ? 'El Arquetipo representa el perfil de jugador y determina tus Enfoques iniciales. No es una profesión ni una especialización del personaje. Las capacidades del personaje se expresan mediante su Clase y sus Rasgos.' : 'El Arquetipo describe el tipo general de protagonista que quieres interpretar. No es una profesión ni limita la historia del personaje. Junto con el Concepto, ayuda a definir su identidad y permite determinar si una acción está suficientemente relacionada con él como para gastar monedas de esfuerzo. La relación debe tener sentido en la ficción y se acuerda con el Narrador.'}</p>
       <div class="grid2">
-      <article class="card"><h3>Valiente</h3><p>Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.</p><p><b>Enfoques del Arquetipo:</b> Tenacidad 2.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p></article>
-      <article class="card"><h3>Investigador</h3><p>Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.</p><p><b>Enfoques del Arquetipo:</b> Ingenio 2.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p></article>
-      <article class="card"><h3>Atlético</h3><p>Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.</p><p><b>Enfoques del Arquetipo:</b> Instinto 2.</p><p><b>Rasgos fijos:</b> Atlético, Superviviente.</p></article>
-      <article class="card"><h3>Sociable</h3><p>Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.</p><p><b>Enfoques del Arquetipo:</b> Ingenio 1, Disciplina 1.</p><p><b>Rasgos fijos:</b> Persuasivo, Liderazgo.</p></article>
-      </div></section>
+      <article class="card"><h3>Valiente</h3>{#if gameMode === 'gpo'}<p>Disfruta afrontar desafíos directos, asumir riesgos y actuar cuando la situación exige decisión.</p>{:else}<p>Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.</p><p><b>Rasgos fijos:</b> Peleador, Superviviente.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Tenacidad 2.</p></article>
+      <article class="card"><h3>Investigador</h3>{#if gameMode === 'gpo'}<p>Disfruta descubrir secretos, estudiar el mundo, comprender sus sistemas y conectar pistas.</p>{:else}<p>Se dedica a descubrir respuestas mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios para comprender lo ocurrido.</p><p><b>Rasgos fijos:</b> Investigador, Conocedor de…</p>{/if}<p><b>Enfoques del Arquetipo:</b> Ingenio 2.</p></article>
+      <article class="card"><h3>Atlético</h3>{#if gameMode === 'gpo'}<p>Prefiere un estilo de juego activo y dinámico. Disfruta explorar y superar pruebas de habilidad mediante rapidez y destreza.</p>{:else}<p>Destaca por su preparación física y el dominio de su cuerpo. Confía en su fuerza, coordinación, velocidad y resistencia para superar obstáculos y realizar esfuerzos exigentes.</p><p><b>Rasgos fijos:</b> Atlético, Superviviente.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Instinto 2.</p></article>
+      <article class="card"><h3>Sociable</h3>{#if gameMode === 'gpo'}<p>Disfruta la cooperación, las alianzas y la vida en comunidad. Le motiva construir relaciones y alcanzar objetivos en grupo.</p>{:else}<p>Se desenvuelve con facilidad entre otras personas. Sabe comunicarse, generar confianza, negociar y reunir voluntades para alcanzar objetivos compartidos.</p><p><b>Rasgos fijos:</b> Persuasivo, Liderazgo.</p>{/if}<p><b>Enfoques del Arquetipo:</b> Ingenio 1, Disciplina 1.</p></article>
+      </div>
+      {#if gameMode === 'gpo'}<h3>Clases de GPO</h3><div class="grid2"><article class="card"><h3>Valiente</h3><p>Guardián · Duelista</p></article><article class="card"><h3>Investigador</h3><p>Alquimista · Conjurador</p></article><article class="card"><h3>Atlético</h3><p>Asesino · Señor de las Bestias</p></article><article class="card"><h3>Sociable</h3><p>Clérigo · Bardo</p></article></div><p>La Clase añade +1d6 cuando realizas una acción característica de ella. No limita las acciones que puedes intentar.</p>{/if}</section>
       
       <section class="section" id="enfoques"><div class="kicker">04 · Cómo afrontas los desafíos</div><h2>Enfoques</h2>
       <p>Los Enfoques describen cómo aborda un personaje una situación, no qué conocimientos o habilidades posee. Antes de tirar, describe lo que quieres hacer y propone el Enfoque que mejor represente tu manera de intentarlo. El jugador y el Narrador acuerdan cuál corresponde.</p>
