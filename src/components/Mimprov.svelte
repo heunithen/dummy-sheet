@@ -398,7 +398,7 @@
 
   async function startNewSession() {
     if (!$isGM || !OBR.isAvailable) return;
-    if (!confirm(`¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán 3 monedas de esfuerzo.`)) return;
+    if (!confirm(`¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad y eliminarán sus Estados.`)) return;
     try {
       const players = await OBR.party.getPlayers();
       players.filter((player: any) => player.role !== 'GM').forEach((player: any) => {
@@ -880,18 +880,9 @@
       const requestedRiskLoss = failed ? Math.min(currentWill, appliedRisk) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
-      const currentEffortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? 3)));
-      if (failed) {
-        gmFailedRollForEffort = { notation: roll.notation, pool: roll.pool, approach: roll.approach, level: 0, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || target?.name || 'Personaje' };
-      } else {
-        gmFailedRollForEffort = null;
-      }
-      const earnedEffortCoin = critical && currentEffortCoins < 3 ? 1 : 0;
-      const updatedEffortCoins = Math.min(3, currentEffortCoins + earnedEffortCoin);
-      if (earnedEffortCoin) appendSessionLog({ type: 'effort-earned', title: 'Moneda recuperada por crítico', detail: 'Obtuviste dos o más seises y recuperaste 1 moneda de esfuerzo.', timestamp: Date.now() });
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, canEffortReroll: failed && !!gmFailedRollForEffort && updatedEffortCoins > 0 };
+      gmFailedRollForEffort = null;
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, targetPlayerId: roll.targetPlayerId, targetPlayerName: roll.targetPlayerName || target?.name || 'Personaje', canReroll: true };
       tracker.will = nextWill;
-      tracker.effortCoins = updatedEffortCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
       OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
@@ -1902,7 +1893,7 @@
           <div class="sheet-grid">
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
-            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan la condición de Abrumado.</p></section>
+            <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. </p></section>
             
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores.  Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
@@ -2044,7 +2035,7 @@
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
             {#if lastRoll.critical}<p class="critical-reward">Crítico: la acción tiene un giro extraordinario en la ficción. Si tienes menos de 3 monedas, recuperas 1 moneda de esfuerzo.</p>{/if}
-            {#if lastRoll.canEffortReroll}<button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda y relanzar</button>{/if}
+            {#if lastRoll.canReroll}<button class="secondary full" on:click={rerollLastRoll} disabled={!!pendingDiceRoll}>Relanzar dados · Riesgo {Math.max(1, riskValue(lastRoll.riskLevel))}</button>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
         <section class="card roll-history">
@@ -2467,7 +2458,7 @@
       <section class="section" id="relanzamientos"><div class="kicker">08 · Volver a intentarlo</div><h2>Relanzamientos</h2><p>Después de cualquier resultado —fracaso, éxito con consecuencia o éxito limpio— puedes relanzar los dados. No se gastan recursos y no hay límite de relanzamientos.</p><div class="trait"><h3>Riesgo del relanzamiento</h3><p>Cada relanzamiento tiene Riesgo 1 como mínimo. Si la escena ya tiene un riesgo establecido superior, se aplica ese riesgo en su lugar. Los riesgos no se suman: siempre prevalece el valor más alto. El riesgo se aplica normalmente si el nuevo resultado es un fracaso.</p></div></section>
       
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
-       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel antes de tirar, de acuerdo con la gravedad de las consecuencias posibles.</p>
+       <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel según la gravedad de las consecuencias. En cada relanzamiento se aplica Riesgo 1 como mínimo; si la escena ya tiene un riesgo superior, prevalece ese valor. Los riesgos no se suman.</p>
        <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos</td></tr></tbody></table></div>
        </section>
        
