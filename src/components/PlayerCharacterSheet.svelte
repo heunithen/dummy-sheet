@@ -385,6 +385,7 @@
   button.state-toggle { width:100%; min-height:4.2rem; padding:.7rem .8rem; border:1px solid #806638; border-radius:8px; background:#303236; color:var(--sheet-text); text-align:left; cursor:pointer; font:inherit; appearance:none; }
   button.state-toggle.state-active { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
   button.state-toggle:not(.state-active) { opacity:.78; filter:none; }
+  .state-list { display:grid; gap:.55rem; }
   .state-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
   button.trait { width:100%; min-width:0; min-height:7rem; display:block; padding:.8rem; border:1px solid #806638; border-radius:8px; background:#303236; color:var(--sheet-text); text-align:left; cursor:pointer; font:inherit; appearance:none; }
   button.trait:not(.muted-trait) { opacity:1; filter:none; border-color:#806638; background:#303236; box-shadow:inset 0 0 0 1px rgba(213,166,75,.12); }
