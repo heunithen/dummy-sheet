@@ -782,7 +782,7 @@
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       const sceneRisk = Math.max(riskValue(singleRollRisk?.danger), riskValue(gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), riskValue(gmTracker.conflict?.active ? gmTracker.conflict.danger : 'Ninguno'));
-      const appliedRiskLevel = effortReroll ? Math.min(3, Math.max(1, sceneRisk, Number(effortRerollLevel) || 0)) : Math.min(3, sceneRisk);
+      const appliedRiskLevel = effortReroll ? Math.min(3, Math.max(1, Number(effortRerollLevel) || 0)) : Math.min(3, sceneRisk);
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, effortRerollLevel, rerollCount, retryNotation, retryPool,
         conflictActive: conflictActive || !!singleRollRisk || sceneRisk > 0,
