@@ -897,7 +897,6 @@
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
       const currentEffortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? 3)));
-      const nextCoins = currentEffortCoins;
       if (failed) {
         gmFailedRollForEffort = { notation: roll.notation, pool: roll.pool, approach: roll.approach, level: 0, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || target?.name || 'Personaje' };
       } else {
@@ -2064,7 +2063,7 @@
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
-            {#if lastRoll.critical}<p class="critical-reward">Crítico narrativo: la acción tiene un giro extraordinario en la ficción.</p>{/if}
+            {#if lastRoll.critical}<p class="critical-reward">Crítico: la acción tiene un giro extraordinario en la ficción. Si tienes menos de 3 monedas, recuperas 1 moneda de esfuerzo.</p>{/if}
             {#if lastRoll.canEffortReroll}<button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda y relanzar</button>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
