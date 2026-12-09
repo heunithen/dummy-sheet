@@ -292,6 +292,7 @@
   const SELECTED_EQUIPMENT_KEY = 'com.heunithen.dummysheet-mimprov/selected-equipment';
   let visibleEffortCoins = 4;
   let giftTargetId = '';
+  let sharedEffortCoins: Record<string, number> = {};
   let visibleConflictActive = false;
   let effortDiceBonus = 0;
   let lastRiskLossAvailable = 0;
@@ -1005,6 +1006,7 @@
               }
             }
             if (gameMode === 'gpo') { selectedGenre = 'fantasy'; nameStyle = 'fantasy'; selectedGmNpcGenre = 'fantasy'; conceptGenre = 'fantasy'; }
+            if (role === 'PLAYER') OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo publicar el saldo inicial de esfuerzo', error));
           };
           syncGameMode(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGameMode);
@@ -1165,6 +1167,7 @@
               tracker.effortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(data.effortCoins))));
               if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(4, Math.floor(Number(data.will))));
               saveGmTracker();
+              OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: sender.id, will: Number(tracker.will ?? data.will ?? 4), effortCoins: tracker.effortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo compartir el saldo de esfuerzo con la sala', error));
             } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
           });
           OBR.broadcast.onMessage(EFFORT_GIFT_REQUEST_CHANNEL, async (event) => {
@@ -1194,11 +1197,13 @@
           OBR.broadcast.onMessage(RESOURCE_UPDATE_CHANNEL, async (event) => {
             if (role !== 'PLAYER') return;
             const data = event.data as any;
-            if (data?.playerId !== $currentPlayerId) return;
+            if (!data?.playerId) return;
             try {
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
+              if (Number.isFinite(Number(data.effortCoins))) sharedEffortCoins[data.playerId] = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(data.effortCoins))));
+              if (data.playerId !== $currentPlayerId) return;
               const will = Math.max(0, Math.floor(Number(data.will) || 0));
               character = { ...character, will };
               if (Number.isFinite(Number(data.effortCoins))) {
@@ -2029,7 +2034,7 @@
         onSpendEffort={spendEffort}
                 onAdjustWill={(delta) => adjustWill(delta)}
         onAdjustEffort={(delta) => adjustEffortCoins(delta)}
-        giftTargets={partyMembers.filter((player) => player.id !== $currentPlayerId).map((player) => ({ id: player.id, name: getPlayerCharacter(player)?.name || player.name || 'Compañero' }))}
+        giftTargets={partyMembers.filter((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0).map((player) => ({ id: player.id, name: getPlayerCharacter(player)?.name || player.name || 'Compañero' }))}
         onGiftEffortCoin={(targetId) => { giftTargetId = targetId; giftEffortCoin(); }}
         onUploadPortrait={uploadCharacterPortrait}
         onRemovePortrait={removeCharacterPortrait}
@@ -2088,7 +2093,7 @@
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
-            {#if lastRoll.critical}<p class="critical-reward">{gameMode === 'gpo' ? 'Tirada crítica: la acción tiene un giro extraordinario. Si no tienes moneda de esfuerzo, recuperas 1. Si ya tienes una, puedes regalársela a un compañero que no tenga.' : 'Crítico narrativo: la acción tiene un giro extraordinario en la ficción.'}</p>{#if gameMode === 'gpo' && lastRoll.canGiftEffort && visibleEffortCoins > 0}{#if partyMembers.some((player) => player.id !== $currentPlayerId)}<div class="effort-gift-controls"><label for="effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each partyMembers.filter((player) => player.id !== $currentPlayerId) as player}<option value={player.id}>{getPlayerCharacter(player)?.name || player.name}</option>{/each}</select><button class="secondary" disabled={!giftTargetId} on:click={giftEffortCoin}>Regalar moneda</button></div>{:else}<p class="muted">No hay otros compañeros conectados a la sala.</p>{/if}{/if}{/if}
+            {#if lastRoll.critical}<p class="critical-reward">{gameMode === 'gpo' ? 'Tirada crítica: la acción tiene un giro extraordinario. Si no tienes moneda de esfuerzo, recuperas 1. Si ya tienes una, puedes regalársela a un compañero que no tenga.' : 'Crítico narrativo: la acción tiene un giro extraordinario en la ficción.'}</p>{#if gameMode === 'gpo' && lastRoll.canGiftEffort && visibleEffortCoins > 0}{#if partyMembers.some((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0)}<div class="effort-gift-controls"><label for="effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each partyMembers.filter((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0) as player}<option value={player.id}>{getPlayerCharacter(player)?.name || player.name}</option>{/each}</select><button class="secondary" disabled={!giftTargetId} on:click={giftEffortCoin}>Regalar moneda</button></div>{:else}<p class="muted">No hay otros compañeros conectados a la sala.</p>{/if}{/if}{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
         <section class="card roll-history">
