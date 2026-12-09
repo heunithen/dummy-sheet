@@ -39,18 +39,19 @@
     { name: 'Abrumado', enfoque: 'Todos', detail: 'Siempre tira 2d6 y conserva el menor. ' },
   ];
   const APPROACHES = ['Tenacidad', 'Disciplina', 'Instinto', 'Ingenio'];
-  const ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string; abilityName: string }> = {
+  let ARCHETYPES: Record<string, { description: string; approaches: Record<string, number>; traits: string[]; ability: string; abilityName: string }> = {
     'Valiente': { description: 'Se enfrenta a los peligros sin retroceder. Actúa con decisión cuando otros dudan, soporta la presión y está dispuesto a ponerse en riesgo para proteger o defender aquello que considera importante.', approaches: { Tenacidad: 2, Disciplina: 0, Instinto: 0, Ingenio: 0 }, traits: ['Peleador', 'Superviviente'], abilityName: 'Inspirar', ability: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
     'Místico': { description: 'Percibe aquello que escapa a los sentidos ordinarios y mantiene una conexión intuitiva con lo inexplicable. Reconoce señales sobrenaturales que otros no advierten.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 2, Ingenio: 0 }, traits: ['Magia', 'Observador'], abilityName: 'Sexto sentido', ability: "Una vez por sesión, puedes percibir una presencia, influencia o fenómeno sobrenatural cercano que normalmente pasaría inadvertido. El Narrador revela una señal relevante, sin necesariamente explicar su origen." },
     'Académico': { description: 'Busca comprender el mundo mediante el estudio, la observación y el análisis. Reúne información, examina pruebas, reconstruye acontecimientos y conecta indicios.', approaches: { Tenacidad: 0, Disciplina: 0, Instinto: 0, Ingenio: 2 }, traits: ['Investigador', 'Conocedor de...'], abilityName: 'Una pista', ability: "Una vez por sesión, puedes encontrar una pista sin necesidad de investigar. El Narrador te revela una pista relevante que tu personaje habría podido descubrir." },
     'Líder': { description: 'Organiza, coordina y mantiene unido al grupo. Su presencia permite que los demás sigan adelante incluso cuando la presión amenaza con quebrarlos.', approaches: { Tenacidad: 0, Disciplina: 2, Instinto: 0, Ingenio: 0 }, traits: ['Persuasivo', 'Liderazgo'], abilityName: 'Liderazgo', ability: "Puedes ignorar la condición Abrumado mientras al menos otro personaje distinto de ti que esté en la escena conserve Voluntad." }
   };
-  const TRAITS = [
+  let TRAITS = [
     'Atlético', 'Conocedor de...', 'Espadachín', 'Investigador', 'Furtivo',
 'Intimidante', 'Liderazgo', 'Maestro Chasquilla', 'Magia', 'Observador',
     'Peleador', 'Persuasivo', 'Sanador', 'Superviviente', 'Tirador', 'Personalizado'
   ];
   const GENRE_KEY = 'com.heunithen.dummysheet-mimprov/genre';
+  const ARCHETYPE_CONFIG_KEY = 'com.heunithen.dummysheet-mimprov/archetype-config';
   const SESSION_KEY = 'com.heunithen.dummysheet-mimprov/session';
   const GPO_CLASSES: Record<string, string[]> = { 'Valiente': ['Guardián', 'Duelista'], 'Místico': ['Asesino', 'Señor de las Bestias'], 'Académico': ['Alquimista', 'Conjurador'], 'Líder': ['Clérigo', 'Bardo'] };
   const GPO_ARCHETYPE_DESCRIPTIONS: Record<string, string> = { 'Valiente': '', 'Místico': '', 'Académico': '', 'Líder': '' };
@@ -95,7 +96,7 @@
       short: 'Reaccionar de inmediato y actuar por reflejo.'
     }
   };
-  const TRAIT_DESCRIPTIONS: Record<string, { long: string; short: string }> = {
+  let TRAIT_DESCRIPTIONS: Record<string, { long: string; short: string }> = {
     'Atlético': {
       long: 'Tienes una buena condición física y sabes aprovechar tu fuerza, resistencia y coordinación. Este Rasgo resulta útil al correr, saltar, trepar, nadar, mantener esfuerzos físicos prolongados o superar obstáculos que exigen preparación corporal.',
       short: 'Aprovechar tu condición física para superar desafíos corporales.'
@@ -241,6 +242,11 @@
   let equipmentDraft: string[] = [];
   let editingCharacter = false;
   let activeTab = 'hoja';
+  let archetypeEditorName = 'Valiente';
+  let traitEditorName = 'Atlético';
+  let newTraitName = '';
+  let newTraitDescription = '';
+  let archetypeConfigStatus = '';
   type SavedCharacter = { id: string; name: string; savedAt: number; character: Character; states: string[] };
   let savedCharacters: SavedCharacter[] = [];
   let activeSavedCharacterId: string | null = null;
@@ -338,7 +344,7 @@
   });
   $: myPlayer = $PartyStore.find(p => p.id === $currentPlayerId);
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
-  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lore' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas') activeTab = 'gm';
+  $: if ($isGM && activeTab !== 'gm' && activeTab !== 'arquetipos' && activeTab !== 'reglamento' && activeTab !== 'lore' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas') activeTab = 'gm';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
   $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
@@ -367,6 +373,38 @@
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
 
+
+  function saveArchetypeConfig() {
+    const payload = { archetypes: clone(ARCHETYPES), traits: [...TRAITS], traitDescriptions: clone(TRAIT_DESCRIPTIONS) };
+    localStorage.setItem('mimprov-archetype-config-v1', JSON.stringify(payload));
+    if (OBR.isAvailable && $isGM) {
+      OBR.room.setMetadata({ [ARCHETYPE_CONFIG_KEY]: payload }).then(() => { archetypeConfigStatus = 'Cambios guardados y sincronizados con la sala.'; }).catch((error) => { console.error('No se pudo guardar la configuración de arquetipos', error); archetypeConfigStatus = 'No se pudo sincronizar. Los cambios quedan guardados localmente.'; });
+    } else archetypeConfigStatus = 'Cambios guardados en este dispositivo.';
+    ARCHETYPES = clone(ARCHETYPES);
+    TRAITS = [...TRAITS];
+    TRAIT_DESCRIPTIONS = clone(TRAIT_DESCRIPTIONS);
+  }
+  function setArchetypeMainApproach(approach: string) {
+    if (!APPROACHES.includes(approach) || !ARCHETYPES[archetypeEditorName]) return;
+    ARCHETYPES[archetypeEditorName].approaches = Object.fromEntries(APPROACHES.map((name) => [name, name === approach ? 2 : 0]));
+    ARCHETYPES = { ...ARCHETYPES };
+  }
+  function addEditableTrait() {
+    const name = newTraitName.trim();
+    if (!name || TRAITS.includes(name) || name === 'Personalizado') return;
+    TRAITS = [...TRAITS.filter((trait) => trait !== 'Personalizado'), name, 'Personalizado'];
+    TRAIT_DESCRIPTIONS = { ...TRAIT_DESCRIPTIONS, [name]: { long: newTraitDescription.trim(), short: newTraitDescription.trim() } };
+    traitEditorName = name;
+    newTraitName = '';
+    newTraitDescription = '';
+  }
+  function removeEditableTrait(name: string) {
+    if (Object.values(ARCHETYPES).some((archetype) => archetype.traits.includes(name))) { alert('No puedes eliminar un Rasgo que esté asignado a un Arquetipo. Primero reemplázalo en ese Arquetipo.'); return; }
+    if (name === 'Personalizado' || name === 'Conocedor de...') return;
+    TRAITS = TRAITS.filter((trait) => trait !== name);
+    delete TRAIT_DESCRIPTIONS[name];
+    traitEditorName = TRAITS[0] || '';
+  }
 
   function traitLabel(trait: string, genre: string = selectedGenre): string {
     const base = trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait;
@@ -951,6 +989,18 @@
           syncSharedNpcs(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSharedNpcs);
           const syncGenre = (metadata: any) => { const genre = metadata?.[GENRE_KEY]; selectedGenre = GENRES.some(item => item.id === genre) ? genre : 'fantasy'; };
+          const syncArchetypeConfig = (metadata: any) => {
+            const config = metadata?.[ARCHETYPE_CONFIG_KEY];
+            if (!config || typeof config !== 'object') return;
+            if (config.archetypes && typeof config.archetypes === 'object') ARCHETYPES = { ...ARCHETYPES, ...clone(config.archetypes) };
+            if (Array.isArray(config.traits)) TRAITS = [...new Set(config.traits.map((item: any) => String(item).trim()).filter(Boolean))];
+            if (config.traitDescriptions && typeof config.traitDescriptions === 'object') TRAIT_DESCRIPTIONS = { ...TRAIT_DESCRIPTIONS, ...clone(config.traitDescriptions) };
+            if (!ARCHETYPES[archetypeEditorName]) archetypeEditorName = Object.keys(ARCHETYPES)[0] || 'Valiente';
+            if (!TRAITS.includes(traitEditorName)) traitEditorName = TRAITS[0] || '';
+          };
+          const initialRoomConfig = await OBR.room.getMetadata();
+          syncArchetypeConfig(initialRoomConfig);
+          OBR.room.onMetadataChange(syncArchetypeConfig);
           syncGenre(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGenre);
           const syncSession = (metadata: any) => { sessionStarted = metadata?.[SESSION_KEY]?.active === true; };
@@ -1738,6 +1788,7 @@
   {:else if $isGM}
     <nav class="main-tabs">
       <button class:active={activeTab === 'gm'} on:click={() => { activeTab = 'gm'; }}>Controles</button>
+      <button class:active={activeTab === 'arquetipos'} on:click={() => { activeTab = 'arquetipos'; archetypeConfigStatus = ''; }}>Arquetipos y Rasgos</button>
       {#if gameMode === 'gpo'}<button class:active={activeTab === 'lore'} on:click={() => { activeTab = 'lore'; }}>Lore</button>{:else}<button class:active={activeTab === 'reglamento'} on:click={() => { activeTab = 'reglamento'; }}>Reglamento</button>{/if}
       <button class:active={activeTab === 'pnj'} on:click={() => { activeTab = 'pnj'; }}>Personajes importantes</button>
       <button class:active={activeTab === 'pnj-notas'} on:click={() => { activeTab = 'pnj-notas'; }}>Notas del narrador</button>
@@ -2085,6 +2136,43 @@
       </section>
 
       {/if}
+    </main>
+  {:else if $isGM && activeTab === 'arquetipos'}
+    <main class="content gm-content archetype-editor-content">
+      <div class="eyebrow">CONFIGURACIÓN DEL SISTEMA</div>
+      <h1>Arquetipos y Rasgos</h1>
+      <p class="muted">Edita las descripciones, Enfoques principales, Rasgos fijos y capacidades especiales. Los cambios se aplican a las nuevas creaciones y se sincronizan con los jugadores de esta sala.</p>
+      <section class="card archetype-editor-card">
+        <h2>Arquetipos</h2>
+        <label>Arquetipo<select bind:value={archetypeEditorName}><option value="" disabled>Selecciona...</option>{#each Object.keys(ARCHETYPES) as name}<option value={name}>{name}</option>{/each}</select></label>
+        {#if ARCHETYPES[archetypeEditorName]}
+          <label>Descripción<textarea rows="4" bind:value={ARCHETYPES[archetypeEditorName].description}></textarea></label>
+          <label>Enfoque principal<select value={APPROACHES.find((name) => ARCHETYPES[archetypeEditorName].approaches[name] === 2) || 'Tenacidad'} on:change={(event) => setArchetypeMainApproach(event.currentTarget.value)}>{#each APPROACHES as approach}<option value={approach}>{approach}</option>{/each}</select></label>
+          <div class="archetype-editor-two">
+            <label>Rasgo fijo 1<select bind:value={ARCHETYPES[archetypeEditorName].traits[0]}>{#each TRAITS.filter((trait) => trait !== 'Personalizado') as trait}<option value={trait}>{trait}</option>{/each}</select></label>
+            <label>Rasgo fijo 2<select bind:value={ARCHETYPES[archetypeEditorName].traits[1]}>{#each TRAITS.filter((trait) => trait !== 'Personalizado') as trait}<option value={trait}>{trait}</option>{/each}</select></label>
+          </div>
+          <label>Nombre de la capacidad especial<input bind:value={ARCHETYPES[archetypeEditorName].abilityName}></label>
+          <label>Descripción de la capacidad especial<textarea rows="4" bind:value={ARCHETYPES[archetypeEditorName].ability}></textarea></label>
+        {/if}
+      </section>
+      <section class="card archetype-editor-card">
+        <h2>Biblioteca de Rasgos</h2>
+        <p class="muted">Edita el nombre y la descripción de cada Rasgo. Los Rasgos personalizados también estarán disponibles al crear personajes.</p>
+        <label>Rasgo<select bind:value={traitEditorName}>{#each TRAITS as trait}<option value={trait}>{trait}</option>{/each}</select></label>
+        {#if traitEditorName && TRAIT_DESCRIPTIONS[traitEditorName]}
+          <label>Descripción completa<textarea rows="5" bind:value={TRAIT_DESCRIPTIONS[traitEditorName].long}></textarea></label>
+          <label>Resumen<textarea rows="2" bind:value={TRAIT_DESCRIPTIONS[traitEditorName].short}></textarea></label>
+          <button class="secondary" type="button" on:click={() => removeEditableTrait(traitEditorName)} disabled={['Personalizado','Conocedor de...'].includes(traitEditorName)}>Eliminar Rasgo</button>
+        {/if}
+        <div class="archetype-editor-new-trait">
+          <h3>Añadir Rasgo</h3>
+          <label>Nombre<input bind:value={newTraitName} placeholder="Nombre del nuevo Rasgo"></label>
+          <label>Descripción<textarea rows="3" bind:value={newTraitDescription} placeholder="Qué representa y cuándo resulta útil"></textarea></label>
+          <button type="button" class="secondary" on:click={addEditableTrait} disabled={!newTraitName.trim() || !newTraitDescription.trim() || TRAITS.includes(newTraitName.trim())}>Añadir a la biblioteca</button>
+        </div>
+      </section>
+      <div class="archetype-editor-save"><button type="button" on:click={saveArchetypeConfig}>Guardar cambios</button>{#if archetypeConfigStatus}<span class="sync-note" role="status">{archetypeConfigStatus}</span>{/if}</div>
     </main>
   {:else if !$isGM && activeTab === 'pnj-importantes'}
     <main class="content player-important-npcs">
@@ -2489,10 +2577,18 @@
   :global(body) { background:#202124; color:#eee; min-width:320px; }
   :global(button), :global(input), :global(textarea), :global(select) { font:inherit; }
   .app-shell { min-height:100vh; background:#202124; color:#eee; }
-  .main-tabs { display:flex; gap:2px; background:#141516; padding:0 1rem; position:sticky; top:0; z-index:5; }
+  .main-tabs { display:flex; flex-wrap:wrap; gap:2px; background:#141516; padding:0 1rem; position:sticky; top:0; z-index:5; }
   .main-tabs button { border:0; border-bottom:3px solid transparent; background:transparent; color:#aaa; padding:1rem 1.2rem; cursor:pointer; }
   .main-tabs button.active { color:#f2c879; border-bottom-color:#d5a64b; }
   .content { width:min(900px,92%); margin:0 auto; padding:2rem 0 4rem; }
+  .archetype-editor-card { display:grid; gap:.8rem; margin:1rem 0; }
+  .archetype-editor-card h2,.archetype-editor-new-trait h3 { margin:.1rem 0; color:#f2d9a4; }
+  .archetype-editor-card label { display:grid; gap:.35rem; margin:.25rem 0; color:#d8b66f; font-weight:650; }
+  .archetype-editor-card input,.archetype-editor-card textarea,.archetype-editor-card select { box-sizing:border-box; width:100%; padding:.7rem .75rem; border:1px solid #55595e; border-radius:6px; background:#1d1f21; color:#eee; font:inherit; }
+  .archetype-editor-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+  .archetype-editor-new-trait { display:grid; gap:.65rem; margin-top:.8rem; padding-top:1rem; border-top:1px solid #414448; }
+  .archetype-editor-save { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; }
+  @media(max-width:600px) { .archetype-editor-two { grid-template-columns:1fr; } }
   .player-personal-notes {
     display:block; width:100%; min-height:22rem; box-sizing:border-box; resize:vertical;
     padding:.85rem; border:1px solid rgba(213,166,75,.45); border-radius:.4rem;
