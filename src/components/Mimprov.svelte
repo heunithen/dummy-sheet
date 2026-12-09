@@ -375,6 +375,17 @@
 
 
   function saveArchetypeConfig() {
+    for (const [name, archetype] of Object.entries(ARCHETYPES)) {
+      if (!Array.isArray(archetype.traits) || archetype.traits.length !== 2 || !archetype.traits[0] || !archetype.traits[1] || archetype.traits[0] === archetype.traits[1]) {
+        alert(`El Arquetipo ${name} debe tener dos Rasgos fijos distintos.`);
+        return;
+      }
+      const mainApproaches = APPROACHES.filter((approach) => Number(archetype.approaches?.[approach]) === 2);
+      if (mainApproaches.length !== 1) {
+        alert(`El Arquetipo ${name} debe tener exactamente un Enfoque principal con 2 puntos.`);
+        return;
+      }
+    }
     const payload = { archetypes: clone(ARCHETYPES), traits: [...TRAITS], traitDescriptions: clone(TRAIT_DESCRIPTIONS) };
     localStorage.setItem('mimprov-archetype-config-v1', JSON.stringify(payload));
     if (OBR.isAvailable && $isGM) {
