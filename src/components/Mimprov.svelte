@@ -51,15 +51,7 @@
     'Peleador', 'Persuasivo', 'Sanador', 'Superviviente', 'Tirador', 'Personalizado'
   ];
   const GENRE_KEY = 'com.heunithen.dummysheet-mimprov/genre';
-  const GAME_MODE_KEY = 'com.heunithen.dummysheet-mimprov/game-mode';
   const SESSION_KEY = 'com.heunithen.dummysheet-mimprov/session';
-  const GPO_CLASSES: Record<string, string[]> = { 'Valiente': ['Guardián', 'Duelista'], 'Investigador': ['Alquimista', 'Conjurador'], 'Atlético': ['Asesino', 'Señor de las Bestias'], 'Sociable': ['Clérigo', 'Bardo'] };
-  const GPO_ARCHETYPE_DESCRIPTIONS: Record<string, string> = {
-    'Valiente': 'Disfruta afrontar desafíos directos, asumir riesgos y actuar cuando la situación exige decisión. Le atraen las pruebas de valor y los momentos en que puede marcar la diferencia.',
-    'Investigador': 'Disfruta descubrir secretos, estudiar el mundo, comprender sus sistemas y conectar pistas. Le motiva encontrar respuestas y entender cómo funcionan las cosas.',
-    'Atlético': 'Prefiere un estilo de juego activo y dinámico. Disfruta explorar, superar pruebas de habilidad y resolver situaciones mediante rapidez y destreza.',
-    'Sociable': 'Disfruta la interacción con otros jugadores, la cooperación, las alianzas y la vida en comunidad. Le motiva construir relaciones y alcanzar objetivos en grupo.'
-  };
   const GENRES = [{id:'fantasy',label:'Fantasía'},{id:'scifi',label:'Ciencia ficción'},{id:'horror',label:'Terror'},{id:'modern',label:'Contemporánea'},{id:'postapoc',label:'Postapocalíptica'}];
   const GENRE_TRAIT_LABELS: Record<string, Record<string,string>> = {
     fantasy:{'Maestro Chasquilla':'Herrero','Tirador':'Arquero'},
@@ -279,7 +271,7 @@
   let gmNpcNotes: GmSavedNote[] = [];
   let sharedGmNpcs: Array<{ id: string; npc: GmNpc; hidden?: boolean }> = [];
   let selectedGenre = 'fantasy';
-  let gameMode: 'mimprov' | 'gpo' = 'mimprov';
+  let gameMode: 'mimprov' | 'gpo' = 'mimprov'; // MIMPROV es el único modo disponible.
   let classBonusActive = false;
   let sessionStarted = false;
   let playerNotes = '';
@@ -290,7 +282,7 @@
   let selectedEquipmentIds: number[] = [];
   const ACTIVE_STATES_KEY = 'com.heunithen.dummysheet-mimprov/active-states';
   const SELECTED_EQUIPMENT_KEY = 'com.heunithen.dummysheet-mimprov/selected-equipment';
-  let visibleEffortCoins = 4;
+  let visibleEffortCoins = 3;
   let giftTargetId = '';
   let sharedEffortCoins: Record<string, number> = {};
   let visibleConflictActive = false;
@@ -311,7 +303,8 @@
   let selectedTrait = '';
   let selectedState = '';
   let lastWillSyncRequestId = '';
-  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; canGiftEffort?: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number } | null = null;
+  let lastRoll: { dice: number[]; kept: number; pool: number; result: string; critical: boolean; canEffortReroll?: boolean; notation?: string; summary?: string; approach?: string; retryNotation?: string; retryPool?: number; effortRerollLevel?: number } | null = null;
+  let failedRollForEffort: { notation: string; pool: number; approach: string; level: number } | null = null;
   let rollToast: { text: string; type: 'success' | 'consequence' | 'failure' } | null = null;
   let rollToastTimer: ReturnType<typeof setTimeout> | null = null;
   let lastDisplayedRollNoticeId = '';
@@ -322,7 +315,7 @@
   let sessionLogCopyStatus = '';
   let pendingRerollWillRecovery = 0;
   let dicePlusError = '';
-  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; conflictActive: boolean; danger: string; riskLevel: string; singleRiskId?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
+  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; effortRerollLevel: number; conflictActive: boolean; danger: string; riskLevel: string; singleRiskId?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
 
   function savePlayerNotes(event: Event) {
     playerNotes = (event.currentTarget as HTMLTextAreaElement).value;
@@ -359,7 +352,6 @@
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
   $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lore' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas') activeTab = 'gm';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
-  $: if (gameMode === 'gpo' && activeTab === 'reglamento') activeTab = 'lore';
   $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
   // Incluye la ficha local del jugador actual aunque PartyStore aún no haya refrescado sus metadatos.
@@ -376,13 +368,13 @@
   $: selectedCharacter = selectedPlayer?.metadata?.[DATA_KEY] as Character;
   $: gmSheetCharacter = selectedPlayer ? (() => { const stored = getPlayerCharacter(selectedPlayer); const oldMax = Number(stored?.maxWill) || 4; const current = Number(gmTracker.players?.[selectedPlayerId]?.will ?? stored?.will ?? 0); return { ...stored, maxWill: 4, will: Math.min(4, current) }; })() : undefined;
   $: gmSheetStates = selectedPlayerId ? [...(gmTracker.players?.[selectedPlayerId]?.states || [])] : [];
-  $: gmSheetEffortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? (gameMode === 'gpo' ? 1 : 4))));
+  $: gmSheetEffortCoins = Math.max(0, Math.min(3, Number(gmTracker.players?.[selectedPlayerId]?.effortCoins ?? 3)));
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
   $: gmSheetStatePenalty = gmSheetStates.some((stateName) => { const state = STATES.find((item) => item.name === stateName); return stateName !== 'Abrumado' && !!state && (state.enfoque === gmSheetApproach || state.enfoque === 'Todos'); }) ? 1 : 0;
   $: gmSheetForcedLow = gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0;
-  $: gmSheetClassBonus = gameMode === 'gpo' && gmSheetClassBonusActive && !!gmSheetCharacter?.characterClass ? 1 : 0;
-  $: gmSheetDicePool = gmSheetForcedLow ? 2 : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetClassBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
-  $: gmSheetNotation = gmSheetForcedLow ? '2d6kl1' : gmSheetDicePool <= 0 ? '2d6kl1' : `${gmSheetDicePool}d6kh1`;
+  $: gmSheetClassBonus = 0;
+  $: gmSheetDicePool = gmSheetForcedLow ? 2 : Math.max(1, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
+  $: gmSheetNotation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, gmSheetDicePool)}d6kh1`;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
 
@@ -408,24 +400,7 @@
     }
     return item.name;
   }
-  async function changeGameMode(mode: string) {
-    if (!$isGM || !['mimprov', 'gpo'].includes(mode)) return;
-    gameMode = mode as 'mimprov' | 'gpo';
-    classBonusActive = false;
-    if (gameMode === 'gpo') {
-      visibleEffortCoins = Math.min(1, visibleEffortCoins);
-      localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
-      Object.values(gmTracker.players || {}).forEach((tracker: any) => { tracker.effortCoins = Math.min(1, Math.max(0, Number(tracker.effortCoins ?? 1))); });
-      saveGmTracker();
-    }
-    if (gameMode === 'gpo') { selectedGenre = 'fantasy'; nameStyle = 'fantasy'; selectedGmNpcGenre = 'fantasy'; conceptGenre = 'fantasy'; }
-    try {
-      if (OBR.isAvailable) await OBR.room.setMetadata({ [GAME_MODE_KEY]: gameMode, ...(gameMode === 'gpo' ? { [GENRE_KEY]: 'fantasy' } : {}) });
-    } catch (error) { console.error('No se pudo guardar el modo de juego', error); }
-  }
-
   async function changeGenre(genre: string) {
-    if (gameMode === 'gpo') genre = 'fantasy';
     if (!GENRES.some(item => item.id === genre)) return;
     selectedGenre = genre;
     try { if (OBR.isAvailable) await OBR.room.setMetadata({ [GENRE_KEY]: genre }); }
@@ -434,15 +409,15 @@
 
   async function startNewSession() {
     if (!$isGM || !OBR.isAvailable) return;
-    if (!confirm(`¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán ${gameMode === 'gpo' ? '1 moneda de esfuerzo' : '4 monedas de esfuerzo'}.`)) return;
+    if (!confirm(`¿Iniciar una nueva sesión? Todas las fichas recuperarán 4 puntos de Voluntad, eliminarán sus Estados y recibirán ${'3 monedas de esfuerzo'}.`)) return;
     try {
       const players = await OBR.party.getPlayers();
       players.filter((player: any) => player.role !== 'GM').forEach((player: any) => {
         const tracker = playerTracker(player.id);
-        tracker.states = []; tracker.will = 4; tracker.effortCoins = gameMode === 'gpo' ? 1 : 4;
+        tracker.states = []; tracker.will = 4; tracker.effortCoins = 3;
       });
       Object.values(gmTracker.players || {}).forEach((tracker: any) => {
-        tracker.states = []; tracker.will = 4; tracker.effortCoins = gameMode === 'gpo' ? 1 : 4;
+        tracker.states = []; tracker.will = 4; tracker.effortCoins = false ? 1 : 4;
       });
       saveGmTracker();
       await OBR.broadcast.sendMessage(SESSION_RESET_CHANNEL, {
@@ -721,7 +696,7 @@
   }
   $: selectedApproachScore = Number(character.approaches?.[selectedApproach] || 0);
   $: selectedTraitBonus = selectedTrait && character.traits.includes(selectedTrait) ? 1 : 0;
-  $: selectedClassBonus = gameMode === 'gpo' && classBonusActive && !!character.characterClass ? 1 : 0;
+  $: selectedClassBonus = 0;
   $: validSelectedEquipmentIds = selectedEquipmentIds.filter((id) => character.inventory?.some((item: Item) => Number(item.id) === id));
   $: selectedEquipmentBonus = validSelectedEquipmentIds.length;
   $: selectedState = activeStates.find((stateName) => {
@@ -743,8 +718,8 @@
   $: helpDiceBonus = rollHelp && selectedTraitBonus > 0 ? 1 : 0;
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedClassBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: forcedLowRoll = activeStates.includes('Abrumado') || Number(character.will) <= 0;
-  $: dicePool = forcedLowRoll ? 2 : baseDicePool + effortDiceBonus;
-  $: diceNotation = forcedLowRoll ? '2d6kl1' : dicePool <= 0 ? '2d6kl1' : `${dicePool}d6kh1`;
+  $: dicePool = forcedLowRoll ? 2 : Math.max(1, baseDicePool);
+  $: diceNotation = forcedLowRoll ? '2d6kl1' : `${Math.max(1, dicePool)}d6kh1`;
 
   async function checkDicePlusReady(): Promise<boolean> {
     const requestId = `mimprov_ready_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -762,15 +737,15 @@
     });
   }
 
-  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, targetPlayerId = '', targetPlayerName = '') {
+  async function sendDiceRoll(notation: string, pool: number, approach: string, effortReroll = false, retryNotation = notation, retryPool = pool, targetPlayerId = '', targetPlayerName = '', effortRerollLevel = 0) {
     if (!OBR.isAvailable || !loaded || pendingDiceRoll) return;
     dicePlusError = '';
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
       pendingDiceRoll = {
-        rollId, pool, notation, approach, effortReroll, retryNotation, retryPool,
+        rollId, pool, notation, approach, effortReroll, effortRerollLevel, retryNotation, retryPool,
         conflictActive: conflictActive || !!singleRollRisk,
-        riskLevel: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'), danger: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'),
+        riskLevel: effortRerollLevel > 0 ? String(effortRerollLevel) : combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'), danger: combinedRisk(singleRollRisk?.danger || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), 'Ninguno'),
         singleRiskId: singleRollRisk?.id || (gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.id : undefined), targetPlayerId, targetPlayerName
       };
       if (singleRollRisk) visibleConflictActive = true;
@@ -818,7 +793,7 @@
 
   function adjustGmSheetEffort(delta: number) {
     if (![-1, 1].includes(delta) || !gmSheetCharacter) return;
-    const refund = gmSheetEffortBonus;
+    const refund = 0;
     gmSheetEffortBonus = 0;
     updateGmSheetResources(gmSheetCharacter.will, Math.min(gameMode === 'gpo' ? 1 : 4, gmSheetEffortCoins + delta + refund));
   }
@@ -829,10 +804,10 @@
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
     const classBonus = gameMode === 'gpo' && gmSheetClassBonusActive && !!gmSheetCharacter.characterClass ? 1 : 0;
-    const pool = gmSheetForcedLow ? 2 : Math.max(0, approachScore + traitBonus + classBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
-    const notation = gmSheetForcedLow ? '2d6kl1' : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
+    const pool = gmSheetForcedLow ? 2 : Math.max(1, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
+    const notation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, pool)}d6kh1`;
     const retryPool = approachScore + traitBonus + classBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus;
-    const retryNotation = gmSheetForcedLow ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
+    const retryNotation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, retryPool)}d6kh1`;
     gmSheetError = '';
     await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
     gmSheetEffortBonus = 0;
@@ -842,13 +817,14 @@
   async function spendGmSheetEffort(mode: 'extra-die') {
     if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter || gmSheetEffortCoins <= 0) return;
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
-    gmSheetEffortBonus += 1;
+    gmSheetEffortBonus = 0;
     gmSheetError = '';
   }
 
   async function rollDice() {
     pendingRerollWillRecovery = 0;
     lastRiskLossAvailable = 0;
+    failedRollForEffort = null;
     if (!sheetApproachSelected || !selectedApproach) return;
     if (!OBR.isAvailable || !loaded) {
       dicePlusError = 'Esta tirada necesita Owlbear Rodeo y la extensión Dice+.';
@@ -856,23 +832,24 @@
     }
     if (pendingDiceRoll) return;
     // La reserva alternativa conserva los dados base y los recursos ya aplicados.
-    const retryPool = selectedApproachScore + selectedTraitBonus + selectedClassBonus + selectedEquipmentBonus + helpDiceBonus + effortDiceBonus;
-    const retryNotation = forcedLowRoll ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
-    await sendDiceRoll(diceNotation, dicePool, selectedApproach, false, retryNotation, retryPool);
+    const retryPool = Math.max(1, selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus);
+    const retryNotation = forcedLowRoll ? '2d6kl1' : `${Math.max(1, retryPool)}d6kh1`;
+    await sendDiceRoll(diceNotation, Math.max(1, dicePool), selectedApproach, false, retryNotation, retryPool);
     effortDiceBonus = 0;
     classBonusActive = false;
   }
 
   async function spendEffort(mode: 'extra-die') {
-    if (pendingDiceRoll) return false;
-
-    // Saldo privado del jugador, persistido en su navegador.
-    if (visibleEffortCoins <= 0) return false;
+    if (pendingDiceRoll || visibleEffortCoins <= 0 || !failedRollForEffort || lastRoll?.result !== 'Fracaso') return false;
+    const nextLevel = failedRollForEffort.level + 1;
+    if (nextLevel > 3) return false;
+    const retry = { ...failedRollForEffort, level: nextLevel };
     visibleEffortCoins = Math.max(0, visibleEffortCoins - 1);
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
-    appendSessionLog({ type: 'effort-spent', title: 'Moneda de esfuerzo gastada', detail: 'Gastaste 1 moneda para añadir 1d6.', timestamp: Date.now() });
-    effortDiceBonus += 1; dicePlusError = '';
+    appendSessionLog({ type: 'effort-spent', title: `Moneda de esfuerzo gastada · Relanzamiento ${nextLevel}`, detail: `Gastaste 1 moneda para repetir la tirada. Si fallas, sufres Riesgo ${nextLevel}.`, timestamp: Date.now() });
+    dicePlusError = '';
+    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool, '', '', nextLevel);
     return true;
   }
 
@@ -934,7 +911,8 @@
       dice, kept, pool: roll.pool,
       result: finalResult,
       critical, canGiftEffort: gameMode === 'gpo' && critical && visibleEffortCoins > 0, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach,
-      retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel
+      retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel,
+      canEffortReroll: failed && visibleEffortCoins > 0 && (roll.effortRerollLevel || 0) < 3
     };
     appendSessionLog({ id: roll.rollId, type: 'roll', title: 'Tirada', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
     if (gameMode === 'gpo' && critical && visibleEffortCoins < 1) {
@@ -944,9 +922,17 @@
       appendSessionLog({ type: 'effort-earned', title: 'Moneda recuperada por crítico', detail: 'Obtuviste dos o más seises y recuperaste 1 moneda de esfuerzo.', timestamp: Date.now() });
     }
     // El riesgo reduce Voluntad cuando la tirada fracasa.
-    const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), riskValue(roll.riskLevel)) : 0;
-    if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
-    dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
+    const appliedRisk = roll.effortRerollLevel > 0 ? roll.effortRerollLevel : riskValue(roll.riskLevel);
+    const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), appliedRisk) : 0;
+    if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
+    dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
+    if (failed) {
+      const level = roll.effortRerollLevel || 0;
+      failedRollForEffort = level < 3 ? { notation: roll.notation, pool: roll.pool, approach: roll.approach, level } : null;
+    } else {
+      failedRollForEffort = null;
+    }
+    if (lastRoll) lastRoll = { ...lastRoll, canEffortReroll: failed && !!failedRollForEffort && visibleEffortCoins > 0 };
     pendingDiceRoll = null;
     if (roll.singleRiskId) {
       visibleConflictActive = false;
@@ -958,7 +944,7 @@
     OBR.room.setMetadata({ [ROLL_NOTICE_KEY]: { rollId: roll.rollId, result: finalResult, timestamp: Date.now() } }).catch((error) => console.error('No se pudo sincronizar el aviso de resultado mediante la sala', error));
     OBR.broadcast.sendMessage(CONFLICT_ROLL_CHANNEL, { rollId: roll.rollId, playerId: $currentPlayerId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo registrar la tirada del conflicto', error));
 
-    if (!failed || roll.effortReroll) return;
+
   }
 
   function handleDicePlusError(event: any) {
@@ -980,7 +966,7 @@
           rollHistoryKey = `mimprov-roll-history-v1-${roomId}-${playerId}`;
           effortCoinsStorageKey = `mimprov-effort-coins-v1-${roomId}-${playerId}`;
           const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
-          visibleEffortCoins = savedEffortCoins === null ? 4 : Math.max(0, Math.min(4, Number(savedEffortCoins) || 0));
+          visibleEffortCoins = savedEffortCoins === null ? 3 : Math.max(0, Math.min(3, Number(savedEffortCoins) || 0));
           sessionLogKey = `mimprov-session-log-v1-${roomId}-${playerId}`;
           loadSessionLog();
           playerNotesStorageKey = `mimprov-player-notes-v1-${roomId}-${playerId}`;
@@ -990,27 +976,7 @@
           const syncSharedNpcs = (metadata: any) => syncSharedGmNpcs(metadata);
           syncSharedNpcs(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncSharedNpcs);
-          const syncGameMode = (metadata: any) => {
-            const nextMode = metadata?.[GAME_MODE_KEY] === 'gpo' ? 'gpo' : 'mimprov';
-            if (nextMode !== gameMode) {
-              gameMode = nextMode;
-              classBonusActive = false;
-              gmSheetClassBonusActive = false;
-              if (gameMode === 'gpo') {
-                visibleEffortCoins = Math.min(1, Math.max(0, visibleEffortCoins));
-                if (effortCoinsStorageKey) localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
-                if ($isGM) {
-                  Object.values(gmTracker.players || {}).forEach((tracker: any) => { tracker.effortCoins = Math.min(1, Math.max(0, Number(tracker.effortCoins ?? 1))); });
-                  saveGmTracker();
-                }
-              }
-            }
-            if (gameMode === 'gpo') { selectedGenre = 'fantasy'; nameStyle = 'fantasy'; selectedGmNpcGenre = 'fantasy'; conceptGenre = 'fantasy'; }
-            if (role === 'PLAYER') OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo publicar el saldo inicial de esfuerzo', error));
-          };
-          syncGameMode(await OBR.room.getMetadata());
-          OBR.room.onMetadataChange(syncGameMode);
-          const syncGenre = (metadata: any) => { const genre = metadata?.[GENRE_KEY]; selectedGenre = gameMode === 'gpo' ? 'fantasy' : (GENRES.some(item => item.id === genre) ? genre : 'fantasy'); };
+          const syncGenre = (metadata: any) => { const genre = metadata?.[GENRE_KEY]; selectedGenre = GENRES.some(item => item.id === genre) ? genre : 'fantasy'; };
           syncGenre(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGenre);
           const syncSession = (metadata: any) => { sessionStarted = metadata?.[SESSION_KEY]?.active === true; };
@@ -1171,7 +1137,7 @@
             } catch (error) { console.error('No se pudo sincronizar el saldo de esfuerzo del jugador', error); }
           });
           OBR.broadcast.onMessage(EFFORT_GIFT_REQUEST_CHANNEL, async (event) => {
-            if (role !== 'GM' || gameMode !== 'gpo') return;
+            if (role !== 'GM' || true) return;
             const data = event.data as any;
             if (!data?.playerId || !data?.targetPlayerId || data.playerId === data.targetPlayerId) return;
             try {
@@ -1222,7 +1188,7 @@
               const party = await OBR.party.getPlayers();
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'GM') return;
-              character = { ...character, will: 4, maxWill: 4 }; const startingEffort = gameMode === 'gpo' ? 1 : 4; visibleEffortCoins = startingEffort; localStorage.setItem(effortCoinsStorageKey, String(startingEffort)); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 4, effortCoins: startingEffort }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
+              character = { ...character, will: 4, maxWill: 4 }; const startingEffort = 3; visibleEffortCoins = startingEffort; localStorage.setItem(effortCoinsStorageKey, String(startingEffort)); OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: 4, effortCoins: startingEffort }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos de la sesión', error));
               visibleStates = [];
               resetSheetRollSelection();
               pendingRerollWillRecovery = 0;
@@ -1453,7 +1419,7 @@
   }
 
   function changeGmNpcGenre() {
-    if (gameMode === 'gpo') { selectedGmNpcGenre = 'fantasy'; return; }
+    
     gmNpcCharacters = [createGmNpc(selectedGmNpcGenre, gmNpcCharacters[0]?.nameGender || 'masculine')];
     saveGmNpcCharacters();
   }
@@ -1540,7 +1506,7 @@
     }
   }
   function playerTracker(id: string) {
-    if (!gmTracker.players[id]) gmTracker.players[id] = { states: [], risk: 'Ninguno', effortCoins: gameMode === 'gpo' ? 1 : 4 };
+    if (!gmTracker.players[id]) gmTracker.players[id] = { states: [], risk: 'Ninguno', effortCoins: 3 };
     const tracker = gmTracker.players[id];
     if (Array.isArray(tracker.states)) tracker.states = tracker.states.map((stateName: string) => stateName === 'Deprimido' ? 'Debilitado' : stateName).filter((stateName: string) => stateName !== 'Abrumado' && stateName !== 'Incapacitado');
     return gmTracker.players[id];
@@ -1672,7 +1638,7 @@
     if (reservedDice > 0) appendSessionLog({ type: 'effort-cancelled', title: 'Uso de monedas reiniciado', detail: `El ajuste manual canceló ${reservedDice} dado(s) adicional(es) y devolvió las monedas reservadas.`, timestamp: Date.now() });
   }
   function giftEffortCoin() {
-    if (gameMode !== 'gpo' || !lastRoll?.critical || visibleEffortCoins < 1 || !giftTargetId || pendingDiceRoll) return;
+    return;
     OBR.broadcast.sendMessage(EFFORT_GIFT_REQUEST_CHANNEL, { playerId: $currentPlayerId, targetPlayerId: giftTargetId }, { destination: 'ALL' }).catch((error) => console.error('No se pudo enviar la solicitud de regalo de moneda', error));
     giftTargetId = '';
   }
@@ -1946,7 +1912,7 @@
             <section class="card"><h2>Enfoques</h2>{#each APPROACHES as name}<div class="approach-row compact"><div><strong>{name}</strong><small>{APPROACH_DESCRIPTIONS[name].short}</small></div><span class="score">{character.approaches[name]}</span></div>{/each}</section>
             <section class="card"><h2>Rasgos</h2>{#each character.traits as trait}<div class="trait-line"><strong>{traitLabel(trait, selectedGenre)}</strong><small>{traitLabel(trait.startsWith('Conocedor de ') ? 'Conocedor de...' : trait, selectedGenre)} </small><p>{trait.startsWith('Conocedor de ') ? 'Conocimientos y experiencia en ' + trait.slice('Conocedor de '.length) + '.' : TRAIT_DESCRIPTIONS[trait]?.short || ''}</p></div>{/each}</section>
             <section class="card"><h2>Voluntad</h2><div class="will-value">{character.will}<small> / {character.maxWill}</small></div><div class="will-controls"><button on:click={() => adjustWill(-1)} disabled={character.will <= 0}>−</button><button on:click={() => adjustWill(1)} disabled={character.will >= character.maxWill}>+</button></div><button class="secondary full" on:click={restCharacter}>Descansar</button><p class="muted">Recuperas 1d4 puntos de Voluntad (sin superar el máximo de 4). El descanso no recupera monedas de esfuerzo. Con Abrumado, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan la condición de Abrumado.</p></section>
-            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 4 disponibles</small></div><p class="muted">Puedes gastar tantas monedas como quieras en una misma tirada: cada una añade 1d6 a la reserva. Esta es su única función. Tu saldo se guarda localmente en este dispositivo y lo gestionas desde tu ficha.</p><button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || (visibleEffortCoins <= 0 && effortDiceBonus <= 0)}>{effortDiceBonus > 0 ? 'Cancelar uso y devolver moneda' : 'Gastar moneda: +1d6 a la próxima tirada'}</button>{#if forcedLowRoll}<p class="muted">Abrumado: normalmente tiras 2d6 y conservas el menor. Las monedas de esfuerzo no eliminan la condición de Abrumado.</p>{/if}</section>
+            <section class="card extra-info"><h2>Monedas de esfuerzo</h2><div class="will-value">{visibleEffortCoins}<small> / 3 disponibles</small></div><p class="muted">Cada moneda permite relanzar una tirada fallida. Si el relanzamiento falla, sufres Riesgo 1, 2 o 3 según la moneda gastada. Máximo 3 monedas por personaje.</p>{#if forcedLowRoll}<p class="muted">Abrumado: tiras 2d6 y conservas el menor. Las monedas no eliminan esta condición.</p>{/if}</section>
             <section class="card"><h2>Estados</h2><div class="state-grid">{#each STATES as state}<label class="check-row"><input type="checkbox" checked={displayedStates.includes(state.name)} disabled><span><b>{state.name}</b><small>{state.enfoque}: {state.detail}</small></span></label>{/each}</div></section>
             {#if forcedLowRoll}<section class="card"><h2>Condición: Abrumado</h2><p>Mientras esté activo, tiras 2d6 y conservas el menor, sin importar otros modificadores. Las monedas de esfuerzo no eliminan esta condición. Si se debe a tener 0 Voluntad, desaparece al recuperar al menos 1 punto.</p></section>{/if}
             <section class="card"><h2>Equipo</h2>{#each character.inventory as item}<div class="inventory-line"><input value={equipmentDisplayName(item, selectedGenre)} placeholder="Objeto por definir" on:input={(event) => { item.name = event.currentTarget.value; updateCharacter(); }}><small>{traitLabel(item.trait, selectedGenre)}</small><button class="remove" on:click={() => removeInventoryItem(item.id)}>×</button></div>{/each}<button class="secondary full" on:click={addInventoryItem}>Añadir objeto</button></section>
@@ -2078,9 +2044,9 @@
           </div>
           {#if dicePlusError}<p class="error-message">{dicePlusError}</p>{/if}
           
-          <button class="roll-button" disabled={!!pendingDiceRoll} on:click={rollDice}>{pendingDiceRoll ? 'Tirando…' : effortDiceBonus > 0 ? `Tirar dados con +${effortDiceBonus}d6` : 'Tirar dados con Dice+'}</button>
+          <button class="roll-button" disabled={!!pendingDiceRoll} on:click={rollDice}>{pendingDiceRoll ? 'Tirando…' : 'Tirar dados con Dice+'}</button>
           {#if visibleEffortCoins > 0}
-            <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda: añadir +1d6 {effortDiceBonus > 0 ? `(acumulado: +${effortDiceBonus}d6)` : 'a la próxima tirada'}</button>
+            <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda para relanzar</button>
           {/if}
         </section>
         {#if lastRoll}
@@ -2094,6 +2060,7 @@
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
             {#if lastRoll.critical}<p class="critical-reward">{gameMode === 'gpo' ? 'Tirada crítica: la acción tiene un giro extraordinario. Si no tienes moneda de esfuerzo, recuperas 1. Si ya tenías tu moneda antes de la tirada, puedes regalársela a un compañero que no tenga.' : 'Crítico narrativo: la acción tiene un giro extraordinario en la ficción.'}</p>{#if gameMode === 'gpo' && lastRoll.canGiftEffort && visibleEffortCoins > 0}{#if partyMembers.some((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0)}<div class="effort-gift-controls"><label for="effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each partyMembers.filter((player) => player.id !== $currentPlayerId && sharedEffortCoins[player.id] === 0) as player}<option value={player.id}>{getPlayerCharacter(player)?.name || player.name}</option>{/each}</select><button class="secondary" disabled={!giftTargetId} on:click={giftEffortCoin}>Regalar moneda</button></div>{:else}<p class="muted">No hay otros compañeros conectados a la sala.</p>{/if}{/if}{/if}
+            {#if lastRoll.canEffortReroll}<button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda y relanzar · Riesgo {(lastRoll.effortRerollLevel || 0) + 1} si vuelves a fallar</button>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
         <section class="card roll-history">
