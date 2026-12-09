@@ -936,8 +936,8 @@
     // El riesgo reduce Voluntad cuando la tirada fracasa.
     const appliedRisk = riskValue(roll.riskLevel);
     const requestedRiskLoss = failed ? Math.min(Number(character.will || 0), appliedRisk) : 0;
-    if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
-    dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
+    if (requestedRiskLoss > 0) { adjustWill(-requestedRiskLoss); lastRiskLossAvailable = requestedRiskLoss; appendSessionLog({ type: 'will-lost', title: 'Voluntad perdida por riesgo', detail: `Riesgo ${roll.riskLevel}: perdiste ${requestedRiskLoss} Voluntad.`, timestamp: Date.now() }); }
+    dicePlusError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: pierdes ${requestedRiskLoss} Voluntad.` : '';
     if (failed) {
       failedRollForEffort = { notation: roll.notation, pool: roll.pool, approach: roll.approach, level: 0 };
     } else {
@@ -2495,7 +2495,7 @@
       <section class="section" id="riesgos"><div class="kicker">09 · El coste de fracasar</div><h2>Riesgos</h2>
        <p>El Riesgo determina cuánta Voluntad pierde un personaje cuando fracasa una tirada. El Narrador establece el nivel antes de tirar, de acuerdo con la gravedad de las consecuencias posibles.</p>
        <div class="tablewrap"><table><thead><tr><th>Nivel de Riesgo</th><th>Pérdida de Voluntad</th></tr></thead><tbody><tr><td>Riesgo 1 · Bajo</td><td>1 punto</td></tr><tr><td>Riesgo 2 · Medio</td><td>2 puntos</td></tr><tr><td>Riesgo 3 · Alto</td><td>3 puntos</td></tr></tbody></table></div>
-       <p>En los relanzamientos de esfuerzo, el nivel aplicado aumenta progresivamente: el primer relanzamiento fallido causa Riesgo 1, el segundo Riesgo 2 y el tercero Riesgo 3. La pérdida se aplica antes de decidir si se gasta otra moneda.</p></section>
+       </section>
        
 <section class="section" id="conflictos"><div class="kicker">10 · Oposición sostenida</div><h2>Conflictos</h2>
       <p>Un Conflicto es una situación de oposición sostenida y peligrosa en la que los personajes intentan superar a un adversario, una amenaza o una circunstancia peligrosa. Puede representar una pelea, una persecución, una infiltración, una discusión decisiva o cualquier desafío que necesite resolverse mediante varias acciones relacionadas.</p>
