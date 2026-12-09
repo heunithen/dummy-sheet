@@ -2561,7 +2561,7 @@
       <p>{gameMode === 'gpo' ? 'Una tirada crítica con dos o más seises permite recuperar 1 moneda de esfuerzo si no tienes ninguna. Si ya la tienes, puedes regalársela a un compañero que no tenga.' : 'El crítico es exclusivamente narrativo y no concede monedas de esfuerzo.'} Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
-      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si gasta monedas de esfuerzo antes de tirar, añade 1d6 por cada moneda y puede ignorar temporalmente esta condición. Si aparecen dos o más resultados de 6, el crítico es exclusivamente narrativo.</p>
+      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si gasta monedas de esfuerzo antes de tirar, añade 1d6 por cada moneda y puede ignorar temporalmente esta condición. En GPO, si aparecen dos o más resultados de 6, sigue siendo una tirada crítica: puedes recuperar o compartir la moneda según las reglas de esfuerzo.</p>
       <p>La condición desaparece automáticamente cuando el personaje recupera al menos 1 punto de Voluntad.</p></section>
       
       <section class="section" id="estados"><div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
