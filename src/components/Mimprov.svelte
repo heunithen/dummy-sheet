@@ -732,7 +732,7 @@
     dicePlusError = '';
     try {
       const rollId = `mimprov_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-      const sceneRisk = Math.max(riskValue(singleRollRisk?.danger), riskValue(gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'));
+      const sceneRisk = Math.max(riskValue(singleRollRisk?.danger), riskValue(gmTracker.conflict?.singleRollRisk?.active ? gmTracker.conflict.singleRollRisk.danger : 'Ninguno'), riskValue(gmTracker.conflict?.active ? gmTracker.conflict.danger : 'Ninguno'));
       const appliedRiskLevel = effortReroll ? Math.max(1, sceneRisk, Number(effortRerollLevel) || 0) : sceneRisk;
       pendingDiceRoll = {
         rollId, pool, notation, approach, effortReroll, effortRerollLevel, retryNotation, retryPool,
@@ -1787,7 +1787,7 @@
               {#if character.characterClass}<div class="selected-list"><strong>{character.characterClass}</strong><p>+1d6 cuando realizas una acción característica de esta Clase. No limita las demás acciones que puede intentar tu personaje.</p></div>{/if}
             {:else}
               <h1>¿Cuál es su concepto?</h1>
-              <p>Escribe una frase que describa quién es, qué lo caracteriza y qué guía sus acciones. El arquetipo y el concepto están unidos: la acción debe guardar relación con al menos uno de ellos para gastar una moneda de esfuerzo.</p>
+              <p>Escribe una frase que describa quién es, qué lo caracteriza y qué guía sus acciones. El arquetipo y el concepto están unidos y orientan la identidad del personaje.</p>
               <label>Concepto<textarea bind:value={character.concept} rows="3" placeholder="Una exploradora que busca rutas seguras entre ciudades aisladas..."></textarea></label>
               <div class="name-generator concept-generator">
                 <label>Género narrativo<select bind:value={conceptGenre}>
@@ -2023,7 +2023,6 @@
             <div class="dice-results">{#each lastRoll.dice as die, i}<span class:kept={die === lastRoll.kept && (lastRoll.notation?.includes("kl1") ? die === Math.min(...lastRoll.dice) : die === Math.max(...lastRoll.dice))} class="die">{die}</span>{/each}</div>
             <div class="kept-result">Dado conservado: <strong>{lastRoll.kept}</strong></div>
 
-            {#if lastRoll.critical}<p class="critical-reward">Crítico: la acción tiene un giro extraordinario en la ficción. Si tienes menos de 3 monedas, recuperas 1 moneda de esfuerzo.</p>{/if}
             {#if lastRoll.canReroll}<button class="secondary full" on:click={rerollLastRoll} disabled={!!pendingDiceRoll}>Relanzar dados · Riesgo {Math.max(1, riskValue(lastRoll.riskLevel))}</button>{/if}
             {#if lastRoll.summary}<p class="muted">{lastRoll.summary}</p>{/if}          </section>
         {/if}
