@@ -577,6 +577,7 @@
   async function useSavedCharacter(saved: SavedCharacter) {
     if (!confirm(`¿Cargar a ${saved.name} como tu personaje activo? La ficha actual de esta sala será reemplazada.`)) return;
     activeSavedCharacterId = saved.id;
+    classBonusActive = false;
     const cleanSavedCharacter = stripLegacyArcaneTrait(clone(saved.character));
     const oldMax = Number(cleanSavedCharacter.maxWill) || 4; const oldWill = Math.min(oldMax, Math.max(0, Number(cleanSavedCharacter.will ?? oldMax))); character = { ...blankCharacter(), ...cleanSavedCharacter, maxWill: 4, will: Math.min(4, oldWill), approaches: normalizeApproaches(cleanSavedCharacter.approaches, cleanSavedCharacter.archetype) };
     visibleStates = [...(saved.states || [])];
@@ -1862,7 +1863,7 @@
           {#if editingCharacter}
             <div class="card edit-card">
               <label>Nombre<input bind:value={character.name} on:input={updateCharacter}></label>
-              {#if gameMode === 'gpo'}<label>Clase<select bind:value={character.characterClass} on:change={updateCharacter}>{#each (GPO_CLASSES[character.archetype] || []) as className}<option value={className}>{className}</option>{/each}</select></label>{:else}<label>Concepto<textarea bind:value={character.concept} on:input={updateCharacter}></textarea></label>{/if}
+              {#if gameMode === 'gpo'}<label>Clase<select bind:value={character.characterClass} on:change={updateCharacter}><option value="">Seleccionar clase...</option>{#each (GPO_CLASSES[character.archetype] || []) as className}<option value={className}>{className}</option>{/each}</select></label>{:else}<label>Concepto<textarea bind:value={character.concept} on:input={updateCharacter}></textarea></label>{/if}
               <label>Edad<input bind:value={character.age} on:input={updateCharacter}></label>
               <label>Apariencia<textarea bind:value={character.appearance} on:input={updateCharacter}></textarea></label>
               <label>Experiencia<input bind:value={character.experience} on:input={updateCharacter}></label>
