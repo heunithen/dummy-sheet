@@ -52,6 +52,8 @@
   ];
   const GENRE_KEY = 'com.heunithen.dummysheet-mimprov/genre';
   const SESSION_KEY = 'com.heunithen.dummysheet-mimprov/session';
+  const GPO_CLASSES: Record<string, string[]> = { 'Valiente': ['Guardián', 'Duelista'], 'Investigador': ['Alquimista', 'Conjurador'], 'Atlético': ['Asesino', 'Señor de las Bestias'], 'Sociable': ['Clérigo', 'Bardo'] };
+  const GPO_ARCHETYPE_DESCRIPTIONS: Record<string, string> = { 'Valiente': '', 'Investigador': '', 'Atlético': '', 'Sociable': '' };
   const GENRES = [{id:'fantasy',label:'Fantasía'},{id:'scifi',label:'Ciencia ficción'},{id:'horror',label:'Terror'},{id:'modern',label:'Contemporánea'},{id:'postapoc',label:'Postapocalíptica'}];
   const GENRE_TRAIT_LABELS: Record<string, Record<string,string>> = {
     fantasy:{'Maestro Chasquilla':'Herrero','Tirador':'Arquero'},
@@ -417,7 +419,7 @@
         tracker.states = []; tracker.will = 4; tracker.effortCoins = 3;
       });
       Object.values(gmTracker.players || {}).forEach((tracker: any) => {
-        tracker.states = []; tracker.will = 4; tracker.effortCoins = false ? 1 : 4;
+        tracker.states = []; tracker.will = 4; tracker.effortCoins = 3;
       });
       saveGmTracker();
       await OBR.broadcast.sendMessage(SESSION_RESET_CHANNEL, {
@@ -780,7 +782,7 @@
     if (!$isGM || !selectedPlayerId) return;
     const tracker = playerTracker(selectedPlayerId);
     tracker.will = Math.max(0, Math.min(4, Math.floor(Number(will) || 0)));
-    tracker.effortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(effortCoins) || 0)));
+    tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(effortCoins) || 0)));
     saveGmTracker();
     OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: selectedPlayerId, will: tracker.will, effortCoins: tracker.effortCoins }, { destination: 'ALL' })
       .catch((error) => console.error('No se pudieron enviar los recursos a la ficha del jugador', error));
@@ -795,7 +797,7 @@
     if (![-1, 1].includes(delta) || !gmSheetCharacter) return;
     const refund = 0;
     gmSheetEffortBonus = 0;
-    updateGmSheetResources(gmSheetCharacter.will, Math.min(gameMode === 'gpo' ? 1 : 4, gmSheetEffortCoins + delta + refund));
+    updateGmSheetResources(gmSheetCharacter.will, Math.min(3, gmSheetEffortCoins + delta));
   }
 
   async function rollGmSheetDice() {
@@ -893,13 +895,13 @@
       const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
-      const currentEffortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Number(tracker.effortCoins ?? (gameMode === 'gpo' ? 1 : 4))));
-      const nextCoins = Math.min(gameMode === 'gpo' ? 1 : 4, currentEffortCoins + (gameMode === 'gpo' && critical && currentEffortCoins < 1 ? 1 : 0));
+      const currentEffortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? 3)));
+      const nextCoins = currentEffortCoins;
       tracker.will = nextWill;
       tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
       saveGmTracker();
-      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: gameMode === 'gpo' && critical, canGiftEffort: gameMode === 'gpo' && critical && currentEffortCoins > 0, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
+      OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: false && critical, canGiftEffort: gameMode === 'gpo' && critical && currentEffortCoins > 0, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
       gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
@@ -1130,7 +1132,7 @@
               const sender = party.find((player: any) => player.connectionId === event.connectionId);
               if (!sender || sender.role !== 'PLAYER' || sender.id !== data.playerId) return;
               const tracker = playerTracker(sender.id);
-              tracker.effortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, Math.floor(Number(data.effortCoins))));
+              tracker.effortCoins = Math.max(0, Math.min(3, Math.floor(Number(data.effortCoins))));
               if (Number.isFinite(Number(data.will))) tracker.will = Math.max(0, Math.min(4, Math.floor(Number(data.will))));
               saveGmTracker();
               OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: sender.id, will: Number(tracker.will ?? data.will ?? 4), effortCoins: tracker.effortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo compartir el saldo de esfuerzo con la sala', error));
@@ -1244,11 +1246,11 @@
       const resourceMigrationKey = `mimprov-resource-rules-v2-${roomId}-${playerId}`;
       const savedEffortCoins = localStorage.getItem(effortCoinsStorageKey);
       if (!localStorage.getItem(resourceMigrationKey)) {
-        visibleEffortCoins = 4;
-        localStorage.setItem(effortCoinsStorageKey, '4');
+        visibleEffortCoins = 3;
+        localStorage.setItem(effortCoinsStorageKey, '3');
         localStorage.setItem(resourceMigrationKey, '1');
       } else {
-        visibleEffortCoins = savedEffortCoins === null ? 4 : Math.max(0, Math.min(4, Number(savedEffortCoins) || 0));
+        visibleEffortCoins = savedEffortCoins === null ? 3 : Math.max(0, Math.min(3, Number(savedEffortCoins) || 0));
       }
       loaded = true;
     }
@@ -1629,13 +1631,9 @@
   function adjustWill(delta: number) { character.will = Math.max(0, Math.min(character.maxWill, character.will + delta)); updateCharacter(); if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad', error)); }
   function adjustEffortCoins(delta: number) {
     if (![-1, 1].includes(delta)) return;
-    const reservedDice = effortDiceBonus;
-    const adjustment = delta + reservedDice;
-    visibleEffortCoins = Math.max(0, Math.min(gameMode === 'gpo' ? 1 : 4, visibleEffortCoins + adjustment));
-    effortDiceBonus = 0;
+    visibleEffortCoins = Math.max(0, Math.min(3, visibleEffortCoins + delta));
     localStorage.setItem(effortCoinsStorageKey, String(visibleEffortCoins));
     if (OBR.isAvailable && !$isGM) OBR.broadcast.sendMessage(PLAYER_RESOURCE_SYNC_CHANNEL, { playerId: $currentPlayerId, will: character.will, effortCoins: visibleEffortCoins }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el saldo de esfuerzo', error));
-    if (reservedDice > 0) appendSessionLog({ type: 'effort-cancelled', title: 'Uso de monedas reiniciado', detail: `El ajuste manual canceló ${reservedDice} dado(s) adicional(es) y devolvió las monedas reservadas.`, timestamp: Date.now() });
   }
   function giftEffortCoin() {
     return;
@@ -1877,7 +1875,7 @@
             <div class="total-points" class:valid={inventoryValid}>Cada Rasgo debe tener tres objetos con nombre. Los objetos personales también deben tener nombre. Total actual: {character.inventory.length}</div>
           {:else}
             <h1>Revisa el personaje</h1>
-            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {gameMode === 'gpo' ? character.characterClass : character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 4 / 4</p></div>
+            <div class="summary"><p><strong>{character.name || 'Sin nombre'}</strong></p><p>{character.archetype} · {gameMode === 'gpo' ? character.characterClass : character.concept}</p><h3>Enfoques</h3>{#each APPROACHES as name}<p>{name}: {approachDraft[name]}</p>{/each}<h3>Rasgos</h3><p>{character.traits.map((trait) => traitLabel(trait, selectedGenre)).join(' · ')}</p><h3>Equipo</h3><p>{character.inventory.map(i => equipmentDisplayName(i, selectedGenre) || 'Objeto por definir').join(' · ')}</p><p>Voluntad inicial: 4 / 4</p><p>Monedas de esfuerzo iniciales: 3 / 3</p></div>
           {/if}
           <div class="wizard-actions">
             {#if step > 0}<button class="secondary" on:click={previousStep}>Anterior</button>{/if}
@@ -2045,9 +2043,6 @@
           {#if dicePlusError}<p class="error-message">{dicePlusError}</p>{/if}
           
           <button class="roll-button" disabled={!!pendingDiceRoll} on:click={rollDice}>{pendingDiceRoll ? 'Tirando…' : 'Tirar dados con Dice+'}</button>
-          {#if visibleEffortCoins > 0}
-            <button class="secondary full" on:click={() => spendEffort('extra-die')} disabled={!!pendingDiceRoll || visibleEffortCoins <= 0}>Gastar 1 moneda para relanzar</button>
-          {/if}
         </section>
         {#if lastRoll}
           <section class="card roll-result" class:failure={lastRoll.result === 'Fracaso'} class:consequence={lastRoll.result === 'Éxito con consecuencia'} class:success={lastRoll.result === 'Éxito limpio'} class:critical={lastRoll.critical}>
@@ -2089,16 +2084,6 @@
       <div class="eyebrow">HERRAMIENTAS DEL NARRADOR</div>
       <h1>Controles</h1>
       <p class="muted">Configura las reglas de la partida y los controles del conflicto.</p>
-      <section class="gm-conflict-section">
-        <h2>0. Sistema de juego</h2>
-        <section class="card gm-conflict-card">
-          <div class="gm-control-block">
-            <div class="gm-control-copy"><h3>Modo de reglas</h3><p>Elige entre MIMPROV original y la adaptación de Gaia’s Prison Online. El modo elegido se aplica a todos los jugadores de esta sala.</p></div>
-            <select aria-label="Modo de juego" value={gameMode} on:change={(event) => changeGameMode(event.currentTarget.value)}><option value="mimprov">MIMPROV original</option><option value="gpo">GPO · Gaia’s Prison Online</option></select>
-          </div>
-          {#if gameMode === 'gpo'}<p class="muted">GPO utiliza nombres y ambientación de fantasía. La Clase sustituye al Concepto y añade +1d6 cuando realizas una acción característica de ella.</p>{/if}
-        </section>
-      </section>
       <section class="gm-conflict-section">
         <h2>1. Configurar el conflicto</h2>
         <section class="card gm-conflict-card">
@@ -2488,7 +2473,7 @@
       <article class="card"><h3>6 · Éxito limpio</h3><p>Consigues lo que intentabas sin una complicación adicional.</p></article>
       <article class="card"><h3>4–5 · Éxito con consecuencia</h3><p>Consigues lo que buscabas, pero aparece una complicación narrativa o un Estado cuando la ficción lo justifique.</p></article>
       <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la acción tenía Riesgo establecido, pierdes la Voluntad correspondiente. El Narrador puede asignar un Estado si la ficción lo justifica.</p></article>
-      <article class="card"><h3>Dos o más 6 · {gameMode === 'gpo' ? 'Tirada crítica' : 'Crítico narrativo'}</h3><p>{gameMode === 'gpo' ? 'La acción adquiere un giro extraordinario. Recuperas tu moneda si no tienes ninguna; si ya la tienes, puedes regalársela a un compañero que no tenga.' : 'La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.'}</p></article>
+      <article class="card"><h3>Dos o más 6 · {'Crítico narrativo'}</h3><p>{gameMode === 'gpo' ? 'La acción adquiere un giro extraordinario. Recuperas tu moneda si no tienes ninguna; si ya la tienes, puedes regalársela a un compañero que no tenga.' : 'La acción adquiere un giro especialmente extraordinario en la ficción, sin beneficios mecánicos adicionales.'}</p></article>
       </div>
       <p>El éxito con consecuencia no es un fracaso: el personaje consigue su objetivo, aunque deba afrontar una complicación. Los Estados tampoco se aplican automáticamente por cualquier resultado negativo; dependen de lo que tenga sentido en la situación.</p></section>
       
@@ -2525,10 +2510,10 @@
       
       <section class="section" id="voluntad"><div class="kicker">11 · Soportar la presión</div><h2>Voluntad</h2>
       <p>La Voluntad representa cuánto puede soportar un personaje antes de quebrarse ante la presión. Es su capacidad para continuar actuando cuando las circunstancias se vuelven adversas. Un personaje comienza con 4 puntos de Voluntad y nunca puede superar ese máximo.</p>
-      <p>{gameMode === 'gpo' ? 'Una tirada crítica con dos o más seises permite recuperar 1 moneda de esfuerzo si no tienes ninguna. Si ya la tienes, puedes regalársela a un compañero que no tenga.' : 'El crítico es exclusivamente narrativo y no concede monedas de esfuerzo.'} Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
+      <p>{'El crítico es exclusivamente narrativo y no concede monedas de esfuerzo.'} Al descansar, recupera 1d4 puntos de Voluntad y elimina sus Estados. En ningún caso puede superar su máximo de 4 puntos.</p>
       <h3>Voluntad en 0: Abrumado</h3>
       <p>Cuando un personaje llega a 0 de Voluntad, queda Abrumado. Esta es una condición automática, no un Estado que pueda asignarse o quitarse manualmente. Estar Abrumado no significa perder la capacidad de actuar ni quedar fuera de la aventura.</p>
-      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Si gasta monedas de esfuerzo antes de tirar, añade 1d6 por cada moneda y puede ignorar temporalmente esta condición. En GPO, si aparecen dos o más resultados de 6, sigue siendo una tirada crítica: puedes recuperar o compartir la moneda según las reglas de esfuerzo.</p>
+      <p>Mientras esté Abrumado, todas sus tiradas se realizan con 2d6 y se conserva el resultado menor, independientemente de cuántos dados aporte su reserva. Las monedas de esfuerzo no eliminan esta condición.</p>
       <p>La condición desaparece automáticamente cuando el personaje recupera al menos 1 punto de Voluntad.</p></section>
       
       <section class="section" id="estados"><div class="kicker">12 · Condiciones temporales</div><h2>Estados</h2>
