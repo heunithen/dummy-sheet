@@ -297,6 +297,7 @@
   let selectedPlayerId = '';
   let gmSheetApproach = '';
   let gmSheetTrait = '';
+  let gmSheetClassBonusActive = false;
   let gmSheetEquipmentIds: number[] = [];
   let gmSheetEffortBonus = 0;
   let gmSheetRiskLossAvailable = 0;
@@ -375,7 +376,8 @@
   $: gmSheetSelectedEquipment = gmSheetEquipmentIds.filter((id) => gmSheetCharacter?.inventory?.some((item: any) => Number(item.id) === id));
   $: gmSheetStatePenalty = gmSheetStates.some((stateName) => { const state = STATES.find((item) => item.name === stateName); return stateName !== 'Abrumado' && !!state && (state.enfoque === gmSheetApproach || state.enfoque === 'Todos'); }) ? 1 : 0;
   $: gmSheetForcedLow = gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0;
-  $: gmSheetDicePool = gmSheetForcedLow ? 2 : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
+  $: gmSheetClassBonus = gameMode === 'gpo' && gmSheetClassBonusActive && !!gmSheetCharacter?.characterClass ? 1 : 0;
+  $: gmSheetDicePool = gmSheetForcedLow ? 2 : Math.max(0, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetClassBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
   $: gmSheetNotation = gmSheetForcedLow ? '2d6kl1' : gmSheetDicePool <= 0 ? '2d6kl1' : `${gmSheetDicePool}d6kh1`;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
@@ -812,13 +814,15 @@
     if (!$isGM || !selectedPlayer || !gmSheetCharacter || !gmSheetApproach || pendingDiceRoll) return;
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
-    const pool = gmSheetForcedLow ? 2 : Math.max(0, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
+    const classBonus = gameMode === 'gpo' && gmSheetClassBonusActive && !!gmSheetCharacter.characterClass ? 1 : 0;
+    const pool = gmSheetForcedLow ? 2 : Math.max(0, approachScore + traitBonus + classBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty + gmSheetEffortBonus);
     const notation = gmSheetForcedLow ? '2d6kl1' : pool <= 0 ? '2d6kl1' : `${pool}d6kh1`;
-    const retryPool = approachScore + traitBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus;
+    const retryPool = approachScore + traitBonus + classBonus + gmSheetSelectedEquipment.length + gmSheetEffortBonus;
     const retryNotation = gmSheetForcedLow ? '2d6kl1' : retryPool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     gmSheetError = '';
     await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
     gmSheetEffortBonus = 0;
+    gmSheetClassBonusActive = false;
   }
 
   async function spendGmSheetEffort(mode: 'extra-die') {
@@ -2154,7 +2158,7 @@
         <section class="gm-sheet-picker" aria-label="Seleccionar personaje">
           {#each partyMembers as player (player.id)}
             {@const sheetCharacter = getPlayerCharacter(player)}
-            <button type="button" class:active={selectedPlayerId === player.id} on:click={() => { selectedPlayerId = player.id; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetEquipmentIds = []; gmSheetLastRoll = null; gmSheetEffortBonus = 0; gmSheetError = ''; }}>
+            <button type="button" class:active={selectedPlayerId === player.id} on:click={() => { selectedPlayerId = player.id; gmSheetApproach = ''; gmSheetTrait = ''; gmSheetClassBonusActive = false; gmSheetEquipmentIds = []; gmSheetLastRoll = null; gmSheetEffortBonus = 0; gmSheetError = ''; }}>
               <strong>{sheetCharacter?.name || player.name || 'Personaje sin nombre'}</strong>
               <small>{player.name || 'Jugador'}</small>
             </button>
@@ -2163,6 +2167,9 @@
         {#if gmSheetCharacter?.created}
           <PlayerCharacterSheet
             character={gmSheetCharacter}
+            {gameMode}
+            classBonusActive={gmSheetClassBonusActive}
+            onToggleClassBonus={() => { gmSheetClassBonusActive = !gmSheetClassBonusActive; }}
             states={gmSheetStates}
             activeStates={gmSheetStates}
             onToggleState={(stateName) => toggleState(selectedPlayerId, stateName)}
