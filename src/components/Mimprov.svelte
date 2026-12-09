@@ -299,6 +299,7 @@
   let gmSheetEffortBonus = 0;
   let gmSheetRiskLossAvailable = 0;
   let gmSheetLastRoll: any = null;
+  let gmFailedRollForEffort: { notation: string; pool: number; approach: string; level: number; playerId: string; playerName: string } | null = null;
   let gmSheetError = '';
   let selectedApproach = '';
   let sheetApproachSelected = false;
@@ -802,6 +803,7 @@
 
   async function rollGmSheetDice() {
     gmSheetRiskLossAvailable = 0;
+    gmFailedRollForEffort = null;
     if (!$isGM || !selectedPlayer || !gmSheetCharacter || !gmSheetApproach || pendingDiceRoll) return;
     const approachScore = Number(gmSheetCharacter.approaches?.[gmSheetApproach] || 0);
     const traitBonus = gmSheetTrait && gmSheetCharacter.traits.includes(gmSheetTrait) ? 1 : 0;
@@ -817,10 +819,13 @@
   }
 
   async function spendGmSheetEffort(mode: 'extra-die') {
-    if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter || gmSheetEffortCoins <= 0) return;
+    if (!$isGM || pendingDiceRoll || !selectedPlayerId || !gmSheetCharacter || gmSheetEffortCoins <= 0 || !gmFailedRollForEffort || gmSheetLastRoll?.result !== 'Fracaso') return;
+    const nextLevel = gmFailedRollForEffort.level + 1;
+    if (nextLevel > 3) return;
+    const retry = { ...gmFailedRollForEffort, level: nextLevel };
     updateGmSheetResources(gmSheetCharacter.will, gmSheetEffortCoins - 1);
-    gmSheetEffortBonus = 0;
     gmSheetError = '';
+    await sendDiceRoll(retry.notation, retry.pool, retry.approach, true, retry.notation, retry.pool, retry.playerId, retry.playerName, nextLevel);
   }
 
   async function rollDice() {
@@ -888,15 +893,22 @@
     const failed = kept <= 3;
     const finalResult = failed ? 'Fracaso' : kept <= 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
     if (roll.targetPlayerId) {
-      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, retryNotation: roll.retryNotation, retryPool: roll.retryPool, riskLevel: roll.riskLevel };
       const tracker = playerTracker(roll.targetPlayerId);
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
       const currentWill = Number(tracker.will ?? getPlayerCharacter(target)?.will ?? 0);
-      const requestedRiskLoss = failed ? Math.min(currentWill, riskValue(roll.riskLevel)) : 0;
+      const appliedRisk = roll.effortRerollLevel > 0 ? roll.effortRerollLevel : riskValue(roll.riskLevel);
+      const requestedRiskLoss = failed ? Math.min(currentWill, appliedRisk) : 0;
       gmSheetRiskLossAvailable = requestedRiskLoss;
       const nextWill = Math.max(0, Math.min(4, currentWill - requestedRiskLoss));
       const currentEffortCoins = Math.max(0, Math.min(3, Number(tracker.effortCoins ?? 3)));
       const nextCoins = currentEffortCoins;
+      if (failed) {
+        const level = roll.effortRerollLevel || 0;
+        gmFailedRollForEffort = level < 3 ? { notation: roll.notation, pool: roll.pool, approach: roll.approach, level, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || target?.name || 'Personaje' } : null;
+      } else {
+        gmFailedRollForEffort = null;
+      }
+      gmSheetLastRoll = { dice, kept, pool: roll.pool, result: finalResult, critical, notation: roll.notation, summary: data.result.rollSummary, approach: roll.approach, riskLevel: roll.riskLevel, effortRerollLevel: roll.effortRerollLevel, canEffortReroll: failed && !!gmFailedRollForEffort && currentEffortCoins > 0 };
       tracker.will = nextWill;
       tracker.effortCoins = nextCoins;
       if (roll.singleRiskId && gmTracker.conflict?.singleRollRisk?.id === roll.singleRiskId) { gmTracker.conflict.singleRollRisk.active = false; }
@@ -904,7 +916,7 @@
       OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, { playerId: roll.targetPlayerId, will: nextWill, effortCoins: nextCoins, criticalRoll: false && critical, canGiftEffort: false && critical && currentEffortCoins > 0, dice, kept, result: finalResult, notation: roll.notation, approach: roll.approach }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los recursos tras la tirada del narrador', error));
       appendSessionLog({ id: roll.rollId, playerId: roll.targetPlayerId, playerName: roll.targetPlayerName || 'Personaje', type: 'roll', title: 'Tirada del narrador', detail: `${roll.approach || 'Enfoque'} · ${roll.notation}`, result: finalResult, dice, kept, timestamp: Date.now() });
       pendingDiceRoll = null;
-      gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
+      gmSheetError = failed && requestedRiskLoss > 0 ? `Riesgo ${roll.effortRerollLevel > 0 ? roll.effortRerollLevel : roll.riskLevel}: ${requestedRiskLoss} Voluntad perdida.` : '';
       showRollNotification(finalResult, roll.rollId);
       OBR.broadcast.sendMessage(ROLL_NOTICE_CHANNEL, { rollId: roll.rollId, result: finalResult }, { destination: 'ALL' }).catch((error) => console.error('No se pudo anunciar el resultado de la tirada', error));
       return;
