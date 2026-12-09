@@ -968,6 +968,12 @@
   }
 
   onMount(() => {
+    try {
+      const savedConfig = JSON.parse(localStorage.getItem('mimprov-archetype-config-v1') || 'null');
+      if (savedConfig?.archetypes) ARCHETYPES = { ...ARCHETYPES, ...savedConfig.archetypes };
+      if (Array.isArray(savedConfig?.traits)) TRAITS = [...new Set(savedConfig.traits.map((item: any) => String(item).trim()).filter(Boolean))];
+      if (savedConfig?.traitDescriptions) TRAIT_DESCRIPTIONS = { ...TRAIT_DESCRIPTIONS, ...savedConfig.traitDescriptions };
+    } catch (error) { console.error('No se pudo cargar la configuración local de arquetipos', error); }
     character = getStoredCharacter();
     if (OBR.isAvailable) {
       OBR.onReady(async () => {
@@ -2158,7 +2164,7 @@
       </section>
       <section class="card archetype-editor-card">
         <h2>Biblioteca de Rasgos</h2>
-        <p class="muted">Edita el nombre y la descripción de cada Rasgo. Los Rasgos personalizados también estarán disponibles al crear personajes.</p>
+        <p class="muted">Edita la descripción y el resumen de cada Rasgo. Los Rasgos personalizados también estarán disponibles al crear personajes.</p>
         <label>Rasgo<select bind:value={traitEditorName}>{#each TRAITS as trait}<option value={trait}>{trait}</option>{/each}</select></label>
         {#if traitEditorName && TRAIT_DESCRIPTIONS[traitEditorName]}
           <label>Descripción completa<textarea rows="5" bind:value={TRAIT_DESCRIPTIONS[traitEditorName].long}></textarea></label>
