@@ -9,7 +9,7 @@
   export let selectedEquipmentIds: number[] = [];
   export let onToggleEquipment: (id: number) => void = () => {};
   export let conflictActive = false;
-  export let effortCoins = 4;
+  export let effortCoins = 3;
   export let traitLabel: (trait: string) => string = (trait) => trait;
   export let equipmentDisplayName: (item: any) => string = (item) => item?.name || '';
   export let traitDescription: (trait: string) => string = () => '';
@@ -48,7 +48,7 @@
   let holdY = 0;
   let holdTimer: ReturnType<typeof setTimeout> | null = null;
   const HOLD_DURATION = 850;
-  $: cursorDiceCount = !approachSelected ? 0 : Math.max(0, dicePool);
+  $: cursorDiceCount = !approachSelected ? 0 : Math.max(1, dicePool);
   $: canStartRoll = approachSelected && !pendingRoll;
   function trackPointer(event: MouseEvent) {
     cursorX = event.clientX;
@@ -121,8 +121,8 @@
         <div class="identity-copy">
           <span class="eyebrow">PERSONAJE MIMPROV</span>
           <h1>{character.name || 'Sin nombre'}</h1>
-          <p>{character.archetype || 'Sin arquetipo'} · {gameMode === 'gpo' ? (character.characterClass || 'Sin clase') : (character.concept || 'Sin concepto')}</p>
-          {#if gameMode !== 'gpo' && archetypeAbility}<div class="archetype-ability"><strong>Capacidad · {archetypeAbility.name}</strong><p>{archetypeAbility.description}</p></div>{/if}
+          <p>{character.archetype || 'Sin arquetipo'} · {character.concept || 'Sin concepto'}</p>
+          {#if archetypeAbility}<div class="archetype-ability"><strong>Capacidad · {archetypeAbility.name}</strong><p>{archetypeAbility.description}</p></div>{/if}
           <div class="identity-details">
             <span>Edad: <strong>{character.age || '—'}</strong></span>
             <span>Apariencia: <strong>{character.appearance || '—'}</strong></span>
@@ -155,16 +155,6 @@
         <p class="hold-roll-hint" class:hold-roll-disabled={!canStartRoll}>{canStartRoll ? 'Mantén presionada cualquier zona libre de la hoja para lanzar los dados.' : 'Selecciona un Enfoque para habilitar la tirada.'}</p>
       </section>
 
-      {#if gameMode === 'gpo' && character.characterClass}
-        <section class="sheet-panel class-panel">
-          <h2>Clase</h2>
-          <button type="button" class="trait class-bonus" class:selected={classBonusActive} aria-pressed={classBonusActive} on:click={onToggleClassBonus}>
-            <strong>{character.characterClass}</strong>
-            <p>Tu especialización en GPO. Cuando la acción corresponde a tu Clase, puedes añadir un dado adicional a la reserva.</p>
-            <small class="trait-die">{classBonusActive ? '+1d6 de Clase seleccionado para la próxima tirada' : 'Seleccionar +1d6 de Clase'}</small>
-          </button>
-        </section>
-      {/if}
       <section class="sheet-panel">
         <h2>Rasgos</h2>
         {#if character.traits?.length}
@@ -195,28 +185,29 @@
             <button type="button" on:click={() => onAdjustWill(1)} disabled={Number(character.will) >= Number(character.maxWill || 6)} aria-label="Recuperar 1 punto de Voluntad">+</button>
           </div>
           {#if forcedLowRoll}
-            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor. Si gastas monedas de esfuerzo, añades 1d6 por moneda e ignoras temporalmente esta condición.</p>
+            <p class="condition-note">Abrumado: todas las tiradas se realizan con 2d6 y se conserva el resultado menor. Las monedas de esfuerzo no eliminan esta condición.</p>
           {:else}<p class="hint">La Voluntad representa la capacidad del personaje para sostenerse frente a la presión.</p>{/if}
         </section>
 
         <section class="sheet-panel resource-panel">
           <h2>Monedas de esfuerzo</h2>
           <div class="effort-coins" aria-label="Monedas de esfuerzo disponibles">
-            {#each Array.from({ length: gameMode === 'gpo' ? 1 : 4 }) as _, index}
-              <button type="button" class="effort-coin" class:spent={index >= effortCoins} aria-label="Gastar una moneda para añadir 1d6 a la tirada" disabled={index >= effortCoins || pendingRoll} on:click={() => onSpendEffort('extra-die')}>✦</button>
+            {#each Array.from({ length: 3 }) as _, index}
+              <span class="effort-coin" class:spent={index >= effortCoins} aria-hidden="true">✦</span>
             {/each}
-            <strong class="resource-value">{effortCoins} / {gameMode === 'gpo' ? 1 : 4}</strong>
+            <strong class="resource-value">{effortCoins} / 3</strong>
           </div>
-          {#if gameMode !== 'gpo' || !showManagementActions}
-            <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de esfuerzo">
-              <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de esfuerzo">−</button>
-              <span>{gameMode === 'gpo' ? 'Premiar buena interpretación' : 'Ajustar monedas'}</span>
-              <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= (gameMode === 'gpo' ? 1 : 4)} aria-label="Añadir 1 moneda de esfuerzo">+</button>
+          <div class="will-adjust-controls effort-adjust-controls" aria-label="Ajustar monedas de esfuerzo">
+            <button type="button" on:click={() => onAdjustEffort(-1)} disabled={effortCoins <= 0} aria-label="Quitar 1 moneda de esfuerzo">−</button>
+            <span>Monedas para relanzar</span>
+            <button type="button" on:click={() => onAdjustEffort(1)} disabled={effortCoins >= 3} aria-label="Añadir 1 moneda de esfuerzo">+</button>
+          </div>
+          <p class="hint">Cada moneda permite relanzar una tirada fallida. Al obtener un crítico (dos o más 6), recuperas 1 moneda, sin superar el máximo de 3.</p>
+          {#if lastRoll}
+            <div class="effort-bonus"><strong>{lastRoll.result}</strong>{#if lastRoll.dice?.length}<div class="dice-results">{#each lastRoll.dice as die}<span class="die">{die}</span>{/each}</div>{/if}
+              {#if lastRoll.canEffortReroll}<button type="button" class="effort-reroll" disabled={pendingRoll || effortCoins <= 0} on:click={() => onSpendEffort('extra-die')}>Gastar 1 moneda y relanzar</button>{/if}
             </div>
           {/if}
-          {#if lastRoll?.critical}<p class="effort-bonus">{gameMode === 'gpo' ? 'Tirada crítica: recuperas tu moneda si no tienes ninguna; si ya la tenías antes de la tirada, puedes compartirla con un compañero que no tenga.' : 'Crítico narrativo.'}</p>{#if gameMode === 'gpo' && lastRoll?.canGiftEffort && effortCoins > 0 && giftTargets.length}<div class="effort-gift-controls"><label for="sheet-effort-gift-target">Regalar tu moneda a un compañero sin moneda</label><select id="sheet-effort-gift-target" bind:value={giftTargetId}><option value="">Seleccionar compañero...</option>{#each giftTargets as target}<option value={target.id}>{target.name}</option>{/each}</select><button type="button" class="secondary" disabled={!giftTargetId} on:click={() => { onGiftEffortCoin(giftTargetId); giftTargetId = ''; }}>Regalar moneda</button></div>{/if}{/if}
-          {#if effortDiceBonus > 0}<p class="effort-bonus">{effortDiceBonus} moneda(s) gastada(s): +{effortDiceBonus}d6 preparado(s) para la próxima tirada.</p>{/if}
-          {#if forcedLowRoll && effortDiceBonus > 0}<p class="condition-note">Abrumado: esta tirada se realizará con {effortDiceBonus}d6 por las monedas de esfuerzo, ignorando temporalmente la condición.</p>{/if}
         </section>
       </div>
 
