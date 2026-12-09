@@ -406,7 +406,7 @@
     if (!$isGM || !['mimprov', 'gpo'].includes(mode)) return;
     gameMode = mode as 'mimprov' | 'gpo';
     classBonusActive = false;
-    if (gameMode === 'gpo') selectedGenre = 'fantasy';
+    if (gameMode === 'gpo') { selectedGenre = 'fantasy'; nameStyle = 'fantasy'; selectedGmNpcGenre = 'fantasy'; conceptGenre = 'fantasy'; }
     try {
       if (OBR.isAvailable) await OBR.room.setMetadata({ [GAME_MODE_KEY]: gameMode, ...(gameMode === 'gpo' ? { [GENRE_KEY]: 'fantasy' } : {}) });
     } catch (error) { console.error('No se pudo guardar el modo de juego', error); }
@@ -967,7 +967,7 @@
           OBR.room.onMetadataChange(syncSharedNpcs);
           const syncGameMode = (metadata: any) => {
             gameMode = metadata?.[GAME_MODE_KEY] === 'gpo' ? 'gpo' : 'mimprov';
-            if (gameMode === 'gpo') { selectedGenre = 'fantasy'; classBonusActive = false; }
+            if (gameMode === 'gpo') { selectedGenre = 'fantasy'; nameStyle = 'fantasy'; selectedGmNpcGenre = 'fantasy'; conceptGenre = 'fantasy'; classBonusActive = false; }
           };
           syncGameMode(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGameMode);
@@ -1386,6 +1386,7 @@
   }
 
   function changeGmNpcGenre() {
+    if (gameMode === 'gpo') { selectedGmNpcGenre = 'fantasy'; return; }
     gmNpcCharacters = [createGmNpc(selectedGmNpcGenre, gmNpcCharacters[0]?.nameGender || 'masculine')];
     saveGmNpcCharacters();
   }
@@ -1750,7 +1751,7 @@
               {#each nameOptions as option}<option value={option}></option>{/each}
             </datalist>
             <div class="name-generator">
-              <label>Ambientación<select bind:value={nameStyle}>
+              <label>Ambientación<select bind:value={nameStyle} disabled={gameMode === 'gpo'}>
                 <option value="fantasy">Fantasía</option><option value="contemporary">Contemporánea</option><option value="futuristic">Futurista</option>
               </select></label>
               <label>Tipo de nombre<select bind:value={nameGender}>
@@ -2250,7 +2251,7 @@
       <section class="card gm-npc-settings">
           <h3>Generación de personajes importantes</h3>
           <label for="gm-npc-genre">Ambientación</label>
-          <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre}>
+          <select id="gm-npc-genre" bind:value={selectedGmNpcGenre} on:change={changeGmNpcGenre} disabled={gameMode === 'gpo'}>
             {#each GM_NPC_GENRES as genre}
               <option value={genre.id}>{genre.label}</option>
             {/each}
