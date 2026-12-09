@@ -172,31 +172,6 @@
         </section>
       {/if}
 
-      <section class="sheet-panel">
-        <h2>Estados</h2>
-        <div class="state-list">
-          {#each Object.keys(stateDetails) as state}
-            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
-              <strong>{state}</strong><small>{stateDetails[state]}</small>
-              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
-            </button>
-          {/each}
-        </div>
-      </section>
-
-
-      <section class="sheet-panel">
-        <h2>Estados</h2>
-        <div class="state-list">
-          {#each Object.keys(stateDetails) as state}
-            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
-              <strong>{state}</strong><small>{stateDetails[state]}</small>
-              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
-            </button>
-          {/each}
-        </div>
-      </section>
-
       <section class="sheet-panel full">
         <h2>Equipo</h2>
         {#if groupedEquipment.length}
@@ -211,6 +186,18 @@
           </div>
           <p class="hint">Selecciona un único objeto útil y disponible para esta acción. Añade +1d6 y se desmarcará automáticamente después de la tirada.</p>
         {:else}<p class="empty-copy">No hay equipo registrado.</p>{/if}
+      </section>
+
+      <section class="sheet-panel">
+        <h2>Estados</h2>
+        <div class="state-list">
+          {#each Object.keys(stateDetails) as state}
+            <button type="button" class="state state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
+              <strong>{state}</strong><small>{stateDetails[state]}</small>
+              <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Estado activado · Pulsar para desactivar' : 'Estado desactivado · Pulsar para activar'}</span>
+            </button>
+          {/each}
+        </div>
       </section>
       <section class="sheet-panel resource-panel will-panel">
         <h2>Voluntad</h2>
