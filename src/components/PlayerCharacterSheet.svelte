@@ -568,4 +568,24 @@
   button.state-toggle.state-active.state-confundido { border-color:#72a9ed; background:#263548; box-shadow:inset 0 0 0 1px #72a9ed; }
   button.state-toggle.state-active.state-abrumado { border-color:#e36b70; background:#402629; box-shadow:inset 0 0 0 1px #e36b70; }
 
+
+  /* Colores por categoría: Enfoques, Rasgos, objetos y Voluntad. */
+  .approach strong { color:#a9d77c; }
+  .trait strong { color:#65d6c7; }
+  .equipment-select-button > strong { color:#f2c879; }
+  .equipment-select-button > small { color:#65d6c7; font-weight:700; }
+  .will-panel h2,
+  .will-panel .resource-value { color:#b99ae8; }
+  .will-panel .resource-dot.filled {
+    border-color:#b99ae8;
+    background:#b99ae8;
+    color:#21192b;
+  }
+  .mimprov-sheet.conflict-active .approach strong { color:#a9d77c; }
+  .mimprov-sheet.conflict-active .trait strong { color:#65d6c7; }
+  .mimprov-sheet.conflict-active .equipment-select-button > strong { color:#f2c879; }
+  .mimprov-sheet.conflict-active .equipment-select-button > small { color:#65d6c7; }
+  .mimprov-sheet.conflict-active .will-panel h2,
+  .mimprov-sheet.conflict-active .will-panel .resource-value { color:#b99ae8; }
+
 </style>
