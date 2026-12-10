@@ -971,8 +971,11 @@
         tracker.states = [];
         saveGmTracker();
         OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, {
-          playerId: roll.targetPlayerId, will: tracker.will, states: []
-        }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el descanso', error));
+          playerId: roll.targetPlayerId, will: tracker.will
+        }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar la Voluntad tras descansar', error));
+        OBR.broadcast.sendMessage(STATE_SYNC_CHANNEL, {
+          states: { [roll.targetPlayerId]: [] }
+        }, { destination: 'ALL' }).catch((error) => console.error('No se pudieron sincronizar los Estados tras descansar', error));
       } else {
         character.will = Math.min(4, Number(character.will || 0) + recovery);
         character.maxWill = 4;
