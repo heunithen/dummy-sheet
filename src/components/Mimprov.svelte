@@ -2222,6 +2222,31 @@
         </section>
       </section>
 
+      <section class="gm-conflict-section gm-states-reference">
+        <h2>3. Estados</h2>
+        <p class="muted">Los Estados representan condiciones que dificultan las acciones del personaje. Cada Estado afecta a un Enfoque concreto y resta 1 dado cuando se realiza una tirada usando ese Enfoque.</p>
+        <div class="gm-state-reference-grid">
+          {#each STATES as state}
+            <article class="card gm-state-reference-card state-reference-{state.name.toLowerCase()}">
+              <div class="gm-state-reference-heading">
+                <h3>{state.name}</h3>
+                <span>{state.enfoque === 'Todos' ? 'Todos los Enfoques' : state.enfoque}</span>
+              </div>
+              <p>{state.detail}</p>
+              {#if state.name === 'Abrumado'}
+                <p class="gm-state-rule"><strong>Efecto:</strong> en lugar de la reserva normal, el personaje tira 2d6 y conserva el resultado menor.</p>
+              {:else}
+                <p class="gm-state-rule"><strong>Efecto:</strong> −1d6 al tirar con {state.enfoque}.</p>
+              {/if}
+            </article>
+          {/each}
+        </div>
+        <div class="gm-state-general-note">
+          <strong>Reglas generales</strong>
+          <p>Un personaje puede tener varios Estados distintos. Cada uno aplica su penalización cuando corresponde. Al llegar a 0 de Voluntad, el personaje queda Abrumado automáticamente. El arquetipo Líder puede ignorar Abrumado mientras otro personaje de la escena conserve Voluntad. Recuperar al menos 1 punto de Voluntad elimina Abrumado.</p>
+        </div>
+      </section>
+
       {/if}
     </main>
   {:else if $isGM && activeTab === 'arquetipos'}
@@ -3105,4 +3130,21 @@
   .will-value {
     text-transform: uppercase;
   }
+
+  .gm-state-reference-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; margin-top:.8rem; }
+  .gm-state-reference-card { padding:1rem 1.1rem; background:#222427; border-left:4px solid #777; }
+  .gm-state-reference-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+  .gm-state-reference-heading h3 { margin:0; color:#f0d39a; font-size:1.05rem; }
+  .gm-state-reference-heading span { color:#ddd; font-size:.78rem; font-weight:700; padding:.2rem .5rem; border-radius:4px; background:#35383d; }
+  .gm-state-reference-card p { color:#ccc; line-height:1.45; margin:.65rem 0 0; }
+  .gm-state-reference-card .gm-state-rule { color:#f0d39a; font-size:.9rem; }
+  .state-reference-mermado { border-left-color:#49b8ad; }
+  .state-reference-debilitado { border-left-color:#d98a43; }
+  .state-reference-ansioso { border-left-color:#a77bd2; }
+  .state-reference-confundido { border-left-color:#629bd5; }
+  .state-reference-abrumado { border-left-color:#d65353; background:#302124; }
+  .gm-state-general-note { margin-top:.8rem; padding:1rem 1.1rem; border:1px solid #665338; border-radius:8px; background:#29251f; }
+  .gm-state-general-note strong { color:#f0d39a; }
+  .gm-state-general-note p { color:#ddd; line-height:1.5; margin:.45rem 0 0; }
+  @media(max-width:600px) { .gm-state-reference-grid { grid-template-columns:1fr; } }
 </style>
