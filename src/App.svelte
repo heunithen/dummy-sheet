@@ -3,26 +3,26 @@
   import OBR from '@owlbear-rodeo/sdk';
   import Themer from './components/Themer.svelte';
   import Mimprov from './components/Mimprov.svelte';
+  import SceneClockControls from './components/SceneClockControls.svelte';
   import * as OBRHelper from './services/OBRHelper';
   import { setupSceneClocks } from './modules/scene-clocks';
 
+  const params = new URLSearchParams(window.location.search);
+  const isClockControls = params.get('clockControls') === '1';
+  const clockTokenId = params.get('tokenId') ?? '';
+
   onMount(() => {
-    // Detecta cualquier elemento cuyo cursor efectivo sea una mano,
-    // incluidos controles personalizados del jugador y del narrador.
+    if (isClockControls) return;
+
     const handlePointerOver = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
-
-      if (window.getComputedStyle(target).cursor === 'pointer') {
-        target.classList.add('mimprov-clickable-hover');
-      }
+      if (window.getComputedStyle(target).cursor === 'pointer') target.classList.add('mimprov-clickable-hover');
     };
 
     const handlePointerOut = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof HTMLElement) {
-        target.classList.remove('mimprov-clickable-hover');
-      }
+      if (target instanceof HTMLElement) target.classList.remove('mimprov-clickable-hover');
     };
 
     document.addEventListener('pointerover', handlePointerOver);
@@ -38,12 +38,9 @@
     OBRHelper.init();
     setupSceneClocks();
 
-    // Owlbear limita el tamaño de los popovers al espacio disponible.
-    // Al abrir la acción, trasladamos la extensión a un modal de pantalla completa.
     let openingFullScreen = false;
     const unsubscribe = OBR.action.onOpenChange(async (isOpen) => {
       if (!isOpen || openingFullScreen) return;
-
       openingFullScreen = true;
       try {
         await OBR.modal.open({
@@ -67,9 +64,13 @@
   });
 </script>
 
-<Themer>
-  <Mimprov />
-</Themer>
+{#if isClockControls && clockTokenId}
+  <SceneClockControls tokenId={clockTokenId} />
+{:else}
+  <Themer>
+    <Mimprov />
+  </Themer>
+{/if}
 
 <style lang="scss">
   :global(html), :global(body), :global(#app) {
