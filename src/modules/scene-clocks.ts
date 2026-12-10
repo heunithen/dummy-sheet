@@ -87,6 +87,10 @@ async function updateSelected(items: any[], change: (clock: ClockData) => ClockD
   }
 }
 
+async function isNarrator(): Promise<boolean> {
+  return (await OBR.player.getRole()) === "GM";
+}
+
 export function setupSceneClocks() {
   OBR.onReady(async () => {
     const characterFilter = { key: "layer", value: "CHARACTER" };
@@ -95,13 +99,13 @@ export function setupSceneClocks() {
 
     await OBR.contextMenu.create({
       id: `${ID}/create`,
-      roles: ["GM"],
       icons: [{
         icon: ICON,
         label: "Crear reloj MIMPROV (2 segmentos)",
         filter: { every: [characterFilter, noClockFilter] },
       }],
       onClick: async ({ items }) => {
+        if (!(await isNarrator())) return;
         for (const selected of items) {
           const [token] = await OBR.scene.items.getItems([selected.id]);
           if (!token || readClock(token)) continue;
@@ -129,19 +133,20 @@ export function setupSceneClocks() {
     for (const action of actions) {
       await OBR.contextMenu.create({
         id: `${ID}/${action.id}`,
-        roles: ["GM"],
-        icons: [{
+          icons: [{
           icon: ICON,
           label: action.label,
           filter: { every: [characterFilter, hasClockFilter] },
         }],
-        onClick: async ({ items }) => updateSelected(items, action.change),
+        onClick: async ({ items }) => {
+          if (!(await isNarrator())) return;
+          await updateSelected(items, action.change);
+        },
       });
     }
 
     await OBR.contextMenu.create({
       id: `${ID}/remove`,
-      roles: ["GM"],
       icons: [{
         icon: ICON,
         label: "Eliminar reloj MIMPROV",
