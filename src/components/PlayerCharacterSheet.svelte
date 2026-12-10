@@ -92,8 +92,18 @@
     Debilitado: 'Enfermedad, intoxicación o debilidad física. Afecta al Enfoque Tenacidad.',
     Ansioso: 'Miedo, terror o intimidación. Afecta al Enfoque Disciplina.',
     Confundido: 'Percepción o pensamiento alterados. Afecta al Enfoque Ingenio.',
-    Abrumado: 'Siempre tira 2d6 y conserva el menor. '
+    Abrumado: 'Siempre tira 2d6 y conserva el menor.'
   };
+  const stateVisuals: Record<string, { approach: string; color: string; label: string }> = {
+    Mermado: { approach: 'Instinto', color: '#55c6b2', label: 'Mermado' },
+    Debilitado: { approach: 'Tenacidad', color: '#e3a04f', label: 'Debilitado' },
+    Ansioso: { approach: 'Disciplina', color: '#bd8be8', label: 'Ansioso' },
+    Confundido: { approach: 'Ingenio', color: '#72a9ed', label: 'Confundido' }
+  };
+  $: activeApproachStates = Object.entries(stateVisuals)
+    .filter(([state]) => activeStates.includes(state))
+    .map(([state, visual]) => ({ state, ...visual }));
+  $: overwhelmedActive = activeStates.includes('Abrumado') || forcedLowRoll;
   const archetypeAbilities: Record<string, { name: string; description: string }> = {
     'Valiente': { name: 'Inspirar', description: "Una vez por sesión, puedes inspirar a alguien con tus palabras o acciones y eliminar un Estado tuyo o de un compañero." },
     'Místico': { name: 'Sexto sentido', description: "Una vez por sesión, puedes agudizar tu intuición para percibir una señal de peligro cercano, una amenaza oculta o una presencia, influencia o fenómeno sobrenatural que normalmente pasaría inadvertido. El Narrador te advierte mediante una señal relevante, sin revelar necesariamente qué es ni cómo evitarlo." },
@@ -154,7 +164,12 @@
         <div class="approach-grid">
           {#each approaches as approach}
             <button type="button" class="approach" class:selected={approachSelected && selectedApproach === approach.name} class:muted-approach={approachSelected && selectedApproach !== approach.name} aria-pressed={approachSelected && selectedApproach === approach.name} on:click={() => onSelectApproach(approach.name)}>
-              <span>{approach.meaning}</span><strong>{approach.name}</strong><b>{Number(character.approaches?.[approach.name]) || 0}</b><small>{approach.detail}</small>
+              <span>{approach.meaning}</span><strong>{approach.name}</strong><b>{Number(character.approaches?.[approach.name]) || 0}</b>
+              {#each activeApproachStates.filter((state) => state.approach === approach.name) as state}
+                <span class="approach-state-mark" style={`--state-color:${state.color}`} title={state.label} aria-label={`Estado activo: ${state.label}`}>☠</span>
+              {/each}
+              {#if overwhelmedActive}<span class="approach-state-mark approach-overwhelmed-mark" title="Abrumado" aria-label="Estado activo: Abrumado">☠</span>{/if}
+              <small>{approach.detail}</small>
             </button>
           {/each}
         </div>
@@ -211,7 +226,7 @@
         <h2>Estados</h2>
         <div class="state-list">
           {#each Object.keys(stateDetails) as state}
-            <button type="button" class="state-card state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
+            <button type="button" class="state-card state-toggle" class:state-active={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} class:state-mermado={state === 'Mermado'} class:state-debilitado={state === 'Debilitado'} class:state-ansioso={state === 'Ansioso'} class:state-confundido={state === 'Confundido'} class:state-abrumado={state === 'Abrumado'} aria-pressed={activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll)} disabled={state === 'Abrumado' && Number(character.will) <= 0} on:click={() => onToggleState(state)}>
               <strong class="state-title">{state}</strong>
               <span class="state-description">{stateDetails[state]}</span>
               <span class="state-select-label">{activeStates.includes(state) || (state === 'Abrumado' && forcedLowRoll) ? 'Activado · Pulsar para desactivar' : 'Desactivado · Pulsar para activar'}</span>
@@ -343,6 +358,39 @@
   .mimprov-sheet.conflict-active .trait p,
   .mimprov-sheet.conflict-active .hint,
   .mimprov-sheet.conflict-active .empty-copy { color:#c5c5c5; }
+  .approach { position:relative; }
+  .approach-state-mark {
+    display:inline-grid;
+    place-items:center;
+    width:1.8rem;
+    height:1.8rem;
+    margin:.35rem auto 0;
+    border:1px solid var(--state-color);
+    border-radius:50%;
+    background:color-mix(in srgb, var(--state-color) 20%, #202225);
+    color:var(--state-color);
+    font-size:1.05rem;
+    line-height:1;
+    box-shadow:0 0 0 2px color-mix(in srgb, var(--state-color) 18%, transparent);
+  }
+  .approach-overwhelmed-mark {
+    --state-color:#e36b70;
+    display:inline-grid;
+    margin-left:.25rem;
+  }
+  .state-toggle { border-left:4px solid var(--state-color, #666); }
+  .state-mermado { --state-color:#55c6b2; }
+  .state-debilitado { --state-color:#e3a04f; }
+  .state-ansioso { --state-color:#bd8be8; }
+  .state-confundido { --state-color:#72a9ed; }
+  .state-abrumado { --state-color:#e36b70; }
+  .state-toggle .state-title { color:var(--state-color); }
+  .state-toggle.state-active {
+    border-color:var(--state-color);
+    background:color-mix(in srgb, var(--state-color) 15%, #242629);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--state-color) 40%, transparent), 0 0 12px color-mix(in srgb, var(--state-color) 16%, transparent);
+  }
+  .state-toggle.state-active .state-select-label { color:var(--state-color); font-weight:800; }
   .sheet-head { display:flex; justify-content:space-between; align-items:center; gap:1.2rem; flex-wrap:wrap; margin-bottom:1.5rem; padding-bottom:1.3rem; border-bottom:1px solid var(--sheet-line); }
   .sheet-head-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
   .portrait-file-input { display:none; }
