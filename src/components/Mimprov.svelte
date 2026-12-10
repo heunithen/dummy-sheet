@@ -355,6 +355,8 @@
   // El rol llega de forma asíncrona desde Owlbear. Asegura una pestaña válida al cambiar de rol.
   $: if ($isGM && activeTab !== 'gm' && activeTab !== 'reglamento' && activeTab !== 'lore' && activeTab !== 'pnj' && activeTab !== 'pnj-notas' && activeTab !== 'pnj-fichas') activeTab = 'gm';
   $: if (!$isGM && activeTab === 'gm') activeTab = 'hoja';
+  // Permite crear la ficha antes de que el Narrador inicie la sesión.
+  $: if (!$isGM && !sessionStarted && !character.created) activeTab = 'personaje';
   $: if (!$isGM && $currentPlayerId) loadSavedCharacters();
   $: partyMembers = $PartyStore.filter(p => p.role !== 'GM' && getPlayerCharacter(p)?.created === true);
   // Incluye la ficha local del jugador actual aunque PartyStore aún no haya refrescado sus metadatos.
@@ -1893,8 +1895,8 @@
     </nav>
   {/if}
 
-  {#if !$isGM && !sessionStarted}
-    <main class="content"><section class="card wizard"><div class="eyebrow">SALA EN ESPERA</div><h1>La sesión aún no ha comenzado</h1><p>La creación de personajes y las demás funciones estarán disponibles cuando el Narrador pulse <strong>Iniciar nueva sesión</strong>.</p></section></main>
+  {#if !$isGM && !sessionStarted && character.created}
+    <main class="content"><section class="card wizard"><div class="eyebrow">PERSONAJE CREADO</div><h1>Ficha lista</h1><p>Tu personaje está guardado en esta sala. Podrás acceder a la ficha y al resto de herramientas cuando el Narrador inicie la partida.</p></section></main>
   {:else if !$isGM && activeTab === 'personaje'}
     <main class="content">
       {#if !character.created}
@@ -2740,7 +2742,7 @@
 <style lang="scss">
   :global(body) { background:#202124; color:#eee; min-width:320px; }
   :global(button), :global(input), :global(textarea), :global(select) { font:inherit; }
-  .app-shell { min-height:100vh; background:#202124; color:#eee; }
+  .app-shell { height:100vh; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; background:#202124; color:#eee; }
   .main-tabs { display:flex; flex-wrap:wrap; gap:2px; background:#141516; padding:0 1rem; position:sticky; top:0; z-index:5; }
   .main-tabs button { border:0; border-bottom:3px solid transparent; background:transparent; color:#aaa; padding:1rem 1.2rem; cursor:pointer; }
   .main-tabs button.active { color:#f2c879; border-bottom-color:#d5a64b; }
