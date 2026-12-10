@@ -17,7 +17,7 @@ function readClock(item: any): ClockData | undefined {
   if (!value || !Number.isFinite(value.segments) || !Number.isFinite(value.filled) || !Number.isFinite(value.risk)) return undefined;
   return {
     segments: Math.max(2, Math.min(24, Math.floor(value.segments))),
-    filled: Math.max(0, Math.min(Math.floor(value.filled), Math.floor(value.segments))),
+    filled: Math.max(0, Math.min(Math.floor(value.filled), Math.min(24, Math.floor(value.segments)))),
     risk: Math.max(1, Math.min(3, Math.floor(value.risk))),
   };
 }
@@ -145,7 +145,7 @@ export function setupSceneClocks() {
       icons: [{
         icon: ICON,
         label: "Eliminar reloj MIMPROV",
-        filter: { every: [characterFilter] },
+        filter: { every: [characterFilter, hasClockFilter] },
       }],
       onClick: async ({ items }) => {
         for (const selected of items) {
