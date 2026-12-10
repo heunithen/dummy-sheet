@@ -2,6 +2,7 @@ import OBR, { buildLabel } from "@owlbear-rodeo/sdk";
 
 const ID = "com.heunithen.dummysheet-mimprov/scene-clock";
 const CLOCK_KEY = `${ID}/data`;
+const CLOCK_FLAG_KEY = `${ID}/enabled`;
 const LABEL_NAME = "MIMPROV · Reloj de conflicto";
 const ICON = "/icon.svg";
 
@@ -15,7 +16,7 @@ function readClock(item: any): ClockData | undefined {
   const value = item?.metadata?.[CLOCK_KEY] as ClockData | undefined;
   if (!value || !Number.isFinite(value.segments) || !Number.isFinite(value.filled) || !Number.isFinite(value.risk)) return undefined;
   return {
-    segments: Math.max(2, Math.floor(value.segments)),
+    segments: Math.max(2, Math.min(24, Math.floor(value.segments))),
     filled: Math.max(0, Math.min(Math.floor(value.filled), Math.floor(value.segments))),
     risk: Math.max(1, Math.min(3, Math.floor(value.risk))),
   };
@@ -71,9 +72,10 @@ async function updateSelected(items: any[], change: (clock: ClockData) => ClockD
     const next = change(current);
     if (!next) continue;
 
+    const segments = Math.max(2, Math.min(24, Math.floor(next.segments)));
     const normalized: ClockData = {
-      segments: Math.max(2, Math.min(24, Math.floor(next.segments))),
-      filled: Math.max(0, Math.min(Math.floor(next.filled), Math.floor(next.segments))),
+      segments,
+      filled: Math.max(0, Math.min(Math.floor(next.filled), segments)),
       risk: Math.max(1, Math.min(3, Math.floor(next.risk))),
     };
 
@@ -88,7 +90,8 @@ async function updateSelected(items: any[], change: (clock: ClockData) => ClockD
 export function setupSceneClocks() {
   OBR.onReady(async () => {
     const characterFilter = { key: "layer", value: "CHARACTER" };
-    const hasClockFilter = { key: ["metadata", CLOCK_KEY], value: undefined };
+    const hasClockFilter = { key: ["metadata", CLOCK_FLAG_KEY], value: true };
+    const noClockFilter = { key: ["metadata", CLOCK_FLAG_KEY], value: undefined };
 
     await OBR.contextMenu.create({
       id: `${ID}/create`,
@@ -96,7 +99,7 @@ export function setupSceneClocks() {
       icons: [{
         icon: ICON,
         label: "Crear reloj MIMPROV (2 segmentos)",
-        filter: { every: [characterFilter, hasClockFilter] },
+        filter: { every: [characterFilter, noClockFilter] },
       }],
       onClick: async ({ items }) => {
         for (const selected of items) {
@@ -105,6 +108,7 @@ export function setupSceneClocks() {
           const initial: ClockData = { filled: 0, segments: 2, risk: 1 };
           await OBR.scene.items.updateItems([token.id], (draft: any[]) => {
             draft[0].metadata[CLOCK_KEY] = initial;
+            draft[0].metadata[CLOCK_FLAG_KEY] = true;
           });
           const [updated] = await OBR.scene.items.getItems([token.id]);
           if (updated) await renderClock(updated, initial);
@@ -129,7 +133,7 @@ export function setupSceneClocks() {
         icons: [{
           icon: ICON,
           label: action.label,
-          filter: { every: [characterFilter] },
+          filter: { every: [characterFilter, hasClockFilter] },
         }],
         onClick: async ({ items }) => updateSelected(items, action.change),
       });
@@ -153,6 +157,7 @@ export function setupSceneClocks() {
           if (labels.length) await OBR.scene.items.deleteItems(labels.map((item: any) => item.id));
           await OBR.scene.items.updateItems([token.id], (draft: any[]) => {
             delete draft[0].metadata[CLOCK_KEY];
+            delete draft[0].metadata[CLOCK_FLAG_KEY];
           });
         }
       },
