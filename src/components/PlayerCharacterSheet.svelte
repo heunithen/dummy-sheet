@@ -476,8 +476,20 @@
   .equipment-select-button { display:grid; width:100%; min-height:4.4rem; gap:.2rem; padding:0 1.8rem 0 0; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; font:inherit; }
   .equipment-edit-button { position:absolute; top:.45rem; right:.45rem; width:1.8rem; height:1.8rem; padding:0; border:1px solid var(--sheet-line); border-radius:5px; background:var(--sheet-panel-inner); color:var(--sheet-accent); cursor:pointer; }
   .equipment-name-input { width:100%; box-sizing:border-box; padding:.55rem; border:1px solid var(--sheet-gold); border-radius:5px; background:var(--sheet-panel-inner); color:var(--sheet-text); font:inherit; }
-  button.equipment-item.equipment-selected { border-color:var(--sheet-accent); background:#373a3e; box-shadow:inset 0 0 0 1px var(--sheet-accent); }
-  button.equipment-item:not(.equipment-selected) { opacity:.82; filter:none; }
+  .equipment-item.equipment-selected {
+    border:2px solid var(--sheet-accent);
+    background:linear-gradient(145deg,#514126,#373a3e 78%);
+    box-shadow:inset 0 0 0 1px rgba(242,200,121,.55),0 0 0 2px rgba(242,200,121,.18),0 0 16px rgba(242,200,121,.2);
+  }
+  .equipment-item.equipment-selected .equipment-select-button { padding-left:.45rem; }
+  .equipment-item.equipment-selected .equipment-select-label {
+    color:#171717;
+    background:var(--sheet-accent);
+    border-radius:4px;
+    padding:.35rem .45rem;
+    font-weight:800;
+  }
+  .equipment-item:not(.equipment-selected) { opacity:.82; filter:none; }
   .equipment-select-label { display:block; margin-top:.5rem; color:var(--sheet-gold); font-size:.7rem; }
   .equipment-item strong { display:block; color:var(--sheet-text); font-size:.82rem; overflow-wrap:anywhere; }
   .notes { min-height:3rem; margin:0; color:#c7c7c7; white-space:pre-wrap; overflow-wrap:anywhere; }
