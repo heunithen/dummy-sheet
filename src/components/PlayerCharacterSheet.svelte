@@ -34,12 +34,10 @@
   export let onSelectTrait: (name: string) => void = () => {};
   export let onRoll: () => void = () => {};
   export let onAdjustWill: (delta: number) => void = () => {};
-  export let onRest: (recovery: number) => void = () => {};
-  let restRoll: number | null = null;
+  export let onRest: () => void = () => {};
   function rest() {
     if (pendingRoll) return;
-    restRoll = Math.floor(Math.random() * 4) + 1;
-    onRest(restRoll);
+    onRest();
   }
   export let onEditEquipment: (id: number, name: string) => void = () => {};
   let editingEquipmentId: number | null = null;
@@ -158,13 +156,15 @@
         <input bind:this={portraitInput} class="portrait-file-input" type="file" accept="image/*" aria-label="Seleccionar imagen del personaje" on:change={onUploadPortrait}>
         <button type="button" class="portrait-button" on:click={choosePortrait}>{character.portrait ? 'Cambiar imagen' : 'Subir imagen'}</button>
         {#if character.portrait}<button type="button" class="portrait-remove-button" on:click={onRemovePortrait}>Quitar imagen</button>{/if}
-        <button type="button" class="rest-button" on:click={rest} disabled={pendingRoll}>Descansar</button>
-        {#if restRoll !== null}<span class="rest-result" role="status">D4: {restRoll} · Voluntad recuperada</span>{/if}
+        
         <button class="edit-button" on:click={onEdit}>Editar ficha</button>
         <button type="button" class="library-save-button" on:click={onSaveCharacter}>Guardar</button>
         {#if isSavedInLibrary}<button type="button" class="library-delete-button" on:click={onDeleteSavedCharacter}>Eliminar guardado</button>{/if}
       </div>
       {/if}
+      <div class="sheet-rest-action">
+        <button type="button" class="rest-button" on:click={rest} disabled={pendingRoll}>{pendingRoll ? 'Lanzando d4 en Dice+…' : 'Descansar'}</button>
+      </div>
     </header>
 
     <div class="sheet-grid">
