@@ -2690,18 +2690,24 @@
       <section class="section" id="conflictos">
         <div class="kicker">10 · Oposición sostenida</div><h2>Conflictos</h2>
         <p>Un Conflicto representa una oposición peligrosa o sostenida que necesita varias acciones relacionadas para resolverse: una pelea, persecución, infiltración, discusión decisiva u otro desafío similar.</p>
-        <p>Un Conflicto dura como máximo <b>dos rondas</b>. Cada participante dispone de una acción por ronda. En su acción, describe cómo contribuye a superar la oposición y realiza la tirada correspondiente. El Narrador establece el Riesgo de acuerdo con la situación.</p>
+        <p>Un Conflicto dura como máximo <b>dos rondas</b>. Al comenzar, el Narrador establece un Riesgo inicial de 1, 2 o 3 para todo el Conflicto. Cada participante dispone de una acción por ronda y todas las tiradas de una misma ronda utilizan el Riesgo vigente.</p>
+        <h3>Reloj de conflicto</h3>
+        <p>El reloj representa el progreso colectivo necesario para superar la oposición. Tiene <b>dos segmentos por cada personaje que participa</b> y su tamaño queda fijado al comenzar el Conflicto. No cambia si un personaje pierde toda su Voluntad durante el enfrentamiento.</p>
+        <p><b>Avance del reloj:</b> un fracaso (1–3) elimina 0 segmentos; un éxito con consecuencia (4–5) elimina 1; un éxito limpio (6) elimina 2; un crítico (dos o más resultados de 6) elimina 3 segmentos.</p>
+        <p>Cuando se eliminan todos los segmentos, los personajes obtienen una <b>victoria limpia</b> y el Conflicto termina inmediatamente.</p>
+        <h3>Riesgo y rondas</h3>
+        <p>El Riesgo determina la pérdida de Voluntad al fracasar: Riesgo 1 causa 1 punto, Riesgo 2 causa 2 y Riesgo 3 causa 3. Si el Conflicto no termina durante la primera ronda, al comenzar la segunda el Riesgo aumenta en 1, hasta un máximo de 3. Un Conflicto que comienza en Riesgo 2 pasa a Riesgo 3; uno que comienza en Riesgo 3 permanece en Riesgo 3. El Riesgo no aumenta después de la segunda ronda.</p>
         <h3>Ayudar</h3>
         <p>Un personaje puede ayudar a otro cuando tiene sentido dentro de la ficción y puede colaborar con la acción. La ayuda aporta +1d6 a la tirada del personaje asistido y consume la acción de quien ayuda durante esa ronda. Solo una persona puede ayudar en cada tirada.</p>
-        <h3>Resultados durante el Conflicto</h3>
+        <h3>Desenlace del Conflicto</h3>
         <ul>
-          <li><b>1–3 · Fracaso:</b> la acción no consigue su objetivo y el personaje pierde Voluntad según el Riesgo establecido.</li>
-          <li><b>4–5 · Éxito con consecuencia:</b> la acción consigue su objetivo, pero introduce una consecuencia narrativa o un Estado cuando corresponda. No pierde Voluntad por este resultado.</li>
-          <li><b>6 · Éxito:</b> la acción consigue su objetivo y reduce en 1 la Resistencia del oponente o desafío.</li>
-          <li><b>Dos o más resultados de 6:</b> se considera un crítico y el personaje recupera 1 punto de Voluntad, sin superar su máximo de 4.</li>
+          <li><b>Victoria limpia:</b> se eliminan todos los segmentos del reloj. El Conflicto termina inmediatamente.</li>
+          <li><b>Éxito con consecuencia:</b> termina la segunda ronda, aún quedan segmentos y al menos un personaje conserva 1 o más puntos de Voluntad. El grupo supera la oposición, pero el Narrador establece una consecuencia importante acorde con la situación.</li>
+          <li><b>Derrota:</b> todos los personajes participantes llegan a 0 de Voluntad antes de resolver el Conflicto. La amenaza se impone y se aplican las consecuencias de una derrota.</li>
         </ul>
-        <p>En acciones mágicas, cada 6 reduce la Resistencia en 1; los éxitos adicionales pueden ampliar el alcance o efecto del conjuro, según lo acordado con el Narrador.</p>
-        <p>Al terminar la segunda ronda, el Narrador determina el desenlace a partir de la Resistencia restante, las acciones realizadas y la situación de los participantes. Las consecuencias de una derrota deben establecerse de acuerdo con la ficción y los acuerdos de la mesa; este resumen no presupone que perder implique necesariamente morir o perder permanentemente un dado de Enfoque.</p>
+        <p>Un crítico sigue recuperando 1 punto de Voluntad para el personaje que lo obtiene, sin superar el máximo de 4. En acciones mágicas, los éxitos adicionales pueden ampliar el alcance o efecto del conjuro, según lo acordado con el Narrador.</p>
+        <p>Las consecuencias de una derrota se establecen de acuerdo con la ficción y los acuerdos de la mesa; no implican necesariamente morir o perder permanentemente un dado de Enfoque.</p>
+        <p>Las tiradas simples de Riesgo que no forman parte de un Conflicto siguen resolviéndose con las reglas habituales y no utilizan reloj ni rondas.</p>
       </section>
 
       <section class="section" id="voluntad">
