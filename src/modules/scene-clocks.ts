@@ -153,6 +153,7 @@ export function setupSceneClocks() {
         filter: { every: [characterFilter, hasClockFilter] },
       }],
       onClick: async ({ items }) => {
+        if (!(await isNarrator())) return;
         for (const selected of items) {
           const [token] = await OBR.scene.items.getItems([selected.id]);
           if (!token) continue;
