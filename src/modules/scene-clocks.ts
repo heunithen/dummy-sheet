@@ -85,24 +85,6 @@ async function updateSelected(items: any[], change: (clock: ClockData) => ClockD
   }
 }
 
-function menu(id: string, label: string, hasClock: boolean, onClick: (items: any[]) => Promise<void>) {
-  OBR.contextMenu.create({
-    id: `${ID}/${id}`,
-    roles: ["GM"],
-    icons: [{
-      icon: ICON,
-      label,
-      filter: {
-        every: [
-          { key: "layer", value: "CHARACTER" },
-          { key: ["metadata", CLOCK_KEY], value: hasClock ? undefined : undefined },
-        ],
-      },
-    }],
-    onClick: async (context) => onClick(context.items),
-  });
-}
-
 export function setupSceneClocks() {
   OBR.onReady(async () => {
     const characterFilter = { key: "layer", value: "CHARACTER" };
@@ -117,13 +99,15 @@ export function setupSceneClocks() {
         filter: { every: [characterFilter, hasClockFilter] },
       }],
       onClick: async ({ items }) => {
-        await updateSelected(items, () => ({ filled: 0, segments: 2, risk: 1 }));
         for (const selected of items) {
           const [token] = await OBR.scene.items.getItems([selected.id]);
-          if (token) {
-            const clock = readClock(token);
-            if (clock) await renderClock(token, clock);
-          }
+          if (!token || readClock(token)) continue;
+          const initial: ClockData = { filled: 0, segments: 2, risk: 1 };
+          await OBR.scene.items.updateItems([token.id], (draft: any[]) => {
+            draft[0].metadata[CLOCK_KEY] = initial;
+          });
+          const [updated] = await OBR.scene.items.getItems([token.id]);
+          if (updated) await renderClock(updated, initial);
         }
       },
     });
@@ -145,12 +129,7 @@ export function setupSceneClocks() {
         icons: [{
           icon: ICON,
           label: action.label,
-          filter: {
-            every: [
-              characterFilter,
-              { key: ["metadata", CLOCK_KEY], value: (null as any) },
-            ],
-          },
+          filter: { every: [characterFilter] },
         }],
         onClick: async ({ items }) => updateSelected(items, action.change),
       });
