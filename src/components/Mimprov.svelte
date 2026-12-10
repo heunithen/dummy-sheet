@@ -318,7 +318,7 @@
   let sessionLogCopyStatus = '';
   let pendingRerollWillRecovery = 0;
   let dicePlusError = '';
-  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; effortRerollLevel: number; rerollCount: number; conflictActive: boolean; danger: string; riskLevel: string; singleRiskId?: string; targetPlayerId?: string; targetPlayerName?: string } | null = null;
+  let pendingDiceRoll: { rollId: string; pool: number; notation: string; approach: string; effortReroll: boolean; effortRerollLevel: number; rerollCount: number; conflictActive: boolean; danger: string; riskLevel: string; singleRiskId?: string; targetPlayerId?: string; targetPlayerName?: string; purpose?: 'rest' } | null = null;
 
   function savePlayerNotes(event: Event) {
     playerNotes = (event.currentTarget as HTMLTextAreaElement).value;
@@ -830,6 +830,39 @@
     }
   }
 
+  async function requestRestRoll(targetPlayerId = '', targetPlayerName = '') {
+    if (!OBR.isAvailable || !loaded || pendingDiceRoll) {
+      if (!OBR.isAvailable || !loaded) dicePlusError = 'Descansar necesita Owlbear Rodeo y la extensión Dice+.';
+      return;
+    }
+    dicePlusError = '';
+    const rollId = `mimprov_rest_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    pendingDiceRoll = {
+      rollId, pool: 1, notation: '1d4', approach: 'Descanso', effortReroll: false,
+      effortRerollLevel: 0, rerollCount: 0, conflictActive: false, danger: '0',
+      riskLevel: '0', targetPlayerId: targetPlayerId || undefined,
+      targetPlayerName: targetPlayerName || undefined, purpose: 'rest'
+    };
+    try {
+      await OBR.broadcast.sendMessage('dice-plus/roll-request', {
+        rollId, playerId: await OBR.player.getId(),
+        playerName: targetPlayerName || await OBR.player.getName(),
+        rollTarget: 'everyone', diceNotation: '1d4 # MIMPROV · DESCANSO',
+        showResults: false, timestamp: Date.now(), source: DICE_PLUS_SOURCE
+      }, { destination: 'ALL' });
+      setTimeout(() => {
+        if (pendingDiceRoll?.rollId === rollId) {
+          pendingDiceRoll = null;
+          dicePlusError = 'Dice+ no respondió al dado de descanso. Comprueba que esté instalado y activo en esta sala.';
+        }
+      }, 12000);
+    } catch (error) {
+      pendingDiceRoll = null;
+      dicePlusError = 'No se pudo enviar el dado de descanso a Dice+.';
+      console.error('No se pudo enviar el dado de descanso a Dice+', error);
+    }
+  }
+
   function updateGmSheetResources(will: number, effortCoins: number) {
     if (!$isGM || !selectedPlayerId) return;
     const tracker = playerTracker(selectedPlayerId);
@@ -924,6 +957,34 @@
     const data = event.data as any;
     if (!pendingDiceRoll || data?.rollId !== pendingDiceRoll.rollId || !data.result) return;
     const roll = { ...pendingDiceRoll };
+    if (roll.purpose === 'rest') {
+      const recovery = (data.result.groups || []).flatMap((group: any) => group.dice || [])
+        .map((die: any) => Number(die.value)).find((value: number) => Number.isInteger(value) && value >= 1 && value <= 4);
+      if (!recovery) {
+        pendingDiceRoll = null;
+        dicePlusError = 'Dice+ devolvió un resultado inválido para el d4 de descanso.';
+        return;
+      }
+      if (roll.targetPlayerId) {
+        const tracker = playerTracker(roll.targetPlayerId);
+        tracker.will = Math.min(4, Number(tracker.will || 0) + recovery);
+        tracker.states = [];
+        saveGmTracker();
+        OBR.broadcast.sendMessage(RESOURCE_UPDATE_CHANNEL, {
+          playerId: roll.targetPlayerId, will: tracker.will, states: []
+        }, { destination: 'ALL' }).catch((error) => console.error('No se pudo sincronizar el descanso', error));
+      } else {
+        character.will = Math.min(4, Number(character.will || 0) + recovery);
+        character.maxWill = 4;
+        updateCharacter();
+        activeStates = [];
+        localStorage.setItem(`${ACTIVE_STATES_KEY}-${$currentPlayerId}`, JSON.stringify(activeStates));
+        OBR.player.setMetadata({ [ACTIVE_STATES_KEY]: [] }).catch((error) => console.error('No se pudieron eliminar los Estados tras descansar', error));
+      }
+      pendingDiceRoll = null;
+      dicePlusError = '';
+      return;
+    }
     const dice = (data.result.groups || []).flatMap((group: any) =>
       (group.dice || []).map((die: any) => Number(die.value)).filter((value: number) => Number.isFinite(value))
     );
@@ -2048,14 +2109,7 @@
         onRoll={rollDice}
         onReroll={rerollLastRoll}
                 onAdjustWill={(delta) => adjustWill(delta)}
-        onRest={(recovery) => {
-          character.will = Math.min(4, Number(character.will || 0) + recovery);
-          character.maxWill = 4;
-          updateCharacter();
-          activeStates = [];
-          localStorage.setItem(`${ACTIVE_STATES_KEY}-${$currentPlayerId}`, JSON.stringify(activeStates));
-          if (OBR.isAvailable) OBR.player.setMetadata({ [ACTIVE_STATES_KEY]: [] }).catch((error) => console.error('No se pudieron eliminar los Estados tras descansar', error));
-        }}
+        onRest={() => requestRestRoll()}
         onUploadPortrait={uploadCharacterPortrait}
         onRemovePortrait={removeCharacterPortrait}
         onEdit={() => { activeTab = 'personaje'; editingCharacter = true; }}
@@ -2299,12 +2353,7 @@
             onRoll={rollGmSheetDice}
             onReroll={rerollGmSheetDice}
             onAdjustWill={adjustGmSheetWill}
-            onRest={(recovery) => {
-              updateGmSheetResources(Number(gmSheetCharacter?.will || 0) + recovery, gmSheetEffortCoins);
-              const tracker = playerTracker(selectedPlayerId);
-              tracker.states = [];
-              saveGmTracker();
-            }}
+            onRest={() => requestRestRoll(selectedPlayerId, gmSheetCharacter?.name || selectedPlayer?.name || 'Personaje')}
             onEdit={() => {}}
             onSaveCharacter={() => {}}
             onDeleteSavedCharacter={() => {}}
