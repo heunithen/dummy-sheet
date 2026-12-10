@@ -143,7 +143,7 @@ export function setupSceneClocks() {
           id: CLOCK_POPOVER_ID,
           url: `/dummy-sheet/?clockControls=1&tokenId=${encodeURIComponent(items[0].id)}&v=1.3.87`,
           width: 290,
-          height: 270,
+          height: 310,
           anchorElementId: elementId,
           anchorOrigin: { horizontal: "RIGHT", vertical: "CENTER" },
           transformOrigin: { horizontal: "LEFT", vertical: "CENTER" },
