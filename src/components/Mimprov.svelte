@@ -565,6 +565,7 @@
   function resultDescription(result: string) {
     if (result === 'Éxito con consecuencia') return 'Tienes éxito en lo que intentaste, pero algo empeora o surge una complicación.';
     if (result === 'Éxito limpio') return 'Consigues lo que intentaste sin sufrir una consecuencia adicional.';
+    if (result === 'Éxito crítico') return 'Resultado excepcional: obtienes un éxito crítico al conseguir dos o más seises.';
     if (result === 'Fracaso') return 'No consigues lo que intentaste y la situación puede empeorar.';
     return '';
   }
@@ -913,7 +914,7 @@
     if (rollId && rollId === lastDisplayedRollNoticeId) return;
     if (rollId) lastDisplayedRollNoticeId = rollId;
     const type = result === 'Fracaso' ? 'failure' : result === 'Éxito con consecuencia' ? 'consequence' : 'success';
-    const text = type === 'failure' ? '¡FALLO!' : type === 'consequence' ? '¡ÉXITO CON CONSECUENCIA!' : '¡ÉXITO!';
+    const text = type === 'failure' ? '¡FALLO!' : type === 'consequence' ? '¡ÉXITO CON CONSECUENCIA!' : result === 'Éxito crítico' ? '¡ÉXITO CRÍTICO!' : '¡ÉXITO!';
     rollToast = { text, type };
     if (rollToastTimer) clearTimeout(rollToastTimer);
     rollToastTimer = setTimeout(() => { rollToast = null; rollToastTimer = null; }, 3500);
@@ -932,7 +933,7 @@
     const kept = keptDice.length ? (roll.notation.includes('kl1') ? Math.min(...keptDice) : Math.max(...keptDice)) : Number(data.result.totalValue);
     const critical = dice.filter((value: number) => value === 6).length >= 2;
     const failed = kept <= 3;
-    const finalResult = failed ? 'Fracaso' : kept <= 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
+    const finalResult = critical ? 'Éxito crítico' : failed ? 'Fracaso' : kept <= 5 ? 'Éxito con consecuencia' : 'Éxito limpio';
     if (roll.targetPlayerId) {
       const tracker = playerTracker(roll.targetPlayerId);
       const target = partyMembers.find((player) => player.id === roll.targetPlayerId);
