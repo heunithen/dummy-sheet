@@ -275,7 +275,8 @@
   let selectedGenre = 'fantasy';
   let gameMode: 'mimprov' | 'gpo' = 'mimprov'; // Fijado en MIMPROV; no existe selector de modos.
   let classBonusActive = false;
-  let sessionStarted = false;
+  // Los jugadores pueden entrar y usar sus fichas sin esperar a que el Narrador active una sesión.
+  let sessionStarted = true;
   let playerNotes = '';
   let playerNotesStorageKey = '';
   let effortCoinsStorageKey = 'mimprov-effort-coins-v1-local-local';
@@ -1099,7 +1100,7 @@
           OBR.room.onMetadataChange(syncArchetypeConfig);
           syncGenre(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGenre);
-          const syncSession = (metadata: any) => { sessionStarted = metadata?.[SESSION_KEY]?.active === true; };
+          const syncSession = (metadata: any) => { sessionStarted = metadata?.[SESSION_KEY]?.active !== false; };
           const syncRollNotice = (metadata: any, initial = false) => {
             const notice = metadata?.[ROLL_NOTICE_KEY];
             if (!notice?.rollId || !notice?.result || notice.rollId === lastDisplayedRollNoticeId) return;
