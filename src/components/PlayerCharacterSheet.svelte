@@ -588,4 +588,17 @@
   .mimprov-sheet.conflict-active .will-panel h2,
   .mimprov-sheet.conflict-active .will-panel .resource-value { color:#b99ae8; }
 
+
+  /* Mayúsculas visibles en todas las etiquetas y nombres de la ficha del jugador. */
+  .mimprov-sheet .sheet-panel > h2,
+  .mimprov-sheet .approach > strong,
+  .mimprov-sheet .trait > strong,
+  .mimprov-sheet .equipment-select-button > strong,
+  .mimprov-sheet .equipment-select-button > small,
+  .mimprov-sheet .equipment-select-label,
+  .mimprov-sheet .state-title,
+  .mimprov-sheet .will-panel .resource-value {
+    text-transform: uppercase;
+  }
+
 </style>
