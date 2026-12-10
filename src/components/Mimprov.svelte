@@ -2048,6 +2048,14 @@
         onRoll={rollDice}
         onReroll={rerollLastRoll}
                 onAdjustWill={(delta) => adjustWill(delta)}
+        onRest={(recovery) => {
+          character.will = Math.min(4, Number(character.will || 0) + recovery);
+          character.maxWill = 4;
+          updateCharacter();
+          activeStates = [];
+          localStorage.setItem(`${ACTIVE_STATES_KEY}-${$currentPlayerId}`, JSON.stringify(activeStates));
+          if (OBR.isAvailable) OBR.player.setMetadata({ [ACTIVE_STATES_KEY]: [] }).catch((error) => console.error('No se pudieron eliminar los Estados tras descansar', error));
+        }}
         onUploadPortrait={uploadCharacterPortrait}
         onRemovePortrait={removeCharacterPortrait}
         onEdit={() => { activeTab = 'personaje'; editingCharacter = true; }}
@@ -2291,6 +2299,12 @@
             onRoll={rollGmSheetDice}
             onReroll={rerollGmSheetDice}
             onAdjustWill={adjustGmSheetWill}
+            onRest={(recovery) => {
+              updateGmSheetResources(Number(gmSheetCharacter?.will || 0) + recovery, gmSheetEffortCoins);
+              const tracker = playerTracker(selectedPlayerId);
+              tracker.states = [];
+              saveGmTracker();
+            }}
             onEdit={() => {}}
             onSaveCharacter={() => {}}
             onDeleteSavedCharacter={() => {}}
