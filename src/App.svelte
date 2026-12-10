@@ -4,6 +4,7 @@
   import Themer from './components/Themer.svelte';
   import Mimprov from './components/Mimprov.svelte';
   import * as OBRHelper from './services/OBRHelper';
+  import { setupSceneClocks } from './modules/scene-clocks';
 
   onMount(() => {
     // Detecta cualquier elemento cuyo cursor efectivo sea una mano,
@@ -35,6 +36,7 @@
     }
 
     OBRHelper.init();
+    setupSceneClocks();
 
     // Owlbear limita el tamaño de los popovers al espacio disponible.
     // Al abrir la acción, trasladamos la extensión a un modal de pantalla completa.
