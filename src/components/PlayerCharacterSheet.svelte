@@ -550,4 +550,22 @@
   .archetype-ability{margin-top:.65rem;padding:.7rem .85rem;border-left:3px solid var(--accent,#c4dc8b);background:rgba(196,220,139,.07);border-radius:0 .45rem .45rem 0;max-width:42rem}
   .archetype-ability strong{display:block;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#c4dc8b);margin-bottom:.25rem}
   .archetype-ability p{margin:0;font-size:.86rem;line-height:1.45}
+
+  .approach > .approach-state-mark {
+    grid-column:1/-1;
+    justify-self:center;
+    margin:.35rem auto 0;
+    color:var(--state-color);
+  }
+  button.state-toggle.state-mermado .state-title { color:#55c6b2; }
+  button.state-toggle.state-debilitado .state-title { color:#e3a04f; }
+  button.state-toggle.state-ansioso .state-title { color:#bd8be8; }
+  button.state-toggle.state-confundido .state-title { color:#72a9ed; }
+  button.state-toggle.state-abrumado .state-title { color:#e36b70; }
+  button.state-toggle.state-active.state-mermado { border-color:#55c6b2; background:#243b39; box-shadow:inset 0 0 0 1px #55c6b2; }
+  button.state-toggle.state-active.state-debilitado { border-color:#e3a04f; background:#3d3023; box-shadow:inset 0 0 0 1px #e3a04f; }
+  button.state-toggle.state-active.state-ansioso { border-color:#bd8be8; background:#352b40; box-shadow:inset 0 0 0 1px #bd8be8; }
+  button.state-toggle.state-active.state-confundido { border-color:#72a9ed; background:#263548; box-shadow:inset 0 0 0 1px #72a9ed; }
+  button.state-toggle.state-active.state-abrumado { border-color:#e36b70; background:#402629; box-shadow:inset 0 0 0 1px #e36b70; }
+
 </style>
