@@ -3023,4 +3023,21 @@
   .saved-character-info small { color:#999; }
   .saved-character-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
   @media(max-width:600px) { .saved-character-card { align-items:flex-start; flex-wrap:wrap; } .saved-character-actions { width:100%; } }
+
+  /* Nombres de categorías y elementos de la ficha en mayúsculas. */
+  .sheet-grid > .card > h2,
+  .approach-row strong,
+  .trait-line strong,
+  .selected-item strong,
+  .selected-item > span,
+  .inventory-line input,
+  .inventory-line small,
+  .equipment-group > h3,
+  .equipment-group .check-row span {
+    text-transform: uppercase;
+  }
+  .sheet-grid > .card > h2,
+  .will-value {
+    text-transform: uppercase;
+  }
 </style>
