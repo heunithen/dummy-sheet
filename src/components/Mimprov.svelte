@@ -2573,7 +2573,7 @@
           <article class="card"><h3>Ayuda y Estados</h3><p>La ayuda pertinente puede aportar +1d6. Cada Estado aplicable resta 1d6 cuando utilizas el Enfoque que penaliza.</p></article>
         </div>
         <div class="formula">Dados de Enfoque + modificadores aplicables</div>
-        <p>Lanza la reserva y conserva el resultado más alto. Si los modificadores reducen la reserva a cero o menos, lanza 1d6. Si estás Abrumado, en lugar de eso lanzas 2d6 y conservas el menor.</p>
+        <p>Lanza la reserva y conserva el resultado más alto. Si la reserva final queda en cero o menos, lanza 2d6 y conserva el resultado menor, en lugar de realizar una tirada normal. Esta regla también se aplica cuando una penalización de Estado reduce la reserva a cero o menos. Si estás Abrumado, siempre lanzas 2d6 y conservas el menor, independientemente de tu reserva y de los modificadores.</p>
         <h3>Interpretar el resultado</h3>
         <div class="grid2">
           <article class="card"><h3>1–3 · Fracaso</h3><p>No consigues lo que intentabas. Si la tirada tenía Riesgo, pierdes Voluntad según ese nivel. El Narrador describe cómo empeora o cambia la situación.</p></article>
@@ -2619,7 +2619,7 @@
         <p>La Voluntad se pierde cuando una regla lo indica, principalmente al fracasar en una tirada con Riesgo. También puede recuperarse cuando una capacidad, un efecto o una regla lo permita. No se modifica automáticamente por realizar tiradas.</p>
         <h3>Voluntad en 0: Abrumado</h3>
         <p>Al llegar a 0 de Voluntad quedas Abrumado. No es un Estado que se asigne manualmente ni significa que pierdas la capacidad de actuar.</p>
-        <p>Mientras estés Abrumado, tiras 2d6 y conservas el resultado menor, independientemente de los dados que aportarían tu Enfoque y modificadores. La condición desaparece cuando recuperas al menos 1 punto de Voluntad.</p>
+        <p>Mientras estés Abrumado, tiras 2d6 y conservas el resultado menor, independientemente de los dados que aportarían tu Enfoque y modificadores. Esta misma tirada de 2d6 conservando el menor se utiliza cuando la reserva final de cualquier personaje queda en cero o menos, aunque no esté Abrumado. La condición Abrumado desaparece cuando recuperas al menos 1 punto de Voluntad.</p>
         <p>La capacidad del Arquetipo Líder permite ignorar Abrumado mientras haya en la escena otro personaje distinto de él que conserve Voluntad.</p>
       </section>
 
