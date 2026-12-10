@@ -5,19 +5,21 @@ const CLOCK_KEY = `${ID}/data`;
 const CLOCK_FLAG_KEY = `${ID}/enabled`;
 const LABEL_NAME = "MIMPROV · Reloj de conflicto";
 const ICON = "/icon.svg";
+export const CLOCK_POPOVER_ID = `${ID}/controls`;
 
-type ClockData = {
+export type ClockData = {
   filled: number;
   segments: number;
   risk: number;
 };
 
-function readClock(item: any): ClockData | undefined {
+export function readClock(item: any): ClockData | undefined {
   const value = item?.metadata?.[CLOCK_KEY] as ClockData | undefined;
   if (!value || !Number.isFinite(value.segments) || !Number.isFinite(value.filled) || !Number.isFinite(value.risk)) return undefined;
+  const segments = Math.max(2, Math.min(24, Math.floor(value.segments)));
   return {
-    segments: Math.max(2, Math.min(24, Math.floor(value.segments))),
-    filled: Math.max(0, Math.min(Math.floor(value.filled), Math.min(24, Math.floor(value.segments)))),
+    segments,
+    filled: Math.max(0, Math.min(Math.floor(value.filled), segments)),
     risk: Math.max(1, Math.min(3, Math.floor(value.risk))),
   };
 }
@@ -37,9 +39,7 @@ async function renderClock(token: any, clock: ClockData) {
       items[0].text.plainText = clockText(clock);
       items[0].position = { x: token.position.x, y: token.position.y - 72 };
     });
-    if (labels.length > 1) {
-      await OBR.scene.items.deleteItems(labels.slice(1).map((item: any) => item.id));
-    }
+    if (labels.length > 1) await OBR.scene.items.deleteItems(labels.slice(1).map((item: any) => item.id));
     return;
   }
 
@@ -63,28 +63,38 @@ async function renderClock(token: any, clock: ClockData) {
   await OBR.scene.items.addItems([label]);
 }
 
-async function updateSelected(items: any[], change: (clock: ClockData) => ClockData | null) {
-  for (const selected of items) {
-    const [token] = await OBR.scene.items.getItems([selected.id]);
-    if (!token) continue;
-    const current = readClock(token);
-    if (!current) continue;
-    const next = change(current);
-    if (!next) continue;
+export async function updateClock(tokenId: string, change: (clock: ClockData) => ClockData) {
+  const [token] = await OBR.scene.items.getItems([tokenId]);
+  if (!token) return;
+  const current = readClock(token);
+  if (!current) return;
 
-    const segments = Math.max(2, Math.min(24, Math.floor(next.segments)));
-    const normalized: ClockData = {
-      segments,
-      filled: Math.max(0, Math.min(Math.floor(next.filled), segments)),
-      risk: Math.max(1, Math.min(3, Math.floor(next.risk))),
-    };
+  const next = change(current);
+  const segments = Math.max(2, Math.min(24, Math.floor(next.segments)));
+  const normalized: ClockData = {
+    segments,
+    filled: Math.max(0, Math.min(Math.floor(next.filled), segments)),
+    risk: Math.max(1, Math.min(3, Math.floor(next.risk))),
+  };
 
-    await OBR.scene.items.updateItems([token.id], (draft: any[]) => {
-      draft[0].metadata[CLOCK_KEY] = normalized;
-    });
-    const [updated] = await OBR.scene.items.getItems([token.id]);
-    if (updated) await renderClock(updated, normalized);
-  }
+  await OBR.scene.items.updateItems([tokenId], (draft: any[]) => {
+    draft[0].metadata[CLOCK_KEY] = normalized;
+  });
+  const [updated] = await OBR.scene.items.getItems([tokenId]);
+  if (updated) await renderClock(updated, normalized);
+}
+
+export async function removeClock(tokenId: string) {
+  const [token] = await OBR.scene.items.getItems([tokenId]);
+  if (!token) return;
+  const labels = await OBR.scene.items.getItems(
+    (item: any) => item.attachedTo === token.id && item.name === LABEL_NAME
+  );
+  if (labels.length) await OBR.scene.items.deleteItems(labels.map((item: any) => item.id));
+  await OBR.scene.items.updateItems([token.id], (draft: any[]) => {
+    delete draft[0].metadata[CLOCK_KEY];
+    delete draft[0].metadata[CLOCK_FLAG_KEY];
+  });
 }
 
 async function isNarrator(): Promise<boolean> {
@@ -120,30 +130,27 @@ export function setupSceneClocks() {
       },
     });
 
-    const existing = (item: any) => item.layer === "CHARACTER" && readClock(item) !== undefined;
-    const actions: Array<{ id: string; label: string; change: (clock: ClockData) => ClockData }> = [
-      { id: "advance", label: "Avanzar reloj (+1)", change: c => ({ ...c, filled: c.filled + 1 }) },
-      { id: "retreat", label: "Retroceder reloj (-1)", change: c => ({ ...c, filled: c.filled - 1 }) },
-      { id: "grow", label: "Aumentar reloj (+2 segmentos)", change: c => ({ ...c, segments: c.segments + 2 }) },
-      { id: "shrink", label: "Reducir reloj (-2 segmentos)", change: c => ({ ...c, segments: Math.max(2, c.segments - 2), filled: Math.min(c.filled, Math.max(2, c.segments - 2)) }) },
-      { id: "risk-up", label: "Aumentar Riesgo (+1)", change: c => ({ ...c, risk: c.risk + 1 }) },
-      { id: "risk-down", label: "Reducir Riesgo (-1)", change: c => ({ ...c, risk: c.risk - 1 }) },
-    ];
-
-    for (const action of actions) {
-      await OBR.contextMenu.create({
-        id: `${ID}/${action.id}`,
-          icons: [{
-          icon: ICON,
-          label: action.label,
-          filter: { every: [characterFilter, hasClockFilter] },
-        }],
-        onClick: async ({ items }) => {
-          if (!(await isNarrator())) return;
-          await updateSelected(items, action.change);
-        },
-      });
-    }
+    await OBR.contextMenu.create({
+      id: `${ID}/open-controls`,
+      icons: [{
+        icon: ICON,
+        label: "Abrir controles del reloj",
+        filter: { every: [characterFilter, hasClockFilter] },
+      }],
+      onClick: async ({ items }, elementId) => {
+        if (!(await isNarrator()) || !items.length) return;
+        await OBR.popover.open({
+          id: CLOCK_POPOVER_ID,
+          url: `/dummy-sheet/?clockControls=1&tokenId=${encodeURIComponent(items[0].id)}&v=1.3.87`,
+          width: 290,
+          height: 270,
+          anchorElementId: elementId,
+          anchorOrigin: { horizontal: "RIGHT", vertical: "CENTER" },
+          transformOrigin: { horizontal: "LEFT", vertical: "CENTER" },
+          marginThreshold: 16,
+        });
+      },
+    });
 
     await OBR.contextMenu.create({
       id: `${ID}/remove`,
@@ -154,33 +161,21 @@ export function setupSceneClocks() {
       }],
       onClick: async ({ items }) => {
         if (!(await isNarrator())) return;
-        for (const selected of items) {
-          const [token] = await OBR.scene.items.getItems([selected.id]);
-          if (!token) continue;
-          const labels = await OBR.scene.items.getItems(
-            (item: any) => item.attachedTo === token.id && item.name === LABEL_NAME
-          );
-          if (labels.length) await OBR.scene.items.deleteItems(labels.map((item: any) => item.id));
-          await OBR.scene.items.updateItems([token.id], (draft: any[]) => {
-            delete draft[0].metadata[CLOCK_KEY];
-            delete draft[0].metadata[CLOCK_FLAG_KEY];
-          });
-        }
+        for (const selected of items) await removeClock(selected.id);
       },
     });
 
-    // Keep the visual indicator aligned if a token is moved or its clock is changed elsewhere.
+    const existing = (item: any) => item.layer === "CHARACTER" && readClock(item) !== undefined;
     OBR.scene.items.onChange(async (sceneItems) => {
       const tokens = sceneItems.filter((item: any) => existing(item));
       for (const token of tokens) {
         const clock = readClock(token);
-        if (clock) {
-          const labels = sceneItems.filter((item: any) => item.attachedTo === token.id && item.name === LABEL_NAME);
-          if (labels.length && (labels[0].position.x !== token.position.x || labels[0].position.y !== token.position.y - 72)) {
-            await OBR.scene.items.updateItems([labels[0].id], (draft: any[]) => {
-              draft[0].position = { x: token.position.x, y: token.position.y - 72 };
-            });
-          }
+        if (!clock) continue;
+        const labels = sceneItems.filter((item: any) => item.attachedTo === token.id && item.name === LABEL_NAME);
+        if (labels.length && (labels[0].position.x !== token.position.x || labels[0].position.y !== token.position.y - 72)) {
+          await OBR.scene.items.updateItems([labels[0].id], (draft: any[]) => {
+            draft[0].position = { x: token.position.x, y: token.position.y - 72 };
+          });
         }
       }
     });
