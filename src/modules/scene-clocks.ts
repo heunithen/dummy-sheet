@@ -141,12 +141,7 @@ export function setupSceneClocks() {
       icons: [{
         icon: ICON,
         label: "Eliminar reloj MIMPROV",
-        filter: {
-          every: [
-            characterFilter,
-            { key: ["metadata", CLOCK_KEY], value: (null as any) },
-          ],
-        },
+        filter: { every: [characterFilter] },
       }],
       onClick: async ({ items }) => {
         for (const selected of items) {
