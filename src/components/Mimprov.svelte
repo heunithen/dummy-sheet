@@ -1100,7 +1100,7 @@
           OBR.room.onMetadataChange(syncArchetypeConfig);
           syncGenre(await OBR.room.getMetadata());
           OBR.room.onMetadataChange(syncGenre);
-          const syncSession = (metadata: any) => { sessionStarted = metadata?.[SESSION_KEY]?.active !== false; };
+          const syncSession = (_metadata: any) => { sessionStarted = true; };
           const syncRollNotice = (metadata: any, initial = false) => {
             const notice = metadata?.[ROLL_NOTICE_KEY];
             if (!notice?.rollId || !notice?.result || notice.rollId === lastDisplayedRollNoticeId) return;
