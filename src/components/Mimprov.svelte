@@ -377,8 +377,10 @@
   $: gmSheetLeaderHasAllyWithWill = gmSheetCharacter?.archetype === 'Líder' && partyMembers.some((player) => player.id !== selectedPlayerId && Number(gmTracker.players?.[player.id]?.will ?? getPlayerCharacter(player)?.will ?? 0) > 0);
   $: gmSheetForcedLow = !gmSheetLeaderHasAllyWithWill && (gmSheetStates.includes('Abrumado') || Number(gmSheetCharacter?.will || 0) <= 0);
   $: gmSheetClassBonus = 0;
-  $: gmSheetDicePool = gmSheetForcedLow ? 2 : Math.max(1, Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
-  $: gmSheetNotation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, gmSheetDicePool)}d6kh1`;
+  $: gmSheetBaseDicePool = Number(gmSheetCharacter?.approaches?.[gmSheetApproach] || 0) + (gmSheetTrait && gmSheetCharacter?.traits?.includes(gmSheetTrait) ? 1 : 0) + gmSheetSelectedEquipment.length - gmSheetStatePenalty;
+  $: gmSheetZeroPoolRoll = gmSheetBaseDicePool <= 0;
+  $: gmSheetDicePool = gmSheetForcedLow || gmSheetZeroPoolRoll ? 2 : gmSheetBaseDicePool;
+  $: gmSheetNotation = gmSheetForcedLow || gmSheetZeroPoolRoll ? '2d6kl1' : `${gmSheetDicePool}d6kh1`;
   $: createdCharacterCount = partyMembers.filter(p => getPlayerCharacter(p)?.created).length;
   $: conflictParticipants = partyMembers;
 
@@ -766,8 +768,9 @@
   $: baseDicePool = selectedApproachScore + selectedTraitBonus + selectedClassBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
   $: leaderHasAllyWithWill = character.archetype === 'Líder' && partyMembers.some((player) => player.id !== $currentPlayerId && Number(getPlayerCharacter(player)?.will || 0) > 0);
   $: forcedLowRoll = !leaderHasAllyWithWill && (activeStates.includes('Abrumado') || Number(character.will) <= 0);
-  $: dicePool = forcedLowRoll ? 2 : Math.max(1, baseDicePool);
-  $: diceNotation = forcedLowRoll ? '2d6kl1' : `${Math.max(1, dicePool)}d6kh1`;
+  $: zeroPoolRoll = baseDicePool <= 0;
+  $: dicePool = forcedLowRoll || zeroPoolRoll ? 2 : baseDicePool;
+  $: diceNotation = forcedLowRoll || zeroPoolRoll ? '2d6kl1' : `${dicePool}d6kh1`;
 
   async function checkDicePlusReady(): Promise<boolean> {
     const requestId = `mimprov_ready_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
@@ -857,8 +860,9 @@
     const classBonus = 0;
     const pool = gmSheetForcedLow ? 2 : Math.max(1, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
     const notation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, pool)}d6kh1`;
-    const retryPool = Math.max(1, approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty);
-    const retryNotation = gmSheetForcedLow ? '2d6kl1' : `${Math.max(1, retryPool)}d6kh1`;
+    const retryBasePool = approachScore + traitBonus + gmSheetSelectedEquipment.length - gmSheetStatePenalty;
+    const retryPool = gmSheetForcedLow || retryBasePool <= 0 ? 2 : retryBasePool;
+    const retryNotation = gmSheetForcedLow || retryBasePool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     gmSheetError = '';
     await sendDiceRoll(notation, pool, gmSheetApproach, false, retryNotation, retryPool, selectedPlayer.id, gmSheetCharacter.name || selectedPlayer.name);
     gmSheetEffortBonus = 0;
@@ -883,8 +887,9 @@
     }
     if (pendingDiceRoll) return;
     // La reserva alternativa conserva los dados base y los recursos ya aplicados.
-    const retryPool = Math.max(1, selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus);
-    const retryNotation = forcedLowRoll ? '2d6kl1' : `${Math.max(1, retryPool)}d6kh1`;
+    const retryBasePool = selectedApproachScore + selectedTraitBonus + selectedEquipmentBonus + helpDiceBonus - selectedStatePenalty;
+    const retryPool = forcedLowRoll || retryBasePool <= 0 ? 2 : retryBasePool;
+    const retryNotation = forcedLowRoll || retryBasePool <= 0 ? '2d6kl1' : `${retryPool}d6kh1`;
     await sendDiceRoll(diceNotation, Math.max(1, dicePool), selectedApproach, false, retryNotation, retryPool);
     effortDiceBonus = 0;
     classBonusActive = false;
